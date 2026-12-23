@@ -415,9 +415,9 @@
     function keyOf(f) {
       var t = String(f.title || '');
       var m = t.match(/^(.*?)[\s\-_\u2013]*(lecture|lec|section|sec|lab|sheet|tutorial|\u0645\u062d\u0627\u0636\u0631\u0629|\u0633\u0643\u0634\u0646|\u0634\u064a\u062a|\u0644\u0627\u0628)\s*[\-_ ]*\s*(\d{1,3})/i);
-      if (m) return { course: normCourse(m[1]) || '~', num: parseInt(m[3], 10) };
+      if (m) return { course: normCourse(m[1]) || normCourse(f.subject), num: parseInt(m[3], 10) };
       var n = t.match(/(\d{1,3})/);
-      return { course: normCourse(t.replace(/\d+/g, ' ').slice(0, 40)), num: n ? parseInt(n[1], 10) : 9999 };
+      return { course: normCourse(t.replace(/\d+/g, ' ').slice(0, 40)) || normCourse(f.subject), num: n ? parseInt(n[1], 10) : 9999 };
     }
     var numbered = /^(lecture|section)$/.test(state.category) ||
       list.every(function (f) { return f.category === 'lecture' || f.category === 'section'; });
