@@ -671,7 +671,7 @@
     var body = state.view === 'admin' ? adminHTML() : state.view === 'home' ? homeHTML() : simpleViewHTML();
     root.innerHTML = headerHTML() + body +
       '<footer><div class="wrap"><span class="brand"><img alt="" src="./logo.svg">ملخصات <span class="brand-accent">فخمة</span></span>' +
-      '<span>مكتبة الطلبة · ملفات PDF بس</span></div></footer>' +
+      '<span class="credit" dir="ltr">Powered by Mohamed Saym &amp; Ahmed Tharwat</span></div></footer>' +
       '<dialog id="dlg"></dialog><div class="toast" id="toast" hidden></div>';
     dlg = document.getElementById('dlg');
   }
