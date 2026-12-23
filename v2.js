@@ -332,7 +332,13 @@
         ? await sb.auth.signInWithPassword({ email: S.signin.email, password: S.signin.password })
         : await sb.auth.signUp({ email: S.signin.email, password: S.signin.password });
       S.signin.busy = false;
-      if (r.error) { S.signin.err = r.error.message; render(); return; }
+      if (r.error) {
+        var m = String(r.error.message || '');
+        S.signin.err = /fetch|network|Failed/i.test(m)
+          ? 'مش قادر أوصل للسيرفر دلوقتي. جرّب تاني بعد لحظة.'
+          : m;
+        render(); return;
+      }
       if (!r.data.session) { S.signin.err = 'اتأكد من الإيميل الأول وبعدها ادخل.'; render(); return; }
       S.session = r.data.session; await loadAll(); render();
     };
