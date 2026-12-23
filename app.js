@@ -499,7 +499,7 @@
     return '<section class="library-head">' +
       '<p class="eyebrow">المكتبة</p>' +
       '<h1>كل الملفات</h1>' +
-      '<p class="lede">' + (state.picked && state.picked.length ? (state.picked.length + ' محاضرة مختارة من ' + esc(state.subject || '') + '. ') : (state.files.length + ' ملف في المكتبة. اختار مادة أو سنة أو نوع، أو افتح ملف من القائمة.')) + '</p>' +
+      '<p class="lede">' + (state.picked && state.picked.length ? (JSON.stringify(state.picked) + ' مختارة من ' + esc(state.subject || '') + '. ') : (state.files.length + ' ملف في المكتبة. اختار مادة أو سنة أو نوع، أو افتح ملف من القائمة.')) + '</p>' +
       '</section>';
   }
 
@@ -540,7 +540,7 @@
         '</div>' +
         '<div class="start-actions">' +
           '<button class="primary start-btn" data-act="start-go"' + (d.subject ? '' : ' disabled') + '>ابدأ</button>' +
-          '<span class="start-note">' + (d.subject ? 'المادة: ' + esc(d.subject) + ' · ' + (d.picked && d.picked.length ? d.picked.join('|') + ' مختارة' : subjectLectures(d.subject).length + ' محاضرة (الكل)') : 'اختار مادة الأول') + '</span>' +
+          '<span class="start-note">' + (d.subject ? 'المادة: ' + esc(d.subject) + ' · ' + (d.picked && d.picked.length ? d.picked.length + ' محاضرة مختارة' : subjectLectures(d.subject).length + ' محاضرة (الكل)') : 'اختار مادة الأول') + '</span>' +
         '</div>' +
       '</section>' +
       '<section class="home-library">' +
