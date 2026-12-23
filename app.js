@@ -69,6 +69,7 @@
     bookmarks: new Set(),
     aiAvail: false,
     usage: null,
+    accounts: null,
     pending: null
   };
 
@@ -209,6 +210,12 @@
     var uid = state.session.user.id;
     var r = await sb.from('usage').select('ai_calls,usage_date').eq('user_id', uid).eq('usage_date', cairoToday()).maybeSingle();
     state.usage = r.error ? null : (r.data || { ai_calls: 0 });
+  }
+
+  async function loadAccounts() {
+    if (!state.isAdmin) { state.accounts = []; return; }
+    var r = await sb.rpc('admin_accounts');
+    state.accounts = r.error ? [] : (r.data || []);
   }
 
   async function checkAI() {
@@ -478,7 +485,27 @@
           '</span></span></button>' +
           '<span class="by">' + icon('user') + '<bdi>' + esc(ownerName(f.owner_id)) + '</bdi></span>' +
           '<button class="remove-btn" data-act="delete" data-id="' + esc(f.id) + '">' + icon('trash') + 'حذف</button></div>';
-      }).join('') : '<div class="empty">' + icon('file-text') + '<h3>مفيش ملفات مطابقة</h3></div>') + '</div></main>';
+      }).join('') : '<div class="empty">' + icon('file-text') + '<h3>مفيش ملفات مطابقة</h3></div>') + '</div>' +
+      accountsHTML() + '</main>';
+  }
+
+  function accountsHTML() {
+    var rows = (state.accounts || []).map(function (a) {
+      return '<div class="admin-row"><span class="file-info"><strong dir="auto">' + esc(a.display_name || 'بدون اسم') + '</strong>' +
+        '<span class="details">' +
+          '<span class="classification"><span class="dot"></span>' + (a.role === 'admin' ? 'أدمن' : 'طالب') + '</span>' +
+          '<span class="classification"><span class="dot"></span>' + (a.blocked ? 'موقوف' : 'شغّال') + '</span>' +
+          '<span class="classification"><span class="dot"></span>استخدم المساعد النهاردة: ' + esc(a.ai_calls) + '</span>' +
+          '<span class="classification"><span class="dot"></span>الحد اليومي: ' + (a.ai_daily_limit == null ? 'مفتوح' : esc(a.ai_daily_limit)) + '</span>' +
+        '</span></span>' +
+        '<input class="limit-input" type="number" min="1" step="1" inputmode="numeric" placeholder="مفتوح" value="' + (a.ai_daily_limit == null ? '' : esc(a.ai_daily_limit)) + '" data-uid="' + esc(a.id) + '" aria-label="حد الاستخدام اليومي">' +
+        '<button class="ghost" data-act="acct-limit" data-uid="' + esc(a.id) + '">احفظ الحد</button>' +
+        '<button class="remove-btn" data-act="acct-block" data-uid="' + esc(a.id) + '" data-blocked="' + (a.blocked ? '0' : '1') + '">' +
+          (a.blocked ? 'إلغاء الإيقاف' : 'إيقاف الحساب') + '</button></div>';
+    }).join('');
+    return '<section class="admin-intro"><h1>' + icon('user') + 'الحسابات</h1>' +
+      '<p>كل حساب، استخدامه للمساعد النهاردة، والحد اليومي بتاعه. سيب خانة الحد فاضية يعني مفتوح. الإيقاف بيمنع المساعد خالص.</p></section>' +
+      '<div class="admin-rows">' + (rows || '<div class="empty">مفيش حسابات</div>') + '</div>';
   }
 
   /* ---------- dialogs ---------- */
@@ -564,12 +591,6 @@
   }
 
   /* ---------- AI helper (server-side key, DB-enforced daily cap) ---------- */
-  function aiLeftText() {
-    var cap = state.profile ? (state.profile.ai_daily_limit || 20) : 20;
-    var used = state.usage && state.usage.ai_calls ? state.usage.ai_calls : 0;
-    return Math.max(0, cap - used) + ' من ' + cap;
-  }
-
   function aiDialog(f) {
     state.aiFile = f;
     openDialog('<div class="modalBody">' +
@@ -580,11 +601,10 @@
         '<button data-act="ai-mode" data-mode="questions" aria-pressed="false">' + icon('clipboard') + 'أسئلة مراجعة</button>' +
         '<button data-act="ai-mode" data-mode="chat" aria-pressed="false">' + icon('search') + 'اسأل عن المحاضرة</button>' +
       '</div>' +
-      '<div id="ai-body" class="ai-body"><p class="ai-hint">المساعد بيقرا المحاضرة دي بس ومش بيشوف أي بيانات حساب. حصتك النهاردة: <b id="ai-left">—</b></p></div>' +
+      '<div id="ai-body" class="ai-body"><p class="ai-hint">المساعد بيقرا المحاضرة دي بس ومش بيشوف أي بيانات حساب.</p></div>' +
       '<div class="ai-chat" id="ai-chat" hidden><input id="ai-q" placeholder="اكتب سؤالك عن المحاضرة..." maxlength="300">' +
         '<button class="primary" data-act="ai-send">' + icon('sparkles') + 'اسأل</button></div>' +
       '</div>', 'ai-dialog');
-    loadUsage().then(function () { var el = document.getElementById('ai-left'); if (el) el.textContent = aiLeftText(); });
     aiRun('summary');
   }
 
@@ -593,7 +613,6 @@
     if (!f) return;
     var body = document.getElementById('ai-body');
     var chat = document.getElementById('ai-chat');
-    var left = document.getElementById('ai-left');
     state.aiMode = mode;
     if (chat) chat.hidden = mode !== 'chat';
     Array.prototype.forEach.call(document.querySelectorAll('[data-act="ai-mode"]'), function (b) {
@@ -615,13 +634,11 @@
       } finally { clearTimeout(timer); }
       var data = await res.json().catch(function () { return null; });
       await loadUsage();
-      if (left) left.textContent = aiLeftText();
       if (!res.ok) {
         if (body) body.innerHTML = '<div class="error">' + esc((data && data.message) || 'المساعد مش متاح دلوقتي، جرّب تاني بعد شوية') + '</div>';
         return;
       }
-      if (body) body.innerHTML = '<div class="ai-out">' + esc(tidyMath(data.text)) + '</div>' +
-        '<p class="ai-hint">باقي لك ' + esc(aiLeftText()) + ' استخدام النهاردة</p>';
+      if (body) body.innerHTML = '<div class="ai-out">' + esc(tidyMath(data.text)) + '</div>';
     } catch (e) {
       var timedOut = e && (e.name === 'AbortError' || String(e).indexOf('abort') >= 0);
       if (body) body.innerHTML = '<div class="error">' + (timedOut ? 'المساعد خد وقت أطول من المتوقع. جرّب تاني بعد شوية، أو جرّب ملف أصغر.' : 'مش قادر أوصل للمساعد دلوقتي') + '</div>';
@@ -645,6 +662,7 @@
       root.innerHTML = gateHTML(state.authMode, state.authErr, state.authInfo) + '<div class="toast" id="toast" hidden></div>';
       return;
     }
+    if (state.view === 'admin' && state.isAdmin && !state.accounts) { loadAccounts().then(paint); }
     var body = state.view === 'admin' ? adminHTML() : state.view === 'home' ? homeHTML() : simpleViewHTML();
     root.innerHTML = headerHTML() + body +
       '<footer><div class="wrap"><span class="brand"><img alt="" src="./logo.svg">ملخصات <span class="brand-accent">فخمة</span></span>' +
@@ -788,6 +806,22 @@
     else if (act === 'close') { closeDialog(); }
     else if (act === 'wide') { var d = document.getElementById('dlg'); if (d) d.classList.toggle('wide'); }
     else if (act === 'ai') { f = findFile(id); if (f) aiDialog(f); }
+    else if (act === 'acct-limit') {
+      var auid = el.getAttribute('data-uid');
+      var inp = document.querySelector('.limit-input[data-uid="' + auid + '"]');
+      var raw = inp ? String(inp.value).trim() : '';
+      var lim = raw === '' ? null : Math.max(1, parseInt(raw, 10) || 1);
+      el.disabled = true;
+      await sb.rpc('admin_set_ai_limit', { target: auid, new_limit: lim });
+      await loadAccounts(); paint();
+    }
+    else if (act === 'acct-block') {
+      var buid = el.getAttribute('data-uid');
+      var want = el.getAttribute('data-blocked') === '1';
+      el.disabled = true;
+      await sb.rpc('admin_set_blocked', { target: buid, new_blocked: want });
+      await loadAccounts(); paint();
+    }
     else if (act === 'ai-mode') { aiRun(el.getAttribute('data-mode')); }
     else if (act === 'ai-send') {
       var qi = document.getElementById('ai-q');
