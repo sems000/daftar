@@ -674,6 +674,7 @@
     try { return new URLSearchParams(location.search).get('file'); } catch (e) { return null; }
   }
   function openDeepLink() {
+    if (!state.ready) return false;
     var id = deepLinkId();
     if (!id) return false;
     var f = findFile(id);
@@ -1019,5 +1020,6 @@
     }
     state.ready = true;
     paint();
+    openDeepLink();
   })();
 })();
