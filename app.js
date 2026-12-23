@@ -346,20 +346,22 @@
 
   function heroHTML() {
     return '<section class="hero"><div class="copy">' +
-      '<h1>مكتبتك الجامعية <span>في مكان واحد</span></h1>' +
-      '<p>تصفّح وشارك الملخصات والامتحانات السابقة والمحاضرات الأساسية</p>' +
+      '<p class="eyebrow">كلية الحاسبات والذكاء الاصطناعي · مكتبة المقررات</p>' +
+      '<h1>مكتبة <span>المقررات والملخصات</span></h1>' +
+      '<p class="lede">محاضرات وسكاشن ومراجع وملخصات وامتحانات سابقة، مرتبة حسب المادة والسنة الدراسية.</p>' +
       '<form class="searchbox" role="search" data-act="search-submit">' + icon('search') +
-        '<input aria-label="البحث في الملفات" placeholder="ابحث عن ملخص، امتحان، أو محاضرة..." type="search" id="q" value="' + esc(state.q) + '">' +
+        '<input aria-label="البحث في الملفات" placeholder="ابحث بعنوان المحاضرة أو المادة..." type="search" id="q" value="' + esc(state.q) + '">' +
         '<button class="primary" type="submit">بحث</button></form>' +
-      '</div><div class="art" aria-hidden="true"><img fetchpriority="high" alt="" src="./study.webp"></div></section>';
+      '</div></section>';
   }
 
   function subjectsHTML() {
     return '<section class="subjects" id="subjects"><div class="row section-heading"><h2>المواد الدراسية</h2>' +
       (state.subject ? '<div class="section-tools"><button class="clear" data-act="subject" data-subject="">' + icon('x') + 'كل المواد</button></div>' : '') +
       '</div><div class="tiles">' + SUBJECTS.map(function (s) {
+        var n = state.files.filter(function (f) { return f.subject === s.name; }).length;
         return '<button class="tile c' + s.c + '" aria-pressed="' + (state.subject === s.name) + '" data-act="subject" data-subject="' + esc(s.name) + '">' +
-          '<img alt="" src="./' + s.img + '"><span>' + esc(s.name) + '</span></button>';
+          '<span class="tile-name">' + esc(s.name) + '</span><span class="tile-count">' + n + '</span></button>';
       }).join('') + '</div></section>';
   }
 

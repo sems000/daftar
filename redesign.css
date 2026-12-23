@@ -1,0 +1,135 @@
+/* يلا نذاكر — redesign layer.
+   Loaded after style.css. Replaces the palette, the type scale and the home
+   structure; dialogs (reader, assistant, quiz, video) inherit the tokens and
+   keep their own layout rules. */
+
+:root{
+  /* one deep neutral base, paper surfaces, one accent */
+  --ink:#12171c;
+  --ink-2:#2b333c;
+  --soft:#4b5560;
+  --muted:#6f7883;
+  --line:#ddd8cf;
+  --line-2:#eae6df;
+  --panel:#ffffff;
+  --bg:#f6f4f0;
+  --accent:#0f4c3a;
+  --accent-2:#0b3a2c;
+  --accent-soft:#e7efe9;
+  --teal:var(--accent);
+  --hover:var(--accent-2);
+  --light:var(--accent-soft);
+  --shadow:none;
+  --serif:"Amiri","Noto Naskh Arabic","Times New Roman",serif;
+  --sans:"IBM Plex Sans Arabic","Alexandria",Tahoma,sans-serif;
+  --step--1:clamp(.78rem,.74rem + .18vw,.86rem);
+  --step-0:clamp(.92rem,.88rem + .2vw,1rem);
+  --step-1:clamp(1.02rem,.96rem + .3vw,1.14rem);
+  --step-2:clamp(1.2rem,1.08rem + .55vw,1.5rem);
+  --step-3:clamp(1.5rem,1.25rem + 1.1vw,2.1rem);
+  --step-4:clamp(1.85rem,1.4rem + 2vw,3rem);
+  --gap:clamp(.6rem,.45rem + .8vw,1.1rem);
+  --pad:clamp(1rem,.6rem + 1.6vw,2.2rem);
+  --maxw:min(94vw,1360px);
+  color-scheme:light;
+}
+.dark{
+  --ink:#f2f1ee;--ink-2:#dfe0dd;--soft:#b9bfc4;--muted:#98a1a8;
+  --line:#2a3238;--line-2:#232a30;--panel:#171d22;--bg:#0f1418;
+  --accent:#79b79c;--accent-2:#9ccdb6;--accent-soft:#1b2a24;
+  color-scheme:dark;
+}
+
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:var(--step-0);line-height:1.85}
+h1,h2,h3{font-family:var(--serif);font-weight:700;letter-spacing:0;line-height:1.35}
+h2{font-size:var(--step-2)}
+.wrap{width:var(--maxw);margin-inline:auto}
+main{padding:clamp(1.2rem,.8rem + 2vw,2.4rem) 0 clamp(2rem,1rem + 3vw,3.5rem)}
+
+/* ---------- header ---------- */
+header{background:var(--panel);border-bottom:1px solid var(--line)}
+.header{height:auto;min-height:clamp(58px,6vw,76px);gap:clamp(.8rem,.4rem + 1.6vw,2rem);flex-wrap:wrap}
+.brand{font-family:var(--serif);font-size:clamp(1.25rem,1.05rem + 1vw,1.7rem);font-weight:700;letter-spacing:0;gap:.5rem;padding:0}
+.brand img{width:clamp(26px,2.4vw,34px);margin:0;filter:grayscale(1) contrast(1.1);opacity:.85}
+.brand-accent{color:var(--accent)}
+nav{gap:clamp(.9rem,.5rem + 1.4vw,1.9rem);height:auto}
+nav>button,.subjects-nav>button{font-size:var(--step--1);font-weight:500;color:var(--soft);letter-spacing:.01em;height:auto;padding:.55rem 0}
+nav button.active{color:var(--ink)}
+nav button.active:after{height:2px;background:var(--accent)}
+.actions{gap:.6rem}
+.upload{background:var(--accent);border-radius:2px;min-height:40px;padding-inline:1rem;font-size:var(--step--1);font-weight:600}
+.theme,.icon-btn{border-radius:2px}
+.icon-btn:hover{background:var(--accent-soft);color:var(--accent)}
+
+/* ---------- hero: an institutional band, no illustration ---------- */
+.hero{background:none;min-height:0;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:clamp(1.2rem,1rem + 2vw,2.6rem) 0 clamp(1rem,.6rem + 1.6vw,1.8rem);display:block;overflow:visible}
+.hero:before{content:none}
+.copy{width:100%;padding:0;max-width:62ch}
+.eyebrow{font-size:var(--step--1);letter-spacing:.06em;color:var(--accent);font-weight:600;margin:0 0 .35rem}
+.copy h1{font-size:var(--step-4);font-weight:700;line-height:1.25;white-space:normal;letter-spacing:0;margin:0}
+.copy h1 span{color:var(--accent);position:static}
+.copy h1 svg{display:none}
+.copy .lede{font-size:var(--step-0);color:var(--soft);margin:.55rem 0 1.1rem;line-height:1.8}
+.searchbox{height:auto;min-height:46px;border:1px solid var(--line);border-radius:2px;box-shadow:none;padding:4px 4px 4px 12px;max-width:520px;width:100%;background:var(--panel)}
+.searchbox:focus-within{box-shadow:none;border-color:var(--accent)}
+.searchbox input{font-size:var(--step-0)}
+.searchbox .primary{min-height:38px;border-radius:2px;padding-inline:1rem;font-size:var(--step--1)}
+
+/* ---------- subjects: a quiet index, not picture tiles ---------- */
+.subjects{padding:clamp(1rem,.6rem + 1.6vw,1.8rem) 0 0}
+.section-heading{margin-bottom:.7rem;align-items:baseline}
+.section-heading h2{font-size:var(--step-1);letter-spacing:.01em;color:var(--ink-2)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.tile{background:var(--panel);border:0;border-radius:0;box-shadow:none;padding:.7rem .85rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;text-align:start;min-height:0;color:var(--ink)}
+.tile img{display:none}
+.tile-name{font-size:var(--step-0);font-weight:500}
+.tile-count{font-size:var(--step--1);color:var(--muted);font-variant-numeric:tabular-nums}
+.tile:hover{background:var(--accent-soft)}
+.tile[aria-pressed="true"]{background:var(--accent);color:#fff}
+.tile[aria-pressed="true"] .tile-count{color:#dcece4}
+
+/* ---------- library: dense rows ---------- */
+.library{margin-top:clamp(1.2rem,.8rem + 2vw,2.2rem)}
+.controls{display:flex;flex-wrap:wrap;gap:.6rem;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:.5rem}
+.results-title h2{font-size:var(--step-2);margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:.25rem;border:0;background:none;padding:0;margin:.55rem 0 0}
+.tabs button{border:1px solid transparent;border-radius:2px;padding:.35rem .7rem;font-size:var(--step--1);color:var(--soft);background:none;min-height:34px}
+.tabs button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tabs button:hover{border-color:var(--line);color:var(--ink)}
+.cards{display:grid;grid-template-columns:1fr;gap:0;border-top:1px solid var(--line-2)}
+.card,.admin-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.35rem .8rem;background:none;border:0;border-bottom:1px solid var(--line-2);border-radius:0;box-shadow:none;padding:.55rem .25rem}
+.card:hover{background:var(--accent-soft)}
+.card .fileIcon{display:none}
+.card .file-info strong{font-size:var(--step-0);font-weight:600;color:var(--ink)}
+.card .details{display:flex;flex-wrap:wrap;gap:.15rem .8rem;font-size:var(--step--1);color:var(--muted)}
+.card .details .classification{display:inline-flex;align-items:center;gap:.35rem}
+.card .details .tag{background:none;padding:0;color:var(--soft);font-size:inherit}
+.card .details .dot{display:none}
+.card .actions,.card .bottom{display:flex;align-items:center;gap:.3rem}
+.card .by{font-size:var(--step--1);color:var(--muted)}
+
+/* ---------- footer ---------- */
+footer{background:var(--panel);border-top:1px solid var(--line)}
+footer .wrap{min-height:0;padding:1rem 0;font-size:var(--step--1);color:var(--muted);display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+footer .brand{font-size:var(--step-0);font-weight:600}
+
+/* ---------- dialogs keep working, with the new type ---------- */
+dialog{border-radius:3px}
+.ai-cta,.primary,.link-btn{font-family:var(--sans)}
+.ai-dialog .modal-header h2,.reader-head h2{font-family:var(--serif)}
+
+@media (max-width:1024px){
+  .tiles{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+}
+@media (max-width:700px){
+  .header{min-height:56px;gap:.5rem;padding-block:.4rem}
+  nav{order:3;width:100%;overflow-x:auto;gap:1rem;padding-bottom:.35rem}
+  nav>button{white-space:nowrap}
+  .copy h1{font-size:var(--step-3)}
+  .tiles{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+  .card{padding:.55rem .1rem}
+}
+@media (max-width:430px){
+  .tiles{grid-template-columns:1fr 1fr}
+  .searchbox{min-height:44px}
+}
