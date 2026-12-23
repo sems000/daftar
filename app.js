@@ -540,7 +540,7 @@
         '</div>' +
         '<div class="start-actions">' +
           '<button class="primary start-btn" data-act="start-go"' + (d.subject ? '' : ' disabled') + '>ابدأ</button>' +
-          '<span class="start-note">' + (d.subject ? 'المادة: ' + esc(d.subject) + ' · ' + (d.picked && d.picked.length ? d.picked.length + ' محاضرة مختارة' : subjectLectures(d.subject).length + ' محاضرة (الكل)') : 'اختار مادة الأول') + '</span>' +
+          '<span class="start-note">' + (d.subject ? 'المادة: ' + esc(d.subject) + ' · ' + (d.picked && d.picked.length ? d.picked.join('|') + ' مختارة' : subjectLectures(d.subject).length + ' محاضرة (الكل)') : 'اختار مادة الأول') + '</span>' +
         '</div>' +
       '</section>' +
       '<section class="home-library">' +
