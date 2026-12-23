@@ -834,38 +834,42 @@
   });
 
   /* ---------- init ---------- */
+  var recoveryHash = /(^|[#&])type=recovery/.test(window.location.hash || '');
+
+  async function onAuthChange(event, session) {
+    if (event === 'PASSWORD_RECOVERY') {
+      state.session = session;
+      state.recovery = true;
+      state.authErr = ''; state.authInfo = '';
+      state.ready = true;
+      paint();
+      return;
+    }
+    var was = !!state.session;
+    state.session = session;
+    if (session && !was) {
+      loadBookmarks();
+      state.view = 'home';
+      await refresh();
+      await checkAI();
+    } else if (!session) {
+      state.profile = null; state.isAdmin = false; state.files = []; state.bookmarks = new Set();
+      paint();
+    }
+  }
+
   (async function init() {
     try { if (localStorage.getItem('daftar:theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
     state.authMode = 'in';
+    sb.auth.onAuthStateChange(onAuthChange);
     var s = await sb.auth.getSession();
     state.session = s.data && s.data.session ? s.data.session : null;
+    if (recoveryHash && state.session) state.recovery = true;
     if (state.session) {
       loadBookmarks();
-      await refresh();
-      await checkAI();
+      if (!state.recovery) { await refresh(); await checkAI(); }
     }
     state.ready = true;
     paint();
-    sb.auth.onAuthStateChange(async function (event, session) {
-      if (event === 'PASSWORD_RECOVERY') {
-        state.session = session;
-        state.recovery = true;
-        state.authErr = ''; state.authInfo = '';
-        state.ready = true;
-        paint();
-        return;
-      }
-      var was = !!state.session;
-      state.session = session;
-      if (session && !was) {
-        loadBookmarks();
-        state.view = 'home';
-        await refresh();
-        await checkAI();
-      } else if (!session) {
-        state.profile = null; state.isAdmin = false; state.files = []; state.bookmarks = new Set();
-        paint();
-      }
-    });
   })();
 })();
