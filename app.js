@@ -404,18 +404,29 @@
       return true;
     });
     var s = state.sort;
-    // lectures and sections read in their own order: 2 before 10, then by title
-    function numOf(f) {
-      if (!/^(lecture|section)$/.test(f.category)) return null;
-      var m = String(f.title).match(/(\d{1,3})/);
-      return m ? parseInt(m[1], 10) : null;
+    // lectures and sections read course-first, then by their own number (2 before 10)
+    function normCourse(x) {
+      return String(x || '').toLowerCase()
+        .replace(/[^a-z0-9\u0600-\u06ff ]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/\biii\b/g, '3').replace(/\bii\b/g, '2').replace(/\biv\b/g, '4').replace(/\bi\b/g, '1');
     }
+    function keyOf(f) {
+      var t = String(f.title || '');
+      var m = t.match(/^(.*?)[\s\-_\u2013]*(lecture|lec|section|sec|lab|sheet|tutorial|\u0645\u062d\u0627\u0636\u0631\u0629|\u0633\u0643\u0634\u0646|\u0634\u064a\u062a|\u0644\u0627\u0628)\s*[\-_ ]*\s*(\d{1,3})/i);
+      if (m) return { course: normCourse(m[1]) || '~', num: parseInt(m[3], 10) };
+      var n = t.match(/(\d{1,3})/);
+      return { course: normCourse(t.replace(/\d+/g, ' ').slice(0, 40)), num: n ? parseInt(n[1], 10) : 9999 };
+    }
+    var numbered = /^(lecture|section)$/.test(state.category) ||
+      list.every(function (f) { return f.category === 'lecture' || f.category === 'section'; });
     list.sort(function (a, b) {
-      var na = numOf(a), nb = numOf(b);
-      if (na != null || nb != null) {
-        if (na == null) return 1;
-        if (nb == null) return -1;
-        if (na !== nb) return na - nb;
+      if (numbered) {
+        var ka = keyOf(a), kb = keyOf(b);
+        if (ka.course !== kb.course) return ka.course.localeCompare(kb.course, 'ar');
+        if (ka.num !== kb.num) return ka.num - kb.num;
+        return String(a.title).localeCompare(String(b.title), 'ar');
       }
       if (s === 'az') return String(a.title).localeCompare(String(b.title), 'ar');
       if (s === 'old') return new Date(a.created_at) - new Date(b.created_at);
