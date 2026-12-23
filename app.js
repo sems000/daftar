@@ -70,6 +70,7 @@
     aiAvail: false,
     usage: null,
     accounts: null,
+    adminTab: 'files',
     pending: null
   };
 
@@ -458,7 +459,12 @@
 
   function adminHTML() {
     var list = filtered();
-    return '<main class="wrap"><section class="admin-intro">' +
+    var tab = state.adminTab || 'files';
+    var tabs = '<div class="tabs admin-tabs" role="group" aria-label="إدارة">' +
+      '<button data-act="admin-tab" data-tab="files" aria-pressed="' + (tab === 'files') + '">' + icon('file-text') + 'الملفات</button>' +
+      '<button data-act="admin-tab" data-tab="accounts" aria-pressed="' + (tab === 'accounts') + '">' + icon('user') + 'الحسابات</button></div>';
+    if (tab === 'accounts') return '<main class="wrap">' + tabs + accountsHTML() + '</main>';
+    return '<main class="wrap">' + tabs + '<section class="admin-intro">' +
       '<h1>' + icon('shield') + 'إدارة الملفات</h1>' +
       '<p>كل الملفات اللي على المكتبة، مين رفعها، وحذف أي ملف. عدد الملفات: ' + state.files.length + '</p>' +
       '<div class="admin-filters"><form class="searchbox" data-act="search-submit">' + icon('search') +
@@ -485,8 +491,7 @@
           '</span></span></button>' +
           '<span class="by">' + icon('user') + '<bdi>' + esc(ownerName(f.owner_id)) + '</bdi></span>' +
           '<button class="remove-btn" data-act="delete" data-id="' + esc(f.id) + '">' + icon('trash') + 'حذف</button></div>';
-      }).join('') : '<div class="empty">' + icon('file-text') + '<h3>مفيش ملفات مطابقة</h3></div>') + '</div>' +
-      accountsHTML() + '</main>';
+      }).join('') : '<div class="empty">' + icon('file-text') + '<h3>مفيش ملفات مطابقة</h3></div>') + '</div></main>';
   }
 
   function accountsHTML() {
@@ -806,6 +811,11 @@
     else if (act === 'close') { closeDialog(); }
     else if (act === 'wide') { var d = document.getElementById('dlg'); if (d) d.classList.toggle('wide'); }
     else if (act === 'ai') { f = findFile(id); if (f) aiDialog(f); }
+    else if (act === 'admin-tab') {
+      state.adminTab = el.getAttribute('data-tab') || 'files';
+      if (state.adminTab === 'accounts' && !state.accounts) { await loadAccounts(); }
+      paint();
+    }
     else if (act === 'acct-limit') {
       var auid = el.getAttribute('data-uid');
       var inp = document.querySelector('.limit-input[data-uid="' + auid + '"]');
