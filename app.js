@@ -2,6 +2,9 @@
 (function () {
   'use strict';
 
+  // read the recovery flag before supabase-js consumes the URL hash
+  var recoveryHash = /(^|[#&])type=recovery/.test(window.location.hash || '');
+
   var SUPABASE_URL = 'https://osojmovarfjjdlmehion.supabase.co';
   var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9zb2ptb3ZhcmZqamRsbWVoaW9uIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwNTA3NjQsImV4cCI6MjExMzYyNjc2NH0.4EbHoGmymSLcC6vrO1pT0iW_Uf8HRKtolG50wvIMtQM';
 
@@ -834,8 +837,6 @@
   });
 
   /* ---------- init ---------- */
-  var recoveryHash = /(^|[#&])type=recovery/.test(window.location.hash || '');
-
   async function onAuthChange(event, session) {
     if (event === 'PASSWORD_RECOVERY') {
       state.session = session;
