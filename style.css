@@ -488,3 +488,5 @@ body{overflow-x:clip}
   .account{max-width:46px;padding:0 10px}
   .account bdi,.account .yr{display:none}
 }
+
+.ai-chat[hidden]{display:none}
