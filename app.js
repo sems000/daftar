@@ -288,7 +288,8 @@
         '<button class="' + (state.view === 'home' ? 'active' : '') + '" data-act="go" data-view="home">' + icon('sparkles') + 'جلسة مذاكرة</button>' +
         '<button class="' + (state.view === 'library' ? 'active' : '') + '" data-act="go" data-view="library">' + icon('book') + 'المكتبة</button>' +
         '<div class="subjects-nav">' +
-          '<button aria-expanded="' + (state.subjOpen ? 'true' : 'false') + '" data-act="subjects-toggle">' + icon('layers') + 'المواد الدراسية' + icon('chevron-down', 'sm') + '</button>' +
+          '<button class="' + (state.view === 'subjects' ? 'active' : '') + '" data-act="subjects-go">' + icon('layers') + 'المواد الدراسية</button>' +
+          '<button class="subjects-caret" aria-label="قائمة المواد" aria-expanded="' + (state.subjOpen ? 'true' : 'false') + '" data-act="subjects-toggle">' + icon('chevron-down', 'sm') + '</button>' +
           (state.subjOpen ? '<div class="subjects-list">' + SUBJECTS.map(function (s) {
             return '<button data-act="subject" data-subject="' + esc(s.name) + '"><img alt="" src="./' + s.img + '">' + esc(s.name) + '</button>';
           }).join('') + '</div>' : '') +
@@ -476,6 +477,14 @@
     if (state.subject) base = state.subject;
     if (state.year) base += ' — ' + (YEAR_LABEL[state.year] || '');
     return base;
+  }
+
+  function libraryHeadHTML() {
+    return '<section class="library-head">' +
+      '<p class="eyebrow">المكتبة</p>' +
+      '<h1>كل الملفات</h1>' +
+      '<p class="lede">' + state.files.length + ' ملف في المكتبة. اختار مادة أو سنة أو نوع، أو افتح ملف من القائمة.</p>' +
+      '</section>';
   }
 
   function libraryHTML(withHero) {
@@ -897,7 +906,7 @@
     if (state.view === 'admin' && state.isAdmin && !state.accounts) { loadAccounts().then(paint); }
     var body = state.view === 'admin' ? adminHTML()
       : state.view === 'home' ? homeHTML()
-      : state.view === 'library' ? ('<main class="wrap">' + subjectsHTML() + libraryHTML(true) + '</main>')
+      : state.view === 'library' ? ('<main class="wrap">' + libraryHeadHTML() + subjectsHTML() + libraryHTML(true) + '</main>')
       : simpleViewHTML();
     root.innerHTML = headerHTML() + body +
       '<footer><div class="wrap"><span class="brand"><img alt="" src="./logo.svg">يلا <span class="brand-accent">نذاكر</span></span>' +
@@ -998,6 +1007,12 @@
     if (act === 'go') { state.view = el.getAttribute('data-view'); state.subject = ''; state.q = ''; state.category = ''; state.navOpen = false; state.subjOpen = false; paint(); window.scrollTo({ top: 0 }); }
     else if (act === 'menu') { state.navOpen = !state.navOpen; paint(); }
     else if (act === 'subjects-toggle') { state.subjOpen = !state.subjOpen; paint(); }
+    else if (act === 'subjects-go') {
+      state.view = 'home'; state.subjOpen = false; state.navOpen = false; state.subject = ''; state.category = ''; state.year = '';
+      paint();
+      var sec = document.getElementById('subjects');
+      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
     else if (act === 'theme') {
       var dark = document.documentElement.classList.toggle('dark');
       try { localStorage.setItem('daftar:theme', dark ? 'dark' : 'light'); } catch (e) {}
