@@ -490,3 +490,5 @@ body{overflow-x:clip}
 }
 
 .ai-chat[hidden]{display:none}
+
+.auth-form .forgot{margin-top:2px;font-size:.85rem;justify-self:center}

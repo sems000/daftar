@@ -6,7 +6,7 @@
   var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9zb2ptb3ZhcmZqamRsbWVoaW9uIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwNTA3NjQsImV4cCI6MjExMzYyNjc2NH0.4EbHoGmymSLcC6vrO1pT0iW_Uf8HRKtolG50wvIMtQM';
 
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
 
   var SUBJECTS = [
@@ -27,9 +27,11 @@
   var CAT_LABEL = { summary: 'ملخص', past_exam: 'امتحان سابق', core_lecture: 'محاضرة أساسية' };
   var YEAR_LABEL = { 1: 'السنة الأولى', 2: 'السنة الثانية', 3: 'السنة الثالثة', 4: 'السنة الرابعة' };
   var MAX_BYTES = 26214400;
+  var SITE_URL = 'https://sems000.github.io/daftar/';
 
   var state = {
     ready: false,
+    recovery: false,
     session: null,
     profile: null,
     isAdmin: false,
@@ -233,26 +235,41 @@
 
   function gateHTML(mode, err, info) {
     mode = mode || 'in';
-    return '<div class="admin-gate"><div class="gate-card">' + icon('book') +
-      '<h1>مكتبتك الجامعية</h1>' +
-      '<p>سجّل دخولك بحسابك عشان ترفع ملخصاتك تحفظ اللي يعجبك، وتشوف ملفات سنتك.</p>' +
+    var yearOpts = [1, 2, 3, 4].map(function (i) {
+      var y = cairoYear() - (i - 1);
+      return '<option value="' + y + '">' + YEAR_LABEL[i] + ' (' + y + ')</option>';
+    }).join('');
+    var head = '<div class="admin-gate"><div class="gate-card">' + icon('book') +
+      '<h1>' + (mode === 'reset' ? 'كلمة سر جديدة' : 'مكتبتك الجامعية') + '</h1>' +
+      '<p>' + (mode === 'reset' ? 'اختار كلمة سر جديدة لحسابك واكتبها مرتين.'
+        : mode === 'forgot' ? 'اكتب بريدك وهنبعتلك رابط تغيّر منه كلمة السر.'
+        : 'سجّل دخولك بحسابك عشان ترفع ملخصاتك تحفظ اللي يعجبك، وتشوف ملفات سنتك.') + '</p>';
+    var tabs = mode === 'reset' ? '' :
       '<div class="tabs" role="group">' +
         '<button data-act="auth-tab" data-mode="in" aria-pressed="' + (mode === 'in') + '">' + icon('log-in') + 'تسجيل الدخول</button>' +
         '<button data-act="auth-tab" data-mode="up" aria-pressed="' + (mode === 'up') + '">' + icon('user') + 'حساب جديد</button>' +
-      '</div>' +
+      '</div>';
+    var fields = '';
+    if (mode === 'up') fields += '<label>الاسم<input id="a-name" autocomplete="name" placeholder="اسمك زي ما تحب يظهر" required></label>';
+    if (mode !== 'reset') fields += '<label>البريد الإلكتروني<input id="a-email" type="email" autocomplete="email" dir="ltr" placeholder="you@example.com" required></label>';
+    if (mode === 'in' || mode === 'up') fields += '<label>كلمة السر<input id="a-pass" type="password" autocomplete="' + (mode === 'up' ? 'new-password' : 'current-password') + '" minlength="6" dir="ltr" placeholder="••••••••" required></label>';
+    if (mode === 'up') fields += '<label>السنة التي بدأت فيها الدراسة<span class="select"><select id="a-year">' + yearOpts + '</select>' + icon('chevron-down') + '</span></label>';
+    if (mode === 'reset') {
+      fields += '<label>كلمة السر الجديدة<input id="a-pass" type="password" autocomplete="new-password" minlength="6" dir="ltr" placeholder="••••••••" required></label>' +
+                '<label>اكتبها تاني<input id="a-pass2" type="password" autocomplete="new-password" minlength="6" dir="ltr" placeholder="••••••••" required></label>';
+    }
+    var btnLabel = mode === 'reset' ? 'احفظ كلمة السر' : mode === 'forgot' ? 'ابعت رابط الاستعادة' : mode === 'up' ? 'أنشئ الحساب' : 'دخول';
+    var btnIcon = mode === 'reset' ? 'check' : mode === 'forgot' ? 'log-in' : mode === 'up' ? 'user' : 'log-in';
+    var extra = '';
+    if (mode === 'in') extra = '<button type="button" class="link-btn forgot" data-act="auth-tab" data-mode="forgot">نسيت كلمة السر؟</button>';
+    if (mode === 'forgot') extra = '<button type="button" class="link-btn forgot" data-act="auth-tab" data-mode="in">رجوع لتسجيل الدخول</button>';
+    return head + tabs +
       '<div class="uploader auth-form">' +
         (err ? '<div class="error">' + esc(err) + '</div>' : '') +
         (info ? '<div class="error ok">' + esc(info) + '</div>' : '') +
-        '<form data-act="auth-submit" data-mode="' + mode + '">' +
-          (mode === 'up' ? '<label>الاسم<input id="a-name" autocomplete="name" placeholder="اسمك زي ما تحب يظهر" required></label>' : '') +
-          '<label>البريد الإلكتروني<input id="a-email" type="email" autocomplete="email" dir="ltr" placeholder="you@example.com" required></label>' +
-          '<label>كلمة السر<input id="a-pass" type="password" autocomplete="' + (mode === 'up' ? 'new-password' : 'current-password') + '" minlength="6" dir="ltr" placeholder="••••••••" required></label>' +
-          (mode === 'up' ? '<label>السنة التي بدأت فيها الدراسة<span class="select"><select id="a-year">' +
-            [1, 2, 3, 4].map(function (i) {
-              var y = cairoYear() - (i - 1);
-              return '<option value="' + y + '">' + YEAR_LABEL[i] + ' (' + y + ')</option>';
-            }).join('') + '</select>' + icon('chevron-down') + '</span></label>' : '') +
-          '<div class="form-buttons"><button class="primary" type="submit">' + icon(mode === 'up' ? 'user' : 'log-in') + (mode === 'up' ? 'أنشئ الحساب' : 'دخول') + '</button></div>' +
+        '<form data-act="auth-submit" data-mode="' + mode + '">' + fields +
+          '<div class="form-buttons"><button class="primary" type="submit">' + icon(btnIcon) + btnLabel + '</button></div>' +
+          extra +
         '</form>' +
       '</div></div></div>';
   }
@@ -567,6 +584,10 @@
       root.innerHTML = '<div class="admin-gate"><div class="spin">' + icon('loader') + '</div></div>';
       return;
     }
+    if (state.recovery) {
+      root.innerHTML = gateHTML('reset', state.authErr, state.authInfo) + '<div class="toast" id="toast" hidden></div>';
+      return;
+    }
     if (!state.session) {
       root.innerHTML = gateHTML(state.authMode, state.authErr, state.authInfo) + '<div class="toast" id="toast" hidden></div>';
       return;
@@ -593,11 +614,40 @@
   }
 
   async function handleAuth(form, mode) {
-    var email = (form.querySelector('#a-email').value || '').trim();
-    var pass = form.querySelector('#a-pass').value || '';
+    var emailEl = form.querySelector('#a-email');
+    var email = emailEl ? (emailEl.value || '').trim() : '';
+    var passEl = form.querySelector('#a-pass');
+    var pass = passEl ? (passEl.value || '') : '';
     var btn = form.querySelector('button[type=submit]');
     if (btn) btn.disabled = true;
     state.authErr = ''; state.authInfo = '';
+
+    if (mode === 'forgot') {
+      var fr = await sb.auth.resetPasswordForEmail(email, { redirectTo: SITE_URL });
+      if (fr.error) { state.authErr = arErr(fr.error.message); paint(); return; }
+      state.authMode = 'in';
+      state.authInfo = 'بعتنا لك رابط على بريدك. افتحه من نفس الجهاز واكتب كلمة السر الجديدة.';
+      paint();
+      return;
+    }
+
+    if (mode === 'reset') {
+      var pass2El = form.querySelector('#a-pass2');
+      var pass2 = pass2El ? pass2El.value : '';
+      if (!pass || pass.length < 6) { state.authErr = 'كلمة السر قصيرة، خليها 6 حروف على الأقل'; paint(); return; }
+      if (pass !== pass2) { state.authErr = 'كلمتين السر مش زي بعض'; paint(); return; }
+      var ur = await sb.auth.updateUser({ password: pass });
+      if (ur.error) { state.authErr = arErr(ur.error.message); paint(); return; }
+      state.recovery = false;
+      try { history.replaceState(null, '', SITE_URL); } catch (e) {}
+      toast('تم تغيير كلمة السر، أهلاً بيك');
+      loadBookmarks();
+      state.view = 'home';
+      await refresh();
+      await checkAI();
+      return;
+    }
+
     if (mode === 'up') {
       var name = (form.querySelector('#a-name').value || '').trim();
       var year = Number(form.querySelector('#a-year').value);
@@ -797,6 +847,14 @@
     state.ready = true;
     paint();
     sb.auth.onAuthStateChange(async function (event, session) {
+      if (event === 'PASSWORD_RECOVERY') {
+        state.session = session;
+        state.recovery = true;
+        state.authErr = ''; state.authInfo = '';
+        state.ready = true;
+        paint();
+        return;
+      }
       var was = !!state.session;
       state.session = session;
       if (session && !was) {
