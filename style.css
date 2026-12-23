@@ -495,3 +495,21 @@ body{overflow-x:clip}
 .ai-chat[hidden]{display:none}
 
 .auth-form .forgot{margin-top:2px;font-size:.85rem;justify-self:center}
+
+/* ---- PDF.js reading view ---- */
+.pdfv{display:flex;flex-direction:column;flex:1;min-height:0;padding:0!important;background:var(--bg);overflow:hidden}
+.pdfv-bar{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.pdfv-bar .icon-btn{min-width:34px;height:34px}
+.pdfv-page{width:56px;text-align:center;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit}
+.pdfv-count{font-size:.85rem;color:var(--muted)}
+.pdfv-gap{flex:1}
+.pdfv-stage{flex:1;min-height:0;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:8px;background:#e9eef2;-webkit-overflow-scrolling:touch}
+.dark .pdfv-stage{background:#0d1b26}
+.pdfv-stage canvas{display:block;background:#fff;box-shadow:0 2px 12px #02404724;max-width:none}
+.pdfv-msg{padding:14px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;color:var(--ink)}
+@media (max-width:560px){
+  .pdfv-bar{gap:4px;padding:6px 8px}
+  .pdfv-bar .link-btn{font-size:.8rem}
+  .pdfv-stage{padding:4px}
+  .pdfv-page{width:48px}
+}

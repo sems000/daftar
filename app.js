@@ -71,6 +71,7 @@
     usage: null,
     accounts: null,
     adminTab: 'files',
+    readerViewer: null,
     pending: null
   };
 
@@ -522,7 +523,11 @@
     if (!dlg.open) dlg.showModal();
     return dlg;
   }
-  function closeDialog() { if (dlg && dlg.open) dlg.close(); if (dlg) dlg.innerHTML = ''; }
+  function closeDialog() {
+    if (state.readerViewer) { try { state.readerViewer.destroy(); } catch (e) {} state.readerViewer = null; }
+    if (dlg && dlg.open) dlg.close();
+    if (dlg) dlg.innerHTML = '';
+  }
 
   function uploadDialog() {
     var y = state.profile ? state.profile.academic_year : 1;
@@ -564,7 +569,7 @@
           '<button type="button" class="icon-btn" title="قراءة بالشاشة الكاملة" data-act="wide">' + icon('expand') + '</button>' +
           '<button type="button" class="icon-btn" title="تنزيل" data-act="download" data-id="' + esc(f.id) + '">' + icon('download') + '</button>' +
         '</div></div>' +
-      '<div class="page"><iframe id="pdframe" title="' + esc(f.title) + '" src="about:blank"></iframe></div>' +
+      '<div class="page pdfv" id="reader-host"></div>' +
       '<div class="row readerFooter">' +
         '<button class="primary" data-act="download" data-id="' + esc(f.id) + '">' + icon('download') + 'تنزيل الملف</button>' +
         '<button class="link-btn" data-act="ai" data-id="' + esc(f.id) + '">' + icon('sparkles') + 'لخّص بالمساعد</button>' +
@@ -574,10 +579,16 @@
       '</div></div>', 'reader wide');
     signedUrl(f.storage_path).then(function (u) {
       state.readerUrl = u;
-      var fr = document.getElementById('pdframe');
-      if (fr) fr.src = u + '#toolbar=0&navpanes=0&view=FitH&zoom=page-width';
       var st = document.getElementById('reader-status');
       if (st) st.textContent = 'جاهز';
+      var host = document.getElementById('reader-host');
+      if (!host || !window.mountPdfViewer) return;
+      if (state.readerViewer) { try { state.readerViewer.destroy(); } catch (e) {} }
+      state.readerViewer = mountPdfViewer({
+        container: host,
+        url: u,
+        onNeedUrl: function () { return signedUrl(f.storage_path); }
+      });
     }).catch(function (e) {
       var st = document.getElementById('reader-status');
       if (st) st.textContent = 'مش قادر أفتح الملف';
