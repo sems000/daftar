@@ -582,6 +582,7 @@
         '</div></div>' +
       '<div class="page pdfv" id="reader-host"></div>' +
       '<div class="row readerFooter">' +
+        (f.category === 'past_exam' ? '<button class="ai-cta" data-act="quiz" data-id="' + esc(f.id) + '">' + icon('clipboard') + 'امتحن نفسي</button>' : '') +
         '<button class="primary" data-act="download" data-id="' + esc(f.id) + '">' + icon('download') + 'تنزيل الملف</button>' +
         '<button class="link-btn" data-act="copy-link" data-id="' + esc(f.id) + '">' + icon('link') + 'نسخ الرابط</button>' +
         '<button class="link-btn" data-act="newtab" data-id="' + esc(f.id) + '">' + icon('expand') + 'افتح في تاب جديد</button>' +
@@ -709,6 +710,85 @@
     if (!f) { toast('الملف ده مش موجود أو اتشال', false); history.replaceState(null, '', location.pathname); return false; }
     readerDialog(f);
     return true;
+  }
+
+  function quizDialog(f) {
+    state.quiz = { f: f, questions: [], i: 0, score: 0, wrong: [] };
+    openDialog('<div class="modalBody">' +
+      '<div class="row modal-header"><h2>' + icon('clipboard') + 'امتحن نفسي</h2>' +
+      '<button type="button" class="icon-btn" data-act="close" aria-label="إغلاق">' + icon('x') + '</button></div>' +
+      '<div class="quiz-body" id="quiz-body"></div></div>', 'ai-dialog');
+    quizLoad(f);
+  }
+
+  async function quizLoad(f) {
+    var body = document.getElementById('quiz-body');
+    if (!body) return;
+    var started = Date.now();
+    body.innerHTML = '<div class="ai-load"><div class="ai-load-top">' + icon('loader', 'spin') +
+      '<span class="ai-stage">بقرأ الورقة...</span><span class="ai-secs" dir="ltr">0s</span></div>' +
+      '<div class="ai-bar"><i></i></div><p class="ai-hint">بستخرج أسئلة الاختيار من متعدد من الامتحان ده بس.</p></div>';
+    var stageEl = body.querySelector('.ai-stage'), secsEl = body.querySelector('.ai-secs'), barEl = body.querySelector('.ai-bar i');
+    var tick = setInterval(function () {
+      var t = Math.round((Date.now() - started) / 1000);
+      if (secsEl) secsEl.textContent = t + 's';
+      var stage = t < 4 ? 'بقرأ الورقة...' : t < 12 ? 'بدوّر على أسئلة الاختيار من متعدد...' : 'بجهز الأسئلة...';
+      if (stageEl && stageEl.textContent !== stage) stageEl.textContent = stage;
+      if (barEl) barEl.style.width = Math.min(96, 8 + t * 4) + '%';
+    }, 500);
+    try {
+      var u = await signedUrl(f.storage_path);
+      var ctl = new AbortController();
+      var timer = setTimeout(function () { ctl.abort(); }, 115000);
+      var res;
+      try {
+        res = await fetch(SUPABASE_URL + '/functions/v1/ai', {
+          method: 'POST', signal: ctl.signal,
+          headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + state.session.access_token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: 'quiz', title: f.title, subject: f.subject, url: u })
+        });
+      } finally { clearTimeout(timer); }
+      clearInterval(tick);
+      var data = await res.json().catch(function () { return null; });
+      if (!res.ok) {
+        body.innerHTML = '<div class="error">' + esc((data && data.message) || 'المساعد مش متاح دلوقتي، جرّب تاني بعد شوية') + '</div>';
+        return;
+      }
+      var qs = (data && data.questions) || [];
+      if (!qs.length) {
+        body.innerHTML = '<div class="quiz-empty"><h3>الورقة دي مفيهاش أسئلة اختيار من متعدد</h3>' +
+          '<p>يعني مفيش حاجة تتعلّم عليها آليًا في الورقة دي. تقدر تقراها عادي من زرار القراءة.</p></div>';
+        return;
+      }
+      state.quiz.questions = qs; state.quiz.i = 0; state.quiz.score = 0; state.quiz.wrong = [];
+      quizRender();
+    } catch (e) {
+      clearInterval(tick);
+      body.innerHTML = '<div class="error">مش قادر أجهز الأسئلة دلوقتي، جرّب تاني بعد شوية</div>';
+    }
+  }
+
+  function quizRender() {
+    var q = state.quiz, body = document.getElementById('quiz-body');
+    if (!body || !q) return;
+    if (q.i >= q.questions.length) {
+      var pct = Math.round((q.score / q.questions.length) * 100);
+      body.innerHTML = '<div class="quiz-score"><b>' + q.score + ' من ' + q.questions.length + '</b><span>' + pct + '%</span></div>' +
+        (q.wrong.length
+          ? '<h3 class="quiz-sub">اللي غلطت فيه</h3><ul class="quiz-wrong">' + q.wrong.map(function (w) {
+              return '<li dir="auto">' + esc(w.q) + ' — الصح: ' + esc(w.right) + '</li>';
+            }).join('') + '</ul>'
+          : '<p class="quiz-sub">كلهم صح 👏</p>') +
+        '<div class="quiz-actions"><button class="primary" data-act="quiz-restart">جرّب تاني</button>' +
+        '<button class="link-btn" data-act="close">قفل</button></div>';
+      return;
+    }
+    var item = q.questions[q.i];
+    body.innerHTML = '<div class="quiz-head"><span>سؤال ' + (q.i + 1) + ' من ' + q.questions.length + '</span><span>' + q.score + ' صح</span></div>' +
+      '<p class="quiz-q" dir="auto">' + esc(tidyMath(item.q)) + '</p>' +
+      '<div class="quiz-opts">' + item.options.map(function (o, idx) {
+        return '<button class="quiz-opt" data-act="quiz-answer" data-idx="' + idx + '">' + esc(tidyMath(o)) + '</button>';
+      }).join('') + '</div><div id="quiz-fb"></div>';
   }
 
   function findFile(id) { return state.files.filter(function (f) { return f.id === id; })[0]; }
@@ -907,6 +987,26 @@
       await sb.rpc('admin_set_blocked', { target: buid, new_blocked: want });
       await loadAccounts(); paint();
     }
+    else if (act === 'quiz') { f = findFile(id); if (f) quizDialog(f); }
+    else if (act === 'quiz-answer') {
+      var qq = state.quiz; if (!qq || !qq.questions.length) return;
+      var item = qq.questions[qq.i];
+      var picked = parseInt(el.getAttribute('data-idx'), 10);
+      var right = picked === item.answer;
+      if (right) qq.score++; else qq.wrong.push({ q: item.q, right: item.options[item.answer] });
+      Array.prototype.forEach.call(document.querySelectorAll('.quiz-opt'), function (b, i) {
+        b.disabled = true;
+        if (i === item.answer) b.classList.add('right');
+        else if (i === picked) b.classList.add('wrong');
+      });
+      var fb = document.getElementById('quiz-fb');
+      if (fb) fb.innerHTML = '<div class="quiz-fb ' + (right ? 'ok' : 'no') + '">' + (right ? 'صح' : 'غلط') + '</div>' +
+        (item.why ? '<p class="quiz-why" dir="auto">' + esc(tidyMath(item.why)) + '</p>' : '') +
+        '<div class="quiz-actions"><button class="primary" data-act="quiz-next">' +
+        (qq.i + 1 >= qq.questions.length ? 'شوف النتيجة' : 'السؤال اللي بعده') + '</button></div>';
+    }
+    else if (act === 'quiz-next') { state.quiz.i++; quizRender(); }
+    else if (act === 'quiz-restart') { state.quiz.i = 0; state.quiz.score = 0; state.quiz.wrong = []; quizRender(); }
     else if (act === 'ai-mode') { aiRun(el.getAttribute('data-mode')); }
     else if (act === 'ai-send') {
       var qi = document.getElementById('ai-q');

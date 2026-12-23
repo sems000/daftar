@@ -544,3 +544,23 @@ body{overflow-x:clip}
   .ai-body{min-height:0}
   .ai-out{font-size:.95rem;line-height:1.95}
 }
+
+/* exam self-test */
+.quiz-body{padding:6px 2px 12px;display:flex;flex-direction:column;gap:12px;min-height:220px}
+.quiz-head{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem}
+.quiz-q{font-size:1.05rem;line-height:1.9;margin:0}
+.quiz-opts{display:flex;flex-direction:column;gap:8px}
+.quiz-opt{text-align:start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer;line-height:1.8}
+.quiz-opt:hover{border-color:var(--accent)}
+.quiz-opt.right{border-color:#128a5b;background:color-mix(in srgb,#128a5b 12%,transparent)}
+.quiz-opt.wrong{border-color:#db4253;background:color-mix(in srgb,#db4253 12%,transparent)}
+.quiz-fb{font-weight:640}
+.quiz-fb.ok{color:#128a5b}
+.quiz-fb.no{color:#db4253}
+.quiz-why{color:var(--soft);line-height:1.85;margin:6px 0 0}
+.quiz-actions{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.quiz-score{display:flex;align-items:baseline;gap:12px;font-size:1.6rem}
+.quiz-score b{font-size:1.8rem}
+.quiz-sub{font-size:.95rem;color:var(--muted);margin:6px 0}
+.quiz-wrong{margin:0;padding-inline-start:18px;line-height:1.9}
+.quiz-empty h3{margin:6px 0}
