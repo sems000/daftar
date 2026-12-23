@@ -62,6 +62,16 @@
     var zoomLabel = el('span', 'pdfv-zoom', '100%');
     var msg = el('div', 'pdfv-msg');
 
+    var loader = el('div', 'pdfv-loading');
+    var spinner = el('div', 'pdfv-spinner');
+    var loaderTitle = el('p', 'pdfv-loading-title', 'بفتح الملف...');
+    var loaderName = el('p', 'pdfv-loading-name', opts.title || '');
+    var loaderPct = el('p', 'pdfv-loading-pct', '');
+    loader.appendChild(spinner);
+    loader.appendChild(loaderTitle);
+    loader.appendChild(loaderName);
+    loader.appendChild(loaderPct);
+
     bar.appendChild(el('span', 'pdfv-gap'));
     bar.appendChild(zoomOut);
     bar.appendChild(zoomLabel);
@@ -76,6 +86,7 @@
     var stage = el('div', 'pdfv-stage');
     var column = el('div', 'pdfv-column');
     stage.appendChild(column);
+    stage.appendChild(loader);
     host.appendChild(bar);
     host.appendChild(stage);
     host.appendChild(msg);
@@ -93,7 +104,26 @@
     var tops = [];
     var ticking = false;
 
+    var ctrls = [zoomOut, zoomIn, fit, prev, next, pageInput];
+
+    function setControls(enabled) {
+      for (var i = 0; i < ctrls.length; i++) ctrls[i].disabled = !enabled;
+      host.classList.toggle('pdfv-busy', !enabled);
+    }
+
+    function setLoading(on, pct) {
+      loader.hidden = !on;
+      if (on) {
+        loaderTitle.textContent = 'بفتح الملف...';
+        loaderPct.textContent = pct ? ('خلصنا ' + pct + '%') : 'بنجهّز الصفحات، الملفات الكبيرة بتاخد وقت';
+      }
+      setControls(!on);
+      if (on) { count.textContent = '—'; }
+    }
+
     function fail(kind) {
+      loader.hidden = true;
+      setControls(true);
       msg.hidden = false;
       msg.innerHTML = '';
       var p = el('p', null, kind === 'expired'
@@ -150,6 +180,7 @@
           rendered[i] = true;
           rendering[i] = false;
           clearFail();
+          if (i === 0) loader.hidden = true;
           if (i < 3 || i % 50 === 0) measure();
         });
       }).catch(function () {
@@ -243,20 +274,31 @@
     function open() {
       clearFail();
       msg.hidden = true;
+      setLoading(true, 0);
       return loadLib().then(function (lib) {
-        return lib.getDocument({
+        var task = lib.getDocument({
           url: url,
           withCredentials: false,
           cMapUrl: ASSET + 'cmaps/',
           cMapPacked: true,
           standardFontDataUrl: ASSET + 'standard_fonts/',
           disableFontFace: true
-        }).promise;
+        });
+        if (task.onProgress) {
+          task.onProgress = function (p) {
+            if (!p || !p.total) return;
+            var pct = Math.min(99, Math.round((p.loaded / p.total) * 100));
+            if (pct > 0) loaderPct.textContent = 'نزّلنا ' + pct + '% من الملف';
+          };
+        }
+        return task.promise;
       }).then(function (doc) {
         pdf = doc;
         zoom = 1;
         zoomLabel.textContent = '100%';
         count.textContent = '/ ' + doc.numPages;
+        setLoading(false);
+        setControls(true);
         return doc.getPage(1).then(function (pg) {
           var vp = pg.getViewport({ scale: 1 });
           defaultAspect = vp.height / vp.width;

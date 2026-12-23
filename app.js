@@ -659,6 +659,7 @@
       state.readerViewer = mountPdfViewer({
         container: host,
         url: u,
+        title: f.title || '',
         onNeedUrl: function () { return signedUrl(f.storage_path); }
       });
     }).catch(function (e) {

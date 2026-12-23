@@ -148,3 +148,23 @@ dialog{border-radius:3px}
 .start-btn{min-height:46px;border-radius:2px;padding-inline:1.8rem;font-size:var(--step-0)}
 .start-note{font-size:var(--step--1);color:var(--muted)}
 .home-library{margin-top:clamp(1.2rem,.8rem + 2vw,2.2rem)}
+
+/* ---- reader loading state ---- */
+.pdfv-loading{
+  position:absolute; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:.6rem; text-align:center;
+  padding:2rem 1.25rem; background:#f1efe9; z-index:5;
+}
+.pdfv-loading[hidden]{display:none;}
+.pdfv-spinner{
+  width:34px; height:34px; border-radius:50%;
+  border:3px solid rgba(15,76,58,.18); border-top-color:#0f4c3a;
+  animation:pdfv-spin .9s linear infinite;
+}
+@keyframes pdfv-spin{to{transform:rotate(360deg);}}
+.pdfv-loading-title{font-weight:700; font-size:1.02rem; color:#123; margin:0;}
+.pdfv-loading-name{font-size:.9rem; color:#4a5560; margin:0; max-width:min(34rem,90%);}
+.pdfv-loading-pct{font-size:.82rem; color:#7a8794; margin:0;}
+.pdfv-stage{position:relative;}
+.pdfv-busy .pdfv-bar button, .pdfv-busy .pdfv-bar input{opacity:.45; cursor:not-allowed;}
+@media (prefers-reduced-motion: reduce){.pdfv-spinner{animation-duration:2.4s;}}
