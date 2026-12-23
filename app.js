@@ -35,11 +35,13 @@
   ];
   var CATS = [
     { id: '', label: 'الكل', icon: 'layers' },
-    { id: 'summary', label: 'الملخصات', icon: 'file-text' },
-    { id: 'past_exam', label: 'الامتحانات السابقة', icon: 'clipboard' },
-    { id: 'core_lecture', label: 'المحاضرات الأساسية', icon: 'book' }
+    { id: 'lecture', label: 'محاضرات', icon: 'book' },
+    { id: 'section', label: 'سكاشن', icon: 'users' },
+    { id: 'reference', label: 'مراجع', icon: 'library' },
+    { id: 'summary', label: 'ملخصات', icon: 'file-text' },
+    { id: 'past_exam', label: 'امتحانات سابقة', icon: 'clipboard' }
   ];
-  var CAT_LABEL = { summary: 'ملخص', past_exam: 'امتحان سابق', core_lecture: 'محاضرة أساسية' };
+  var CAT_LABEL = { lecture: 'محاضرة', section: 'سكشن', reference: 'مرجع', summary: 'ملخص', past_exam: 'امتحان سابق' };
   var YEAR_LABEL = { 1: 'السنة الأولى', 2: 'السنة الثانية', 3: 'السنة الثالثة', 4: 'السنة الرابعة' };
   var MAX_BYTES = 26214400;
   var SITE_URL = 'https://sems000.github.io/daftar/';
@@ -156,6 +158,7 @@
       logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
       check: '<path d="M20 6 9 17l-5-5"/>',
       alert: '<path d="M12 9v4"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="9"/>',
+      library: '<path d="M4 4h4v16H4z"/><path d="M10 4h4v16h-4z"/><path d="m17 5 3.5 15"/>',
       layers: '<path d="m12 2 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>',
       clipboard: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>',
       'log-in': '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/>',
@@ -551,7 +554,9 @@
           }).join('') + '</select>' + icon('chevron-down') + '</span></label>' +
         '</div>' +
         '<label>التصنيف<span class="select"><select id="f-cat">' +
-          '<option value="summary">ملخص</option><option value="past_exam">امتحان سابق</option><option value="core_lecture">محاضرة أساسية</option>' +
+          CATS.filter(function (c) { return c.id; }).map(function (c) {
+            return '<option value="' + c.id + '">' + c.label + '</option>';
+          }).join('') +
         '</select>' + icon('chevron-down') + '</span></label>' +
         '<div class="error" id="up-error" hidden></div>' +
         '<div class="form-buttons"><button class="primary" type="submit" id="up-submit">' + icon('upload') + 'ارفع الملف</button>' +
