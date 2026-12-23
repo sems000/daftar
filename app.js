@@ -137,6 +137,7 @@
       search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
       upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
       bookmark: '<path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+      link: '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
       eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
       download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
       trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
@@ -525,6 +526,7 @@
   }
   function closeDialog() {
     if (state.readerViewer) { try { state.readerViewer.destroy(); } catch (e) {} state.readerViewer = null; }
+    if (deepLinkId()) history.replaceState(null, '', location.pathname);
     if (dlg && dlg.open) dlg.close();
     if (dlg) dlg.innerHTML = '';
   }
@@ -557,11 +559,14 @@
   }
 
   function readerDialog(f) {
+    if (history.replaceState) history.replaceState(null, '', '?file=' + encodeURIComponent(f.id));
     var c = SUBJECTS.filter(function (s) { return s.name === f.subject; })[0];
     var saved = state.bookmarks.has(f.id);
     openDialog('<div class="modalBody">' +
-      '<div class="row modal-header"><div class="readerTitle"><h2 dir="auto">' + esc(f.title) + '</h2>' +
+      '<div class="row modal-header reader-head">' +
+        '<div class="readerTitle"><h2 dir="auto">' + esc(f.title) + '</h2>' +
         '<span>' + esc(f.subject) + ' · ' + esc(CAT_LABEL[f.category] || '') + ' · سنة ' + esc(f.academic_year) + ' · ' + esc(fmtSize(f.size_bytes)) + '</span></div>' +
+        '<button type="button" class="ai-cta" data-act="ai" data-id="' + esc(f.id) + '">' + icon('sparkles') + 'مساعد الدراسة</button>' +
         '<button type="button" class="icon-btn" data-act="close" aria-label="إغلاق">' + icon('x') + '</button></div>' +
       '<div class="tools"><div class="mini"><span id="reader-status">بيت حمّل الملف...</span></div>' +
         '<div style="display:flex;gap:6px;align-items:center">' +
@@ -572,8 +577,9 @@
       '<div class="page pdfv" id="reader-host"></div>' +
       '<div class="row readerFooter">' +
         '<button class="primary" data-act="download" data-id="' + esc(f.id) + '">' + icon('download') + 'تنزيل الملف</button>' +
-        '<button class="link-btn" data-act="ai" data-id="' + esc(f.id) + '">' + icon('sparkles') + 'لخّص بالمساعد</button>' +
+        '<button class="link-btn" data-act="copy-link" data-id="' + esc(f.id) + '">' + icon('link') + 'نسخ الرابط</button>' +
         '<button class="link-btn" data-act="newtab" data-id="' + esc(f.id) + '">' + icon('expand') + 'افتح في تاب جديد</button>' +
+        '<button class="icon-btn' + (saved ? ' saved' : '') + '" title="حفظ الملف" data-act="save" data-id="' + esc(f.id) + '">' + icon('bookmark') + '</button>' +
         '<span class="by">' + icon('user') + '<bdi>' + esc(ownerName(f.owner_id)) + '</bdi></span>' +
         (canDelete(f) ? '<button class="link-btn" style="color:#db4253;margin-right:auto" data-act="delete" data-id="' + esc(f.id) + '">' + icon('trash') + 'حذف</button>' : '') +
       '</div></div>', 'reader wide');
@@ -663,6 +669,19 @@
     }
   }
 
+  function fileLink(id) { return location.origin + location.pathname + '?file=' + encodeURIComponent(id); }
+  function deepLinkId() {
+    try { return new URLSearchParams(location.search).get('file'); } catch (e) { return null; }
+  }
+  function openDeepLink() {
+    var id = deepLinkId();
+    if (!id) return false;
+    var f = findFile(id);
+    if (!f) { toast('الملف ده مش موجود أو اتشال', false); history.replaceState(null, '', location.pathname); return false; }
+    readerDialog(f);
+    return true;
+  }
+
   function findFile(id) { return state.files.filter(function (f) { return f.id === id; })[0]; }
 
   /* ---------- paint ---------- */
@@ -700,6 +719,7 @@
   async function refresh() {
     await Promise.all([loadProfile(), loadFiles(), loadUsage()]);
     paint();
+    openDeepLink();
   }
 
   async function handleAuth(form, mode) {
@@ -823,6 +843,11 @@
     else if (act === 'pick') { var inp = document.getElementById('fileinput'); if (inp) inp.click(); }
     else if (act === 'close') { closeDialog(); }
     else if (act === 'wide') { var d = document.getElementById('dlg'); if (d) d.classList.toggle('wide'); }
+    else if (act === 'copy-link') {
+      var link = fileLink(el.getAttribute('data-id'));
+      try { await navigator.clipboard.writeText(link); toast('اتنسخ رابط الملف', true); }
+      catch (e) { window.prompt('انسخ الرابط:', link); }
+    }
     else if (act === 'newtab') {
       if (state.readerUrl) window.open(state.readerUrl, '_blank', 'noopener');
       else toast('الملف لسه بيت حمّل، جرّب تاني بعد لحظة', false);

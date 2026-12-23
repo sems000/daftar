@@ -56,16 +56,20 @@
     pageInput.inputMode = 'numeric';
     pageInput.setAttribute('aria-label', 'رقم الصفحة');
     var count = el('span', 'pdfv-count', '—');
+    var zoomLabel = el('span', 'pdfv-zoom', '100%');
     var msg = el('div', 'pdfv-msg');
 
     pageInput.style.width = '52px';
+    bar.appendChild(el('span', 'pdfv-gap'));
+    bar.appendChild(zoomOut);
+    bar.appendChild(zoomLabel);
+    bar.appendChild(zoomIn);
+    bar.appendChild(fit);
+    bar.appendChild(el('span', 'pdfv-gap'));
     bar.appendChild(prev);
     bar.appendChild(pageInput);
     bar.appendChild(count);
-    bar.appendChild(el('span', 'pdfv-gap'));
-    bar.appendChild(zoomOut);
-    bar.appendChild(zoomIn);
-    bar.appendChild(fit);
+    bar.appendChild(next);
 
     var stage = el('div', 'pdfv-stage');
     var canvas = document.createElement('canvas');
@@ -121,7 +125,8 @@
         rendering = false;
         clearFail();
         pageInput.value = String(page);
-        count.textContent = 'من ' + pdf.numPages;
+        count.textContent = '/ ' + pdf.numPages;
+        zoomLabel.textContent = Math.round(zoom * 100) + '%';
         if (again) { again = false; render(); }
       }).catch(function () {
         rendering = false;
@@ -147,7 +152,8 @@
         pdf = doc;
         page = 1;
         zoom = 1;
-        count.textContent = 'من ' + doc.numPages;
+        count.textContent = '/ ' + doc.numPages;
+        zoomLabel.textContent = '100%';
         render();
       }).catch(function (e) {
         var s = String(e && (e.name + ' ' + e.message));
@@ -173,6 +179,13 @@
     pageInput.addEventListener('change', function () { go(parseInt(pageInput.value, 10) || page); });
     pageInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); go(parseInt(pageInput.value, 10) || page); } });
     window.addEventListener('resize', function () { if (pdf) render(); });
+    if (window.ResizeObserver) {
+      var lastW = 0;
+      new ResizeObserver(function () {
+        var w = stage.clientWidth;
+        if (pdf && Math.abs(w - lastW) > 8) { lastW = w; render(); }
+      }).observe(stage);
+    }
 
     open();
 

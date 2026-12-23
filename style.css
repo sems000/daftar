@@ -513,3 +513,17 @@ body{overflow-x:clip}
   .pdfv-stage{padding:4px}
   .pdfv-page{width:48px}
 }
+
+/* reading view: header with the study assistant, toolbar like the old site */
+.reader-head{align-items:center;gap:10px}
+.reader-head .readerTitle{flex:1;min-width:0}
+.ai-cta{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--accent);color:var(--accent);background:transparent;border-radius:999px;padding:8px 14px;font:inherit;font-size:.9rem;cursor:pointer;white-space:nowrap}
+.ai-cta:hover{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.ai-cta svg{width:16px;height:16px}
+.pdfv-zoom{min-width:46px;text-align:center;font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.pdfv-count{font-variant-numeric:tabular-nums}
+.readerFooter .primary{margin-inline-start:0}
+@media (max-width:560px){
+  .ai-cta{padding:6px 10px;font-size:.8rem}
+  .reader-head{gap:6px}
+}
