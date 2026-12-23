@@ -1003,7 +1003,7 @@
       try { localStorage.setItem('daftar:theme', dark ? 'dark' : 'light'); } catch (e) {}
       paint();
     }
-    else if (act === 'subject') { state.subject = el.getAttribute('data-subject') || ''; state.view = 'home'; state.subjOpen = false; state.navOpen = false; paint(); }
+    else if (act === 'subject') { state.subject = el.getAttribute('data-subject') || ''; if (state.view !== 'library') state.view = 'home'; state.subjOpen = false; state.navOpen = false; paint(); }
     else if (act === 'cat') { state.category = el.getAttribute('data-cat'); repaintList(); paint(); }
     else if (act === 'year') { state.year = el.getAttribute('data-year'); if (state.view === 'admin') paint(); else paint(); }
     else if (act === 'layout') { state.layout = el.getAttribute('data-layout'); repaintList(); paint(); }
