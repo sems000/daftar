@@ -10,6 +10,12 @@
     { name: 'الذكاء الاصطناعي', c: 4 }, { name: 'أساسيات الحاسب', c: 5 }, { name: 'الفيزياء', c: 6 },
     { name: 'الإلكترونيات', c: 7 }
   ];
+  var SUBJ_IMG = {
+    'البرمجة': 'assets/sub-programming.svg', 'اللغة الإنجليزية': 'assets/sub-english.svg',
+    'الرياضيات': 'assets/sub-math.svg', 'الذكاء الاصطناعي': 'assets/sub-ai.svg',
+    'أساسيات الحاسب': 'assets/sub-computer.svg', 'الفيزياء': 'assets/sub-physics.svg',
+    'الإلكترونيات': 'assets/sub-electronics.svg'
+  };
   var CAT = { lecture: 'محاضرة', section: 'سكشن', reference: 'مرجع', summary: 'ملخص', past_exam: 'امتحان سابق', video: 'فيديو' };
 
   var S = {
@@ -121,7 +127,7 @@
   function header() {
     var initials = (S.profile && S.profile.display_name ? S.profile.display_name : '؟').slice(0, 2);
     return '<header class="top"><div class="wrap top-in">' +
-      '<a class="brand" href="?">' + icon('spark') + '<span>يلا <b>نذاكر</b></span></a>' +
+      '<a class="brand" href="?"><img src="assets/mark.svg" alt="" width="30" height="30"><span>يلا <b>نذاكر</b></span></a>' +
       '<label class="searchbox">' + icon('search') +
         '<input id="q" type="search" placeholder="دوّر على محاضرة، سكشن، امتحان…" value="' + esc(S.q) + '" autocomplete="off">' +
         '<kbd>/</kbd></label>' +
@@ -152,7 +158,9 @@
         '<h1>نذاكر إيه النهاردة؟</h1>' +
         '<p class="lede">اختار المادة والمحاضرة، والمساعد يشرحلك هي بنفسه، وبعدها يفتحلك الملف والفيديو والأسئلة في نفس المكان.</p>' +
         '<div class="field"><span class="label">المادة</span><div class="chips">' +
-          subs.map(function (n) { return '<button class="chip" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' + esc(n) + '</button>'; }).join('') +
+          subs.map(function (n) { return '<button class="chip sub-chip" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' +
+            (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="34" height="34">' : '') +
+            '<span>' + esc(n) + '</span></button>'; }).join('') +
         '</div></div>' +
         '<div class="field"><span class="label">المحاضرة' + (S.subject ? ' · ' + lects.length + ' محاضرة' : '') + '</span>' +
           (S.subject
@@ -197,7 +205,8 @@
       '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + list.length + ' نتيجة</span></div>' +
       '<div class="filters" style="margin-bottom:1rem">' +
         '<button class="chip" data-sub="" aria-pressed="' + (!S.subject) + '">كل المواد</button>' +
-        subs.map(function (n) { return '<button class="chip" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' + esc(n) + '</button>'; }).join('') +
+        subs.map(function (n) { return '<button class="chip sub-chip sm" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' +
+          (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="22" height="22">' : '') + '<span>' + esc(n) + '</span></button>'; }).join('') +
       '</div>' +
       rowsHTML(list) +
       '</main>';
