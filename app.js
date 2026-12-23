@@ -44,6 +44,12 @@
   var MAX_BYTES = 26214400;
   var SITE_URL = 'https://sems000.github.io/daftar/';
 
+  // If the site is already open in a tab and a recovery link is pasted into it,
+  // the browser does not reload; catch that and reload so the link is honoured.
+  window.addEventListener('hashchange', function () {
+    if (/(^|[#&])type=recovery/.test(window.location.hash || '')) window.location.reload();
+  });
+
   var state = {
     ready: false,
     recovery: false,
