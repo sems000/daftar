@@ -170,3 +170,9 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 .lecture-pick .lt{font-size:.78rem;color:var(--ink-2)}
 .lecture-pick[aria-pressed="true"] .num{background:rgba(53,255,180,.3)}
 .sub-chip > span{max-width:none}
+.sub-chip > span{overflow:visible;text-overflow:clip;max-width:none}
+.sub-chip{gap:.55rem}
+.searchbox{flex:1 1 340px;min-width:0}
+.searchbox input{width:100%;min-width:0}
+.row .t small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.lectures{scrollbar-width:thin}
