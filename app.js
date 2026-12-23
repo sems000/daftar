@@ -2,8 +2,20 @@
 (function () {
   'use strict';
 
-  // read the recovery flag before supabase-js consumes the URL hash
+  // Take the recovery tokens out of the URL ourselves, before supabase-js touches it.
   var recoveryHash = /(^|[#&])type=recovery/.test(window.location.hash || '');
+  if (recoveryHash) {
+    try {
+      var _hp = new URLSearchParams(String(window.location.hash || '').replace(/^#/, ''));
+      if (_hp.get('access_token')) {
+        sessionStorage.setItem('daftar:recovery', JSON.stringify({
+          access_token: _hp.get('access_token'),
+          refresh_token: _hp.get('refresh_token')
+        }));
+      }
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch (e) {}
+  }
 
   var SUPABASE_URL = 'https://osojmovarfjjdlmehion.supabase.co';
   var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9zb2ptb3ZhcmZqamRsbWVoaW9uIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwNTA3NjQsImV4cCI6MjExMzYyNjc2NH0.4EbHoGmymSLcC6vrO1pT0iW_Uf8HRKtolG50wvIMtQM';
@@ -863,9 +875,20 @@
     try { if (localStorage.getItem('daftar:theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) {}
     state.authMode = 'in';
     sb.auth.onAuthStateChange(onAuthChange);
-    var s = await sb.auth.getSession();
-    state.session = s.data && s.data.session ? s.data.session : null;
-    if (recoveryHash && state.session) state.recovery = true;
+    var rec = null;
+    try { rec = JSON.parse(sessionStorage.getItem('daftar:recovery') || 'null'); } catch (e) {}
+    if (rec && rec.access_token) {
+      var rs = await sb.auth.setSession({ access_token: rec.access_token, refresh_token: rec.refresh_token });
+      sessionStorage.removeItem('daftar:recovery');
+      if (rs.data && rs.data.session) {
+        state.session = rs.data.session;
+        state.recovery = true;
+      }
+    }
+    if (!state.session) {
+      var s = await sb.auth.getSession();
+      state.session = s.data && s.data.session ? s.data.session : null;
+    }
     if (state.session) {
       loadBookmarks();
       if (!state.recovery) { await refresh(); await checkAI(); }
