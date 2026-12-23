@@ -1,23 +1,19 @@
 /* daftar — PDF.js reading view.
-   Renders one page at a time into a canvas, fit-to-width on open, with our own
-   zoom, page navigation and a retry path for an expired signed URL. */
+   Continuous scroll: every page is a slot in one column, pages render lazily as
+   they come near the viewport. Fit-to-width on open, our own zoom, page counter
+   that follows the scroll, and a retry path for an expired signed URL. */
 (function () {
   var SELF = (document.currentScript && document.currentScript.src) || '';
   var CDN = SELF ? SELF.replace(/[^/]*$/, '') + 'pdfjs/' : './pdfjs/';
   var CDN_FALLBACK = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  var ASSET = 'https://unpkg.com/pdfjs-dist@3.11.174/';
   var libPromise = null;
 
   function loadLib() {
     if (libPromise) return libPromise;
     libPromise = new Promise(function (resolve, reject) {
       if (window.pdfjsLib) return resolve(window.pdfjsLib);
-      var s = document.createElement('script');
-      s.src = CDN + 'pdf.min.js';
-      s.onload = function () {
-        window.pdfjsLib.GlobalWorkerOptions.workerSrc = CDN + 'pdf.worker.min.js';
-        resolve(window.pdfjsLib);
-      };
-      s.onerror = function () {
+      function fromFallback() {
         var f = document.createElement('script');
         f.src = CDN_FALLBACK + 'pdf.min.js';
         f.onload = function () {
@@ -26,7 +22,14 @@
         };
         f.onerror = function () { reject(new Error('cdn')); };
         document.head.appendChild(f);
+      }
+      var s = document.createElement('script');
+      s.src = CDN + 'pdf.min.js';
+      s.onload = function () {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = CDN + 'pdf.worker.min.js';
+        resolve(window.pdfjsLib);
       };
+      s.onerror = fromFallback;
       document.head.appendChild(s);
     });
     return libPromise;
@@ -39,7 +42,7 @@
     return n;
   }
 
-  /* opts: { container, url, onNeedUrl }  — onNeedUrl returns a Promise<string> of a fresh URL */
+  /* opts: { container, url, onNeedUrl } */
   window.mountPdfViewer = function (opts) {
     var host = opts.container;
     host.innerHTML = '';
@@ -59,7 +62,6 @@
     var zoomLabel = el('span', 'pdfv-zoom', '100%');
     var msg = el('div', 'pdfv-msg');
 
-    pageInput.style.width = '52px';
     bar.appendChild(el('span', 'pdfv-gap'));
     bar.appendChild(zoomOut);
     bar.appendChild(zoomLabel);
@@ -72,19 +74,24 @@
     bar.appendChild(next);
 
     var stage = el('div', 'pdfv-stage');
-    var canvas = document.createElement('canvas');
-    stage.appendChild(canvas);
+    var column = el('div', 'pdfv-column');
+    stage.appendChild(column);
     host.appendChild(bar);
     host.appendChild(stage);
     host.appendChild(msg);
 
     var pdf = null;
-    var page = 1;
-    var scale = 1;           // 1 = fit to width
-    var zoom = 1;            // user multiplier on top of fit
-    var rendering = false;
-    var again = false;
     var url = opts.url;
+    var zoom = 1;
+    var baseW = 0;          // css width of a page at zoom 1
+    var current = 1;
+    var slots = [];
+    var rendered = [];
+    var rendering = {};
+    var io = null;
+    var defaultAspect = 1.294;
+    var tops = [];
+    var ticking = false;
 
     function fail(kind) {
       msg.hidden = false;
@@ -97,64 +104,164 @@
       msg.appendChild(p);
       msg.appendChild(b);
     }
-
     function clearFail() { msg.hidden = true; msg.innerHTML = ''; }
 
-    function fitScale(pg) {
-      var vp = pg.getViewport({ scale: 1 });
+    function pageWidth() {
       var avail = stage.clientWidth - 16;
-      if (avail < 120) avail = stage.clientWidth || 320;
-      return avail / vp.width;
+      return Math.max(160, avail > 0 ? avail : 320) * zoom;
     }
 
-    function render() {
-      if (!pdf) return;
-      if (rendering) { again = true; return; }
-      rendering = true;
-      pdf.getPage(page).then(function (pg) {
-        var base = fitScale(pg) * zoom;
-        var vp = pg.getViewport({ scale: base });
+    function layout() {
+      baseW = pageWidth();
+      for (var i = 0; i < slots.length; i++) {
+        var s = slots[i];
+        if (s.aspect) {
+          s.node.style.width = Math.floor(baseW) + 'px';
+          s.node.style.height = Math.floor(baseW * s.aspect) + 'px';
+        }
+      }
+    }
+
+    function renderPage(i) {
+      if (!pdf || i < 0 || i >= slots.length) return;
+      if (rendered[i] || rendering[i]) return;
+      rendering[i] = true;
+      var s = slots[i];
+      pdf.getPage(i + 1).then(function (pg) {
+        var vp1 = pg.getViewport({ scale: 1 });
+        s.aspect = vp1.height / vp1.width;
+        s.node.style.width = Math.floor(baseW) + 'px';
+        s.node.style.height = Math.floor(baseW * s.aspect) + 'px';
+        var scale = baseW / vp1.width;
+        var vp = pg.getViewport({ scale: scale });
         var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var canvas = s.node.querySelector('canvas');
+        if (!canvas) { canvas = document.createElement('canvas'); s.node.appendChild(canvas); }
         canvas.width = Math.floor(vp.width * dpr);
         canvas.height = Math.floor(vp.height * dpr);
         canvas.style.width = Math.floor(vp.width) + 'px';
         canvas.style.height = Math.floor(vp.height) + 'px';
         var ctx = canvas.getContext('2d');
-        return pg.render({ canvasContext: ctx, viewport: vp, transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null }).promise;
-      }).then(function () {
-        rendering = false;
-        clearFail();
-        pageInput.value = String(page);
-        count.textContent = '/ ' + pdf.numPages;
-        zoomLabel.textContent = Math.round(zoom * 100) + '%';
-        if (again) { again = false; render(); }
+        return pg.render({
+          canvasContext: ctx,
+          viewport: vp,
+          transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : null
+        }).promise.then(function () {
+          rendered[i] = true;
+          rendering[i] = false;
+          clearFail();
+          if (i < 3 || i % 50 === 0) measure();
+        });
       }).catch(function () {
-        rendering = false;
+        rendering[i] = false;
         fail('error');
       });
     }
 
+    function clearRendered() {
+      rendered = [];
+      rendering = {};
+      for (var i = 0; i < slots.length; i++) {
+        var c = slots[i].node.querySelector('canvas');
+        if (c) c.remove();
+      }
+    }
+
+    function measure() {
+      tops = new Array(slots.length);
+      var base = column.offsetTop;
+      for (var i = 0; i < slots.length; i++) {
+        tops[i] = slots[i].node.offsetTop - base;
+      }
+    }
+
+    function nearPages() {
+      // rendering is driven by the IntersectionObserver; this only primes the
+      // first screen when the observer has not fired yet
+      if (!slots.length) return;
+      var top = stage.scrollTop;
+      var h = stage.clientHeight;
+      for (var i = 0; i < slots.length; i++) {
+        var t = tops[i] != null ? tops[i] : slots[i].node.offsetTop - column.offsetTop;
+        if (t > top + h * 1.5) break;
+        if (t + (slots[i].node.offsetHeight || h) > top - h) renderPage(i);
+      }
+    }
+
+    function syncCounter() {
+      if (!slots.length) return;
+      var top = stage.scrollTop + 40;
+      var lo = 0, hi = slots.length - 1, best = 0;
+      while (lo <= hi) {
+        var mid = (lo + hi) >> 1;
+        var t = tops[mid] != null ? tops[mid] : 0;
+        if (t <= top) { best = mid; lo = mid + 1; } else { hi = mid - 1; }
+      }
+      current = best + 1;
+      if (document.activeElement !== pageInput) pageInput.value = String(current);
+    }
+
     function go(n) {
       if (!pdf) return;
-      var target = Math.min(Math.max(1, n | 0), pdf.numPages);
-      if (target === page) { pageInput.value = String(page); return; }
-      page = target;
-      stage.scrollTop = 0;
-      render();
+      var target = Math.min(Math.max(1, n | 0), slots.length);
+      var node = slots[target - 1].node;
+      stage.scrollTop = (tops[target - 1] != null ? tops[target - 1] : node.offsetTop - column.offsetTop) - 8;
+      current = target;
+      pageInput.value = String(target);
+      nearPages();
+    }
+
+    function build() {
+      column.innerHTML = '';
+      slots = [];
+      for (var i = 0; i < pdf.numPages; i++) {
+        var n = el('div', 'pdfv-page-slot');
+        n.setAttribute('data-page', String(i + 1));
+        slots.push({ node: n, aspect: defaultAspect });
+        column.appendChild(n);
+      }
+      layout();
+      measure();
+      syncCounter();
+      nearPages();
+      if (window.IntersectionObserver) {
+        if (io) io.disconnect();
+        io = new IntersectionObserver(function (entries) {
+          for (var k = 0; k < entries.length; k++) {
+            var e = entries[k];
+            if (!e.isIntersecting) continue;
+            var idx = parseInt(e.target.getAttribute('data-page'), 10) - 1;
+            renderPage(idx);
+            renderPage(idx + 1);
+            renderPage(idx - 1);
+          }
+        }, { root: stage, rootMargin: '600px 0px' });
+        for (var j = 0; j < slots.length; j++) io.observe(slots[j].node);
+      }
     }
 
     function open() {
       clearFail();
       msg.hidden = true;
       return loadLib().then(function (lib) {
-        return lib.getDocument({ url: url, withCredentials: false }).promise;
+        return lib.getDocument({
+          url: url,
+          withCredentials: false,
+          cMapUrl: ASSET + 'cmaps/',
+          cMapPacked: true,
+          standardFontDataUrl: ASSET + 'standard_fonts/',
+          disableFontFace: true
+        }).promise;
       }).then(function (doc) {
         pdf = doc;
-        page = 1;
         zoom = 1;
-        count.textContent = '/ ' + doc.numPages;
         zoomLabel.textContent = '100%';
-        render();
+        count.textContent = '/ ' + doc.numPages;
+        return doc.getPage(1).then(function (pg) {
+          var vp = pg.getViewport({ scale: 1 });
+          defaultAspect = vp.height / vp.width;
+          build();
+        }).catch(function () { build(); });
       }).catch(function (e) {
         var s = String(e && (e.name + ' ' + e.message));
         fail(/MissingPDF|UnexpectedResponse|403|404|expired/i.test(s) ? 'expired' : 'error');
@@ -166,31 +273,53 @@
       msg.hidden = true;
       opts.onNeedUrl().then(function (fresh) {
         url = fresh;
-        var keep = page;
+        var keep = current;
         return open().then(function () { if (keep > 1) go(keep); });
       }).catch(function () { fail('error'); });
     }
 
-    prev.addEventListener('click', function () { go(page - 1); });
-    next.addEventListener('click', function () { go(page + 1); });
-    zoomIn.addEventListener('click', function () { zoom = Math.min(zoom * 1.25, 6); render(); });
-    zoomOut.addEventListener('click', function () { zoom = Math.max(zoom / 1.25, 0.25); render(); });
-    fit.addEventListener('click', function () { zoom = 1; render(); });
-    pageInput.addEventListener('change', function () { go(parseInt(pageInput.value, 10) || page); });
-    pageInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); go(parseInt(pageInput.value, 10) || page); } });
-    window.addEventListener('resize', function () { if (pdf) render(); });
-    if (window.ResizeObserver) {
-      var lastW = 0;
-      new ResizeObserver(function () {
-        var w = stage.clientWidth;
-        if (pdf && Math.abs(w - lastW) > 8) { lastW = w; render(); }
-      }).observe(stage);
-    }
+    prev.addEventListener('click', function () { go(current - 1); });
+    next.addEventListener('click', function () { go(current + 1); });
+    zoomIn.addEventListener('click', function () {
+      zoom = Math.min(zoom * 1.25, 6);
+      zoomLabel.textContent = Math.round(zoom * 100) + '%';
+      var keep = current;
+      clearRendered(); layout(); measure(); nearPages(); go(keep);
+    });
+    zoomOut.addEventListener('click', function () {
+      zoom = Math.max(zoom / 1.25, 0.25);
+      zoomLabel.textContent = Math.round(zoom * 100) + '%';
+      var keep = current;
+      clearRendered(); layout(); measure(); nearPages(); go(keep);
+    });
+    fit.addEventListener('click', function () {
+      zoom = 1;
+      zoomLabel.textContent = '100%';
+      var keep = current;
+      clearRendered(); layout(); measure(); nearPages(); go(keep);
+    });
+    pageInput.addEventListener('change', function () { go(parseInt(pageInput.value, 10) || current); });
+    pageInput.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); go(parseInt(pageInput.value, 10) || current); }
+    });
+    stage.addEventListener('scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () { ticking = false; syncCounter(); });
+    }, { passive: true });
+    window.addEventListener('resize', function () {
+      if (!pdf) return;
+      var keep = current;
+      clearRendered(); layout(); measure(); nearPages(); go(keep);
+    });
 
     open();
 
     return {
-      destroy: function () { try { if (pdf) pdf.destroy(); } catch (e) {} host.innerHTML = ''; },
+      destroy: function () {
+        try { if (pdf) pdf.destroy(); } catch (e) {}
+        host.innerHTML = '';
+      },
       go: go,
       retry: retry
     };

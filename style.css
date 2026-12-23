@@ -564,3 +564,9 @@ body{overflow-x:clip}
 .quiz-sub{font-size:.95rem;color:var(--muted);margin:6px 0}
 .quiz-wrong{margin:0;padding-inline-start:18px;line-height:1.9}
 .quiz-empty h3{margin:6px 0}
+
+/* continuous scroll column */
+.pdfv-column{display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:24px;width:100%}
+.pdfv-page-slot{position:relative;background:#fff;box-shadow:0 2px 12px #02404724;max-width:100%;overflow:hidden}
+.pdfv-page-slot canvas{display:block;max-width:100%}
+@media (max-width:560px){.pdfv-column{gap:6px;padding-bottom:16px}}

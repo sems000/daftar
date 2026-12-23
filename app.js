@@ -401,7 +401,19 @@
       return true;
     });
     var s = state.sort;
+    // lectures and sections read in their own order: 2 before 10, then by title
+    function numOf(f) {
+      if (!/^(lecture|section)$/.test(f.category)) return null;
+      var m = String(f.title).match(/(\d{1,3})/);
+      return m ? parseInt(m[1], 10) : null;
+    }
     list.sort(function (a, b) {
+      var na = numOf(a), nb = numOf(b);
+      if (na != null || nb != null) {
+        if (na == null) return 1;
+        if (nb == null) return -1;
+        if (na !== nb) return na - nb;
+      }
       if (s === 'az') return String(a.title).localeCompare(String(b.title), 'ar');
       if (s === 'old') return new Date(a.created_at) - new Date(b.created_at);
       return new Date(b.created_at) - new Date(a.created_at);
@@ -773,7 +785,7 @@
     if (!body || !q) return;
     if (q.i >= q.questions.length) {
       var pct = Math.round((q.score / q.questions.length) * 100);
-      body.innerHTML = '<div class="quiz-score"><b>' + q.score + ' من ' + q.questions.length + '</b><span>' + pct + '%</span></div>' +
+      body.innerHTML = '<div class="quiz-score"><b>' + q.score + ' من ' + q.questions.length + '</b><span>· ' + pct + '%</span></div>' +
         (q.wrong.length
           ? '<h3 class="quiz-sub">اللي غلطت فيه</h3><ul class="quiz-wrong">' + q.wrong.map(function (w) {
               return '<li dir="auto">' + esc(w.q) + ' — الصح: ' + esc(w.right) + '</li>';
@@ -784,7 +796,7 @@
       return;
     }
     var item = q.questions[q.i];
-    body.innerHTML = '<div class="quiz-head"><span>سؤال ' + (q.i + 1) + ' من ' + q.questions.length + '</span><span>' + q.score + ' صح</span></div>' +
+    body.innerHTML = '<div class="quiz-head"><span>سؤال ' + (q.i + 1) + ' من ' + q.questions.length + '</span><span>صح: ' + q.score + '</span></div>' +
       '<p class="quiz-q" dir="auto">' + esc(tidyMath(item.q)) + '</p>' +
       '<div class="quiz-opts">' + item.options.map(function (o, idx) {
         return '<button class="quiz-opt" data-act="quiz-answer" data-idx="' + idx + '">' + esc(tidyMath(o)) + '</button>';
