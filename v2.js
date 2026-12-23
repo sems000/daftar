@@ -1,7 +1,7 @@
 /* يلا نذاكر — v2. One surface: the assistant teaches from the lecture,
    the lecture page holds its file, video and questions, search leads. */
 (function () {
-  var SB_URL = 'https://osojovarfjjdlmehion.supabase.co';
+  var SB_URL = 'https://osojmovarfjjdlmehion.supabase.co';
   var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9zb2ptb3ZhcmZqamRsbWVoaW9uIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwNTA3NjQsImV4cCI6MjExMzYyNjc2NH0.4EbHoGmymSLcC6vrO1pT0iW_Uf8HRKtolG50wvIMtQM';
   var sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 
