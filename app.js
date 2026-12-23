@@ -568,12 +568,14 @@
       '<div class="row readerFooter">' +
         '<button class="primary" data-act="download" data-id="' + esc(f.id) + '">' + icon('download') + 'تنزيل الملف</button>' +
         '<button class="link-btn" data-act="ai" data-id="' + esc(f.id) + '">' + icon('sparkles') + 'لخّص بالمساعد</button>' +
+        '<button class="link-btn" data-act="newtab" data-id="' + esc(f.id) + '">' + icon('expand') + 'افتح في تاب جديد</button>' +
         '<span class="by">' + icon('user') + '<bdi>' + esc(ownerName(f.owner_id)) + '</bdi></span>' +
         (canDelete(f) ? '<button class="link-btn" style="color:#db4253;margin-right:auto" data-act="delete" data-id="' + esc(f.id) + '">' + icon('trash') + 'حذف</button>' : '') +
-      '</div></div>', 'reader');
+      '</div></div>', 'reader wide');
     signedUrl(f.storage_path).then(function (u) {
+      state.readerUrl = u;
       var fr = document.getElementById('pdframe');
-      if (fr) fr.src = u;
+      if (fr) fr.src = u + '#toolbar=0&navpanes=0&view=FitH&zoom=page-width';
       var st = document.getElementById('reader-status');
       if (st) st.textContent = 'جاهز';
     }).catch(function (e) {
@@ -810,6 +812,10 @@
     else if (act === 'pick') { var inp = document.getElementById('fileinput'); if (inp) inp.click(); }
     else if (act === 'close') { closeDialog(); }
     else if (act === 'wide') { var d = document.getElementById('dlg'); if (d) d.classList.toggle('wide'); }
+    else if (act === 'newtab') {
+      if (state.readerUrl) window.open(state.readerUrl, '_blank', 'noopener');
+      else toast('الملف لسه بيت حمّل، جرّب تاني بعد لحظة', false);
+    }
     else if (act === 'ai') { f = findFile(id); if (f) aiDialog(f); }
     else if (act === 'admin-tab') {
       state.adminTab = el.getAttribute('data-tab') || 'files';
