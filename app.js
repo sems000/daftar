@@ -45,7 +45,7 @@
   var CAT_LABEL = { lecture: 'محاضرة', section: 'سكشن', reference: 'مرجع', summary: 'ملخص', past_exam: 'امتحان سابق', video: 'فيديو' };
   var YEAR_LABEL = { 1: 'السنة الأولى', 2: 'السنة الثانية', 3: 'السنة الثالثة', 4: 'السنة الرابعة' };
   var MAX_BYTES = 26214400;
-  var SITE_URL = 'https://sems000.github.io/yalla-nzaker/';
+  var SITE_URL = 'https://sems000.github.io/daftar/';
 
   // If the site is already open in a tab and a recovery link is pasted into it,
   // the browser does not reload; catch that and reload so the link is honoured.
