@@ -484,3 +484,7 @@ body{overflow-x:clip}
   .upload{padding-inline:18px}
 }
 @media(max-width:1200px){.account{display:none}}
+@media(max-width:1400px){
+  .account{max-width:46px;padding:0 10px}
+  .account bdi,.account .yr{display:none}
+}
