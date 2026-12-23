@@ -39,9 +39,10 @@
     { id: 'section', label: 'سكاشن', icon: 'users' },
     { id: 'reference', label: 'مراجع', icon: 'library' },
     { id: 'summary', label: 'ملخصات', icon: 'file-text' },
-    { id: 'past_exam', label: 'امتحانات سابقة', icon: 'clipboard' }
+    { id: 'past_exam', label: 'امتحانات سابقة', icon: 'clipboard' },
+    { id: 'video', label: 'فيديوهات', icon: 'video' }
   ];
-  var CAT_LABEL = { lecture: 'محاضرة', section: 'سكشن', reference: 'مرجع', summary: 'ملخص', past_exam: 'امتحان سابق' };
+  var CAT_LABEL = { lecture: 'محاضرة', section: 'سكشن', reference: 'مرجع', summary: 'ملخص', past_exam: 'امتحان سابق', video: 'فيديو' };
   var YEAR_LABEL = { 1: 'السنة الأولى', 2: 'السنة الثانية', 3: 'السنة الثالثة', 4: 'السنة الرابعة' };
   var MAX_BYTES = 26214400;
   var SITE_URL = 'https://sems000.github.io/daftar/';
@@ -158,6 +159,7 @@
       logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
       check: '<path d="M20 6 9 17l-5-5"/>',
       alert: '<path d="M12 9v4"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="9"/>',
+      video: '<rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-3v10l-6-3z"/>',
       library: '<path d="M4 4h4v16H4z"/><path d="M10 4h4v16h-4z"/><path d="m17 5 3.5 15"/>',
       layers: '<path d="m12 2 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/>',
       clipboard: '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>',
@@ -251,8 +253,9 @@
 
   async function doUpload(file, meta) {
     var uid = state.session.user.id;
-    var path = uid + '/' + (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())) + '.pdf';
-    var up = await sb.storage.from('library').upload(path, file, { contentType: 'application/pdf', upsert: false });
+    var isVid = meta.category === 'video' || /^video\//.test(file.type || '');
+    var path = uid + '/' + (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())) + (isVid ? '.mp4' : '.pdf');
+    var up = await sb.storage.from('library').upload(path, file, { contentType: isVid ? 'video/mp4' : 'application/pdf', upsert: false });
     if (up.error) throw up.error;
     var ins = await sb.from('files').insert({
       title: meta.title, subject: meta.subject, category: meta.category,
@@ -555,7 +558,7 @@
       '<form id="upform">' +
         '<button type="button" class="drop" data-act="pick">' + icon('upload') +
           '<b id="drop-title">اختار ملف PDF أو اسحبه هنا</b><span>PDF فقط، أقصى حجم 25 ميجا</span></button>' +
-        '<input type="file" id="fileinput" accept="application/pdf,.pdf" hidden>' +
+        '<input type="file" id="fileinput" accept="application/pdf,.pdf,video/mp4,.mp4" hidden>' +
         '<label>عنوان الملف<input id="f-title" maxlength="160" placeholder="مثال: ملخص الفصل الأول" required></label>' +
         '<div class="pair">' +
           '<label>المادة<span class="select"><select id="f-subject">' + SUBJECTS.map(function (s) {
@@ -722,6 +725,32 @@
     if (!f) { toast('الملف ده مش موجود أو اتشال', false); history.replaceState(null, '', location.pathname); return false; }
     readerDialog(f);
     return true;
+  }
+
+  function videoDialog(f) {
+    openDialog('<div class="modalBody">' +
+      '<div class="row modal-header"><div class="readerTitle"><h2 dir="auto">' + esc(f.title) + '</h2>' +
+        '<span>' + esc(f.subject) + ' · فيديو · سنة ' + esc(f.academic_year) + ' · ' + esc(fmtSize(f.size_bytes)) + '</span></div>' +
+        '<button type="button" class="icon-btn" data-act="close" aria-label="إغلاق">' + icon('x') + '</button></div>' +
+      '<div class="video-wrap" id="video-wrap"><div class="ai-load"><div class="ai-load-top">' + icon('loader', 'spin') + '<span class="ai-stage">بفتح الفيديو...</span></div></div></div>' +
+      '<div class="row readerFooter">' +
+        '<button class="primary" data-act="download" data-id="' + esc(f.id) + '">' + icon('download') + 'تنزيل الفيديو</button>' +
+        '<button class="link-btn" data-act="copy-link" data-id="' + esc(f.id) + '">' + icon('link') + 'نسخ الرابط</button>' +
+        '<button class="icon-btn' + (state.bookmarks.has(f.id) ? ' saved' : '') + '" title="حفظ" data-act="save" data-id="' + esc(f.id) + '">' + icon('bookmark') + '</button>' +
+        '<span class="by">' + icon('user') + '<bdi>' + esc(ownerName(f.owner_id)) + '</bdi></span></div></div>', 'reader wide');
+    signedUrl(f.storage_path).then(function (u) {
+      state.readerUrl = u;
+      var w = document.getElementById('video-wrap');
+      if (!w) return;
+      var v = document.createElement('video');
+      v.controls = true; v.autoplay = true; v.playsInline = true;
+      v.src = u;
+      w.innerHTML = '';
+      w.appendChild(v);
+    }).catch(function () {
+      var w = document.getElementById('video-wrap');
+      if (w) w.innerHTML = '<div class="error">مش قادر أفتح الفيديو دلوقتي</div>';
+    });
   }
 
   function quizDialog(f) {
@@ -937,7 +966,7 @@
       if (state.view === 'bookmarks') paint();
       else { repaintList(); var b = document.querySelector('[data-act="save"][data-id="' + id + '"]'); if (b) b.classList.toggle('saved', state.bookmarks.has(id)); }
     }
-    else if (act === 'open') { f = findFile(id); if (f) readerDialog(f); }
+    else if (act === 'open') { f = findFile(id); if (f) { if (f.category === 'video') videoDialog(f); else readerDialog(f); } }
     else if (act === 'download') {
       ev.preventDefault();
       f = findFile(id);
@@ -1061,8 +1090,11 @@
     var file = state.pending;
     function fail(msg) { if (errEl) { errEl.hidden = false; errEl.textContent = msg; } if (btn) btn.disabled = false; }
     var title = (document.getElementById('f-title').value || '').trim();
-    if (!file) return fail('اختار ملف PDF الأول');
-    if (file.type && file.type !== 'application/pdf') return fail('الملف لازم يكون PDF');
+    var cat = document.getElementById('f-cat').value;
+    var isVideo = cat === 'video' || /^video\//.test(file ? file.type : '') || /\.mp4$/i.test(file ? file.name : '');
+    if (!file) return fail(isVideo ? 'اختار ملف الفيديو الأول' : 'اختار ملف PDF الأول');
+    if (isVideo && file.type && !/^video\//.test(file.type)) return fail('الملف لازم يكون فيديو mp4');
+    if (!isVideo && file.type && file.type !== 'application/pdf') return fail('الملف لازم يكون PDF');
     if (file.size > MAX_BYTES) return fail('حجم الملف أكبر من 25 ميجا');
     if (!title) return fail('اكتب عنوان للملف');
     if (btn) { btn.disabled = true; btn.textContent = 'بيرفع...'; }
@@ -1071,7 +1103,7 @@
         title: title,
         subject: document.getElementById('f-subject').value,
         year: Number(document.getElementById('f-year').value),
-        category: document.getElementById('f-cat').value
+        category: cat
       });
       state.pending = null;
       closeDialog();
