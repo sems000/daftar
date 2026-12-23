@@ -43,7 +43,34 @@
   }
 
   /* ---------- data ---------- */
+  var DEMO = /[?&]demo=1/.test(location.search);
+  function demoFiles() {
+    var out = [], n = 0;
+    var plan = [
+      ['البرمجة', 13], ['اللغة الإنجليزية', 14], ['الرياضيات', 9], ['الذكاء الاصطناعي', 4],
+      ['أساسيات الحاسب', 11], ['الفيزياء', 22], ['الإلكترونيات', 22]
+    ];
+    plan.forEach(function (row) {
+      for (var i = 1; i <= row[1]; i++) {
+        n++;
+        out.push({ id: 'demo-' + n, title: row[0] + ' - Lecture ' + i, subject: row[0], category: 'lecture', academic_year: '1', owner_id: 'demo', storage_path: 'demo/' + n + '.pdf', size_bytes: 1200000, created_at: new Date().toISOString() });
+      }
+      out.push({ id: 'demo-s-' + row[0], title: row[0] + ' - Section 1', subject: row[0], category: 'section', academic_year: '1', owner_id: 'demo', storage_path: 'demo/s.pdf', size_bytes: 400000, created_at: new Date().toISOString() });
+      out.push({ id: 'demo-e-' + row[0], title: row[0] + ' - Midterm 2024', subject: row[0], category: 'past_exam', academic_year: '1', owner_id: 'demo', storage_path: 'demo/e.pdf', size_bytes: 300000, created_at: new Date().toISOString() });
+    });
+    return out;
+  }
+
   async function boot() {
+    if (DEMO) {
+      S.session = { access_token: 'demo', user: { id: 'demo' } };
+      S.profile = { display_name: 'محمد', role: 'student', academic_year: '1' };
+      S.files = demoFiles();
+      S.ready = true;
+      S.subject = 'الفيزياء';
+      render();
+      return;
+    }
     var r = await sb.auth.getSession();
     S.session = r.data.session || null;
     sb.auth.onAuthStateChange(function (_e, s) { S.session = s; if (!s) { S.ready = true; render(); } });
