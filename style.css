@@ -473,3 +473,14 @@ footer .wrap{flex-direction:column;gap:3px}
 .ai-chat input{flex:1;height:46px;padding:0 14px;min-width:0}
 .ai-chat .primary{min-height:46px}
 .spin svg{animation:spin 1.2s linear infinite}
+/* keep the header inside the viewport once the admin nav item and account chip are added */
+body{overflow-x:clip}
+@media(max-width:1500px){
+  .header{gap:18px}
+  nav{gap:18px}
+  nav button>.lucide:not(.sm){display:none}
+  .account .yr{display:none}
+  .account{max-width:150px}
+  .upload{padding-inline:18px}
+}
+@media(max-width:1200px){.account{display:none}}
