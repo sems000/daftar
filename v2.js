@@ -1,0 +1,450 @@
+/* يلا نذاكر — v2. One surface: the assistant teaches from the lecture,
+   the lecture page holds its file, video and questions, search leads. */
+(function () {
+  var SB_URL = 'https://osojovarfjjdlmehion.supabase.co';
+  var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9zb2ptb3ZhcmZqamRsbWVoaW9uIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwNTA3NjQsImV4cCI6MjExMzYyNjc2NH0.4EbHoGmymSLcC6vrO1pT0iW_Uf8HRKtolG50wvIMtQM';
+  var sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+
+  var SUBJECTS = [
+    { name: 'البرمجة', c: 1 }, { name: 'اللغة الإنجليزية', c: 2 }, { name: 'الرياضيات', c: 3 },
+    { name: 'الذكاء الاصطناعي', c: 4 }, { name: 'أساسيات الحاسب', c: 5 }, { name: 'الفيزياء', c: 6 },
+    { name: 'الإلكترونيات', c: 7 }
+  ];
+  var CAT = { lecture: 'محاضرة', section: 'سكشن', reference: 'مرجع', summary: 'ملخص', past_exam: 'امتحان سابق', video: 'فيديو' };
+
+  var S = {
+    session: null, profile: null, files: [], names: {}, ready: false,
+    view: 'home', subject: '', lectureId: '', tab: 'teach',
+    lesson: null, quiz: null, loading: '', error: '', q: '',
+    signin: { email: '', password: '', mode: 'in', err: '', busy: false },
+    chat: [], chatBusy: false
+  };
+  var urls = {};
+  var root = document.getElementById('app');
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function icon(name, cls) {
+    var p = {
+      search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/>',
+      spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.8 2.8M14.9 14.9l2.8 2.8M17.7 6.3l-2.8 2.8M9.1 14.9l-2.8 2.8"/>',
+      book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v18H6.5A2.5 2.5 0 0 0 4 23V5.5Z"/>',
+      play: '<path d="M8 5v14l11-7-11-7Z"/>',
+      file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/>',
+      quiz: '<path d="M9 9a3 3 0 1 1 4.5 2.6c-.9.6-1.5 1.2-1.5 2.4"/><circle cx="12" cy="18" r="1"/>',
+      arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>'
+    }[name] || '';
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="' + (cls || '') + '" width="18" height="18">' + p + '</svg>';
+  }
+
+  /* ---------- data ---------- */
+  async function boot() {
+    var r = await sb.auth.getSession();
+    S.session = r.data.session || null;
+    sb.auth.onAuthStateChange(function (_e, s) { S.session = s; if (!s) { S.ready = true; render(); } });
+    if (!S.session) { S.ready = true; render(); return; }
+    await loadAll();
+    S.ready = true;
+    var deep = new URLSearchParams(location.search).get('lecture');
+    if (deep) openLecture(deep);
+    render();
+  }
+
+  async function loadAll() {
+    var uid = S.session.user.id;
+    var p = await sb.from('profiles_with_year').select('id,display_name,role,academic_year').eq('id', uid).maybeSingle();
+    S.profile = p.data || null;
+    var f = await sb.from('files').select('id,title,subject,category,academic_year,owner_id,storage_path,size_bytes,created_at').order('created_at', { ascending: false });
+    S.files = f.data || [];
+    var ids = [];
+    S.files.forEach(function (x) { if (x.owner_id && ids.indexOf(x.owner_id) < 0) ids.push(x.owner_id); });
+    if (ids.length) {
+      var d = await sb.from('directory').select('id,display_name').in('id', ids);
+      (d.data || []).forEach(function (x) { S.names[x.id] = x.display_name; });
+    }
+  }
+
+  function myYear() { return String((S.profile && S.profile.academic_year) || 1); }
+  function isAdmin() { return !!(S.profile && S.profile.role === 'admin'); }
+
+  // the student only ever sees his own year; an admin sees everything
+  function visible() {
+    return S.files.filter(function (f) {
+      if (isAdmin()) return true;
+      return String(f.academic_year) === myYear();
+    });
+  }
+  function subjectList() {
+    var seen = {}, out = [];
+    visible().forEach(function (f) { if (!seen[f.subject]) { seen[f.subject] = 1; out.push(f.subject); } });
+    return SUBJECTS.filter(function (s) { return seen[s.name]; }).map(function (s) { return s.name; })
+      .concat(out.filter(function (n) { return !SUBJECTS.some(function (s) { return s.name === n; }); }));
+  }
+  function num(f) { var m = /(\d+)/.exec(f.title || ''); return m ? parseInt(m[1], 10) : 9999; }
+  function lecturesOf(subject) {
+    return visible().filter(function (f) { return f.category === 'lecture' && f.subject === subject; })
+      .sort(function (a, b) { var d = num(a) - num(b); return d || String(a.title).localeCompare(String(b.title), 'ar'); });
+  }
+  function lectureById(id) { for (var i = 0; i < S.files.length; i++) if (S.files[i].id === id) return S.files[i]; return null; }
+  function around(f) {
+    if (!f) return { sections: [], exams: [], videos: [], summaries: [], lecture: null };
+    var n = num(f), sub = f.subject;
+    var same = visible().filter(function (x) { return x.subject === sub; });
+    return {
+      sections: same.filter(function (x) { return x.category === 'section'; }).sort(function (a, b) { return num(a) - num(b); }),
+      exams: same.filter(function (x) { return x.category === 'past_exam'; }).sort(function (a, b) { return num(a) - num(b); }),
+      videos: same.filter(function (x) { return x.category === 'video' && (num(x) === n || x.title.indexOf(String(n)) >= 0); }),
+      summaries: same.filter(function (x) { return x.category === 'summary'; }).sort(function (a, b) { return num(a) - num(b); })
+    };
+  }
+
+  async function signed(path) {
+    if (urls[path] && urls[path].exp > Date.now() + 60000) return urls[path].url;
+    var r = await sb.storage.from('library').createSignedUrl(path, 3600);
+    if (r.error) throw r.error;
+    urls[path] = { url: r.data.signedUrl, exp: Date.now() + 3000000 };
+    return r.data.signedUrl;
+  }
+
+  async function ai(body) {
+    var tok = S.session.access_token;
+    var r = await fetch(SB_URL + '/functions/v1/ai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + tok },
+      body: JSON.stringify(body)
+    });
+    var data = await r.json().catch(function () { return {}; });
+    if (!r.ok) throw new Error(data.message || 'المساعد مش متاح دلوقتي');
+    return data;
+  }
+
+  /* ---------- views ---------- */
+  function header() {
+    var initials = (S.profile && S.profile.display_name ? S.profile.display_name : '؟').slice(0, 2);
+    return '<header class="top"><div class="wrap top-in">' +
+      '<a class="brand" href="?">' + icon('spark') + '<span>يلا <b>نذاكر</b></span></a>' +
+      '<label class="searchbox">' + icon('search') +
+        '<input id="q" type="search" placeholder="دوّر على محاضرة، سكشن، امتحان…" value="' + esc(S.q) + '" autocomplete="off">' +
+        '<kbd>/</kbd></label>' +
+      '<span class="pill">' + icon('book') + 'سنة ' + esc(myYear()) + '</span>' +
+      '<button class="avatar" id="who" title="' + esc(S.profile ? S.profile.display_name : '') + '">' + esc(initials) + '</button>' +
+      '</div></header>';
+  }
+
+  function gateHTML() {
+    var g = S.signin;
+    return '<div class="gate"><div class="card">' +
+      '<p class="eyebrow">يلا نذاكر</p>' +
+      '<h1>' + (g.mode === 'in' ? 'ادخل المكتبة' : 'اعمل حساب جديد') + '</h1>' +
+      '<label>الإيميل</label><input id="g-email" type="email" value="' + esc(g.email) + '" autocomplete="username">' +
+      '<label>الباسورد</label><input id="g-pass" type="password" autocomplete="current-password">' +
+      (g.err ? '<p class="err">' + esc(g.err) + '</p>' : '') +
+      '<div class="actions"><button class="btn primary" id="g-go"' + (g.busy ? ' disabled' : '') + '>' + (g.busy ? 'لحظة…' : (g.mode === 'in' ? 'دخول' : 'تسجيل')) + '</button>' +
+      '<button class="btn ghost" id="g-toggle">' + (g.mode === 'in' ? 'معنديش حساب' : 'عندي حساب') + '</button></div>' +
+      '</div></div>';
+  }
+
+  function homeHTML() {
+    var subs = subjectList();
+    var lects = S.subject ? lecturesOf(S.subject) : [];
+    return '<main class="wrap">' +
+      '<section class="hero">' +
+        '<p class="eyebrow">جلسة مذاكرة · المساعد</p>' +
+        '<h1>نذاكر إيه النهاردة؟</h1>' +
+        '<p class="lede">اختار المادة والمحاضرة، والمساعد يشرحلك هي بنفسه، وبعدها يفتحلك الملف والفيديو والأسئلة في نفس المكان.</p>' +
+        '<div class="field"><span class="label">المادة</span><div class="chips">' +
+          subs.map(function (n) { return '<button class="chip" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' + esc(n) + '</button>'; }).join('') +
+        '</div></div>' +
+        '<div class="field"><span class="label">المحاضرة' + (S.subject ? ' · ' + lects.length + ' محاضرة' : '') + '</span>' +
+          (S.subject
+            ? '<div class="lectures">' + (lects.length ? lects.map(function (f) {
+                return '<button class="chip lecture-pick" data-lec="' + f.id + '" aria-pressed="' + (S.lectureId === f.id) + '">' +
+                  '<span class="num">' + (num(f) < 9999 ? num(f) : '•') + '</span>' + esc(f.title) + '</button>';
+              }).join('') : '<span class="hint">مفيش محاضرات مرفوعة للمادة دي لسه.</span>') + '</div>'
+            : '<span class="hint">اختار مادة الأول وتظهر لك كل محاضراتها.</span>') +
+        '</div>' +
+        '<div class="actions">' +
+          '<button class="btn primary" id="start-teach"' + (S.lectureId ? '' : ' disabled') + '>' + icon('spark') + ' اشرحلي المحاضرة</button>' +
+          '<button class="btn" id="start-quiz"' + (S.lectureId ? '' : ' disabled') + '>' + icon('quiz') + ' امتحنّي فيها</button>' +
+          '<button class="btn ghost" id="open-library">المكتبة كلها</button>' +
+        '</div>' +
+      '</section>' +
+      '<section style="margin-top:1.6rem">' +
+        '<div class="lib-head"><h1>أحدث الملفات</h1><div class="hint">' + visible().length + ' ملف في سنتك</div></div>' +
+        rowsHTML(visible().slice(0, 8)) +
+      '</section>' +
+      '</main>';
+  }
+
+  function rowsHTML(list) {
+    if (!list.length) return '<div class="empty">مفيش حاجة هنا لسه.</div>';
+    return '<div class="rows">' + list.map(function (f) {
+      return '<div class="row" data-lec="' + f.id + '">' +
+        '<span class="tag">' + esc(CAT[f.category] || '') + '</span>' +
+        '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(f.subject) + ' · ' + esc(S.names[f.owner_id] || '') + '</small></span>' +
+        icon('arrow') + '</div>';
+    }).join('') + '</div>';
+  }
+
+  function libraryHTML() {
+    var q = S.q.trim().toLowerCase();
+    var list = visible().filter(function (f) {
+      if (S.subject && f.subject !== S.subject) return false;
+      if (!q) return true;
+      return (f.title + ' ' + f.subject + ' ' + (CAT[f.category] || '')).toLowerCase().indexOf(q) >= 0;
+    });
+    var subs = subjectList();
+    return '<main class="wrap">' +
+      '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + list.length + ' نتيجة</span></div>' +
+      '<div class="filters" style="margin-bottom:1rem">' +
+        '<button class="chip" data-sub="" aria-pressed="' + (!S.subject) + '">كل المواد</button>' +
+        subs.map(function (n) { return '<button class="chip" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' + esc(n) + '</button>'; }).join('') +
+      '</div>' +
+      rowsHTML(list) +
+      '</main>';
+  }
+
+  function sessionHTML() {
+    var f = lectureById(S.lectureId);
+    if (!f) return '<main class="wrap"><div class="empty">اختار محاضرة الأول.</div></main>';
+    var a = around(f);
+    var tabs = [['teach', 'الشرح'], ['file', 'الملف'], ['video', 'الفيديو'], ['quiz', 'الأسئلة']];
+    return '<main class="wrap">' +
+      '<div class="lib-head"><h1>' + esc(f.title) + '</h1><span class="hint">' + esc(f.subject) + ' · ' + esc(CAT[f.category] || '') + '</span></div>' +
+      '<div class="session">' +
+        '<aside class="rail">' +
+          '<h3>خطة الشرح</h3>' +
+          '<ul class="outline" id="outline">' +
+            (S.lesson && S.lesson.sections ? S.lesson.sections.map(function (s, i) {
+              return '<li><button data-sec="' + i + '">' + (i + 1) + '. ' + esc(s.heading || '') + '</button></li>';
+            }).join('') : '<li class="hint">لسه مفيش شرح. اضغط «اشرحلي».</li>') +
+          '</ul>' +
+          '<div style="margin-top:1rem" class="hint">مصادر المحاضرة: ' + a.sections.length + ' سكشن · ' + a.exams.length + ' امتحان سابق · ' + a.videos.length + ' فيديو</div>' +
+        '</aside>' +
+        '<section class="stage">' +
+          '<div class="tabs" role="tablist">' + tabs.map(function (t) {
+            return '<button role="tab" data-tab="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + t[1] + '</button>';
+          }).join('') + '</div>' +
+          '<div class="pane" id="pane">' + paneHTML(f, a) + '</div>' +
+        '</section>' +
+      '</div></main>';
+  }
+
+  function loaderHTML(step) {
+    return '<div class="loader"><div class="spin"></div><div class="steps">' +
+      '<span class="' + (step >= 1 ? 'done' : '') + 'قراءة المحاضرة</span>' +
+      '<span class="' + (step >= 2 ? 'done' : '') + 'ترتيب الأفكار</span>' +
+      '<span class="' + (step >= 3 ? 'done' : '') + 'كتابة الشرح</span></div>' +
+      '<div class="hint">المحاضرات الكبيرة بتاخد شوية…</div></div>';
+  }
+
+  function lessonHTML() {
+    var L = S.lesson;
+    if (!L) return '<div class="empty">اضغط «اشرحلي المحاضرة» والمساعد يشرحلك من الملف نفسه.</div>';
+    return '<div class="lesson">' +
+      (L.title ? '<h2>' + esc(L.title) + '</h2>' : '') +
+      L.sections.map(function (s, i) {
+        return '<div class="sec" id="sec-' + i + '"><h4>' + esc(s.heading) + '</h4><p>' + esc(s.body) + '</p></div>';
+      }).join('') +
+      (L.takeaway ? '<div class="takeaway"><b>الخلاصة:</b> ' + esc(L.takeaway) + '</div>' : '') +
+      '<div class="ask"><input id="askq" placeholder="اسأل عن أي حاجة في المحاضرة…"><button class="btn" id="askgo">اسأل</button></div>' +
+      '<div id="chat">' + S.chat.map(function (c) {
+        return '<div class="q"><p class="stem" style="direction:rtl;text-align:right">' + esc(c.q) + '</p><div class="why">' + esc(c.a) + '</div></div>';
+      }).join('') + '</div>' +
+      '</div>';
+  }
+
+  function paneHTML(f, a) {
+    if (S.loading) return loaderHTML(S.loading === 'teach' ? 2 : 1);
+    if (S.error) return '<div class="empty">' + esc(S.error) + '</div>';
+    if (S.tab === 'teach') return lessonHTML();
+    if (S.tab === 'file') return '<div id="pdfhost" style="min-height:60vh"></div>';
+    if (S.tab === 'video') {
+      if (!a.videos.length) return '<div class="empty">مفيش فيديو للمحاضرة دي لسه.</div>';
+      return a.videos.map(function (v) { return '<div class="q"><b>' + esc(v.title) + '</b><div class="why">' + esc(v.size_bytes ? Math.round(v.size_bytes / 1048576) + ' MB' : '') + '</div></div>'; }).join('');
+    }
+    if (S.tab === 'quiz') {
+      if (S.quiz === null) return '<div class="empty">اضغط «امتحنّي» وأجهزلك أسئلة من المحاضرة والسكاشن والامتحانات السابقة.</div>';
+      if (!S.quiz.length) return '<div class="empty">مفيش أسئلة اختيار من متعدد في الملف ده.</div>';
+      return S.quiz.map(function (q, qi) {
+        return '<div class="q" data-q="' + qi + '"><p class="stem">' + (qi + 1) + '. ' + esc(q.q) + '</p>' +
+          q.options.map(function (o, oi) {
+            return '<div class="opt" data-q="' + qi + '" data-o="' + oi + '"><span>' + String.fromCharCode(65 + oi) + '.</span><span>' + esc(o) + '</span></div>';
+          }).join('') + '<div class="why" hidden></div></div>';
+      }).join('');
+    }
+    return '';
+  }
+
+  function render() {
+    if (!S.ready) { root.innerHTML = '<div class="loader" style="min-height:70vh"><div class="spin"></div></div>'; return; }
+    if (!S.session) { root.innerHTML = '<div class="bg"><div class="grid"></div><div class="glow"></div><div class="scan"></div></div>' + gateHTML(); wireGate(); return; }
+    var body = S.view === 'library' ? libraryHTML() : S.view === 'session' ? sessionHTML() : homeHTML();
+    root.innerHTML = '<div class="bg"><div class="grid"></div><div class="glow"></div><div class="scan"></div></div>' + header() + body;
+    wire();
+    if (S.view === 'session' && S.tab === 'file') mountPdf();
+  }
+
+  /* ---------- actions ---------- */
+  function wireGate() {
+    var go = document.getElementById('g-go');
+    if (go) go.onclick = async function () {
+      S.signin.email = (document.getElementById('g-email') || {}).value || '';
+      S.signin.password = (document.getElementById('g-pass') || {}).value || '';
+      S.signin.busy = true; S.signin.err = ''; render();
+      var r = S.signin.mode === 'in'
+        ? await sb.auth.signInWithPassword({ email: S.signin.email, password: S.signin.password })
+        : await sb.auth.signUp({ email: S.signin.email, password: S.signin.password });
+      S.signin.busy = false;
+      if (r.error) { S.signin.err = r.error.message; render(); return; }
+      if (!r.data.session) { S.signin.err = 'اتأكد من الإيميل الأول وبعدها ادخل.'; render(); return; }
+      S.session = r.data.session; await loadAll(); render();
+    };
+    var t = document.getElementById('g-toggle');
+    if (t) t.onclick = function () { S.signin.mode = S.signin.mode === 'in' ? 'up' : 'in'; S.signin.err = ''; render(); };
+  }
+
+  function wire() {
+    var q = document.getElementById('q');
+    if (q) {
+      q.oninput = function () { S.q = q.value; if (S.view !== 'library') { S.view = 'library'; render(); var n = document.getElementById('q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } } else { refreshList(); } };
+    }
+    document.querySelectorAll('[data-sub]').forEach(function (b) {
+      b.onclick = function () { S.subject = b.getAttribute('data-sub'); S.lectureId = ''; render(); };
+    });
+    document.querySelectorAll('[data-lec]').forEach(function (b) {
+      b.onclick = function () { openLecture(b.getAttribute('data-lec')); };
+    });
+    var st = document.getElementById('start-teach');
+    if (st) st.onclick = function () { S.view = 'session'; S.tab = 'teach'; render(); teach(); };
+    var sq = document.getElementById('start-quiz');
+    if (sq) sq.onclick = function () { S.view = 'session'; S.tab = 'quiz'; render(); runQuiz(); };
+    var ol = document.getElementById('open-library');
+    if (ol) ol.onclick = function () { S.view = 'library'; render(); };
+    document.querySelectorAll('[data-tab]').forEach(function (b) {
+      b.onclick = function () {
+        S.tab = b.getAttribute('data-tab'); render();
+        if (S.tab === 'teach' && !S.lesson) teach();
+        if (S.tab === 'quiz' && S.quiz === null) runQuiz();
+      };
+    });
+    document.querySelectorAll('[data-sec]').forEach(function (b) {
+      b.onclick = function () {
+        var el = document.getElementById('sec-' + b.getAttribute('data-sec'));
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+    });
+    var ag = document.getElementById('askgo');
+    if (ag) ag.onclick = ask;
+    var aq = document.getElementById('askq');
+    if (aq) aq.onkeydown = function (e) { if (e.key === 'Enter') ask(); };
+    document.querySelectorAll('.opt').forEach(function (o) {
+      o.onclick = function () { answer(o); };
+    });
+    var who = document.getElementById('who');
+    if (who) who.onclick = async function () { await sb.auth.signOut(); S.session = null; S.view = 'home'; render(); };
+    document.addEventListener('keydown', function (e) {
+      if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); var i = document.getElementById('q'); if (i) i.focus(); }
+    });
+  }
+
+  function refreshList() {
+    var host = document.querySelector('.rows');
+    if (!host) { render(); return; }
+    var q = S.q.trim().toLowerCase();
+    var list = visible().filter(function (f) {
+      if (S.subject && f.subject !== S.subject) return false;
+      if (!q) return true;
+      return (f.title + ' ' + f.subject + ' ' + (CAT[f.category] || '')).toLowerCase().indexOf(q) >= 0;
+    });
+    var h = document.querySelector('.lib-head .hint');
+    if (h) h.textContent = list.length + ' نتيجة';
+    host.outerHTML = rowsHTML(list);
+    document.querySelectorAll('[data-lec]').forEach(function (b) { b.onclick = function () { openLecture(b.getAttribute('data-lec')); }; });
+  }
+
+  function openLecture(id) {
+    S.lectureId = id; S.view = 'session'; S.tab = 'teach'; S.lesson = null; S.quiz = null; S.error = ''; S.chat = [];
+    history.replaceState(null, '', '?lecture=' + id);
+    render();
+    teach();
+  }
+
+  async function teach() {
+    var f = lectureById(S.lectureId);
+    if (!f || S.loading) return;
+    S.loading = 'teach'; S.error = ''; render();
+    try {
+      var u = await signed(f.storage_path);
+      var a = around(f);
+      var extra = [];
+      for (var i = 0; i < Math.min(2, a.exams.length); i++) extra.push(await signed(a.exams[i].storage_path));
+      var body = { mode: 'teach', title: f.title, subject: f.subject, url: u };
+      if (extra.length) body.urls = [u].concat(extra);
+      var data;
+      try { data = await ai(body); }
+      catch (e) { data = await ai({ mode: 'summary', title: f.title, subject: f.subject, url: u }); }
+      if (data.lesson) S.lesson = data.lesson;
+      else if (data.text) S.lesson = { title: f.title, sections: [{ heading: 'الشرح', body: data.text }], takeaway: '' };
+      else S.error = 'المساعد مرجّعش شرح. جرّب تاني.';
+    } catch (e) { S.error = e.message || 'حصلت مشكلة في الشرح.'; }
+    S.loading = ''; render();
+  }
+
+  async function runQuiz() {
+    var f = lectureById(S.lectureId);
+    if (!f || S.loading) return;
+    S.loading = 'quiz'; S.error = ''; render();
+    try {
+      var a = around(f);
+      var list = [await signed(f.storage_path)];
+      for (var i = 0; i < Math.min(2, a.exams.length); i++) list.push(await signed(a.exams[i].storage_path));
+      for (var j = 0; j < Math.min(1, a.sections.length); j++) list.push(await signed(a.sections[j].storage_path));
+      var data = await ai({ mode: 'exam', title: f.title, subject: f.subject, urls: list, count: 10 });
+      S.quiz = data.questions || [];
+    } catch (e) { S.error = e.message || 'مش قادر أجهز الأسئلة.'; S.quiz = []; }
+    S.loading = ''; render();
+  }
+
+  async function ask() {
+    var el = document.getElementById('askq');
+    var q = el ? el.value.trim() : '';
+    if (!q || S.chatBusy) return;
+    var f = lectureById(S.lectureId);
+    S.chatBusy = true;
+    el.value = 'سألت…';
+    try {
+      var u = await signed(f.storage_path);
+      var d = await ai({ mode: 'chat', title: f.title, subject: f.subject, url: u, question: q });
+      S.chat.push({ q: q, a: d.text || '' });
+    } catch (e) { S.chat.push({ q: q, a: e.message || 'مش قادر أجاوب دلوقتي.' }); }
+    S.chatBusy = false;
+    render();
+  }
+
+  function answer(el) {
+    var qi = el.getAttribute('data-q'), oi = Number(el.getAttribute('data-o'));
+    var q = S.quiz[qi];
+    var box = el.closest('.q');
+    if (!box || box.dataset.done) return;
+    box.dataset.done = '1';
+    box.querySelectorAll('.opt').forEach(function (o) {
+      var i = Number(o.getAttribute('data-o'));
+      if (i === q.answer) o.classList.add('right');
+      else if (i === oi) o.classList.add('wrong');
+    });
+    var why = box.querySelector('.why');
+    if (why) { why.hidden = false; why.textContent = q.why || ''; }
+  }
+
+  async function mountPdf() {
+    var host = document.getElementById('pdfhost');
+    var f = lectureById(S.lectureId);
+    if (!host || !f || !window.mountPdfViewer) return;
+    try {
+      var u = await signed(f.storage_path);
+      window.mountPdfViewer({ container: host, url: u, title: f.title, onNeedUrl: function () { return signed(f.storage_path); } });
+    } catch (e) { host.innerHTML = '<div class="empty">مش قادر أفتح الملف.</div>'; }
+  }
+
+  boot();
+})();
