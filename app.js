@@ -76,6 +76,7 @@
     adminTab: 'files',
     readerViewer: null,
     deepLinkDone: false,
+    sessionDraft: { subject: '', reason: 'exam', count: 3 },
     pending: null
   };
 
@@ -284,7 +285,8 @@
       '<button class="logo" aria-label="يلا نذاكر، الرئيسية" data-act="go" data-view="home">' +
         '<span class="brand"><img alt="" src="./logo.svg"><span>يلا <span class="brand-accent">نذاكر</span></span></span></button>' +
       '<nav class="' + (state.navOpen ? 'opened' : '') + '">' +
-        '<button class="' + (state.view === 'home' && !state.subject ? 'active' : '') + '" data-act="go" data-view="home">' + icon('book') + 'الرئيسية</button>' +
+        '<button class="' + (state.view === 'home' ? 'active' : '') + '" data-act="go" data-view="home">' + icon('sparkles') + 'جلسة مذاكرة</button>' +
+        '<button class="' + (state.view === 'library' ? 'active' : '') + '" data-act="go" data-view="library">' + icon('book') + 'المكتبة</button>' +
         '<div class="subjects-nav">' +
           '<button aria-expanded="' + (state.subjOpen ? 'true' : 'false') + '" data-act="subjects-toggle">' + icon('layers') + 'المواد الدراسية' + icon('chevron-down', 'sm') + '</button>' +
           (state.subjOpen ? '<div class="subjects-list">' + SUBJECTS.map(function (s) {
@@ -482,7 +484,36 @@
   }
 
   function homeHTML() {
-    return '<main class="wrap">' + heroHTML() + subjectsHTML() + libraryHTML(true) + '</main>';
+    var d = state.sessionDraft || { subject: state.profile ? '' : '', reason: 'exam', count: 3 };
+    return '<main class="wrap">' +
+      '<section class="start">' +
+        '<p class="eyebrow">جلسة مذاكرة</p>' +
+        '<h1>نذاكر إيه النهاردة؟</h1>' +
+        '<p class="lede">اختار المادة والهدف وعدد المحاضرات، والمكتبة تجهزلك المادة والمساعد يمشي معاك فيها.</p>' +
+        '<div class="start-grid">' +
+          '<div class="start-block"><span class="label">المادة</span><div class="chips">' +
+            SUBJECTS.map(function (s) {
+              return '<button class="chip" aria-pressed="' + (d.subject === s.name) + '" data-act="start-subject" data-subject="' + esc(s.name) + '">' + esc(s.name) + '</button>';
+            }).join('') + '</div></div>' +
+          '<div class="start-block"><span class="label">الهدف</span><div class="chips">' +
+            '<button class="chip" aria-pressed="' + (d.reason === 'exam') + '" data-act="start-reason" data-reason="exam">امتحان</button>' +
+            '<button class="chip" aria-pressed="' + (d.reason === 'lecture') + '" data-act="start-reason" data-reason="lecture">محاضرة</button>' +
+          '</div></div>' +
+          '<div class="start-block"><span class="label">عدد المحاضرات</span><div class="chips">' +
+            [1,2,3,4,5].map(function (n) {
+              return '<button class="chip" aria-pressed="' + (Number(d.count) === n) + '" data-act="start-count" data-count="' + n + '">' + n + '</button>';
+            }).join('') + '</div></div>' +
+        '</div>' +
+        '<div class="start-actions">' +
+          '<button class="primary start-btn" data-act="start-go"' + (d.subject ? '' : ' disabled') + '>ابدأ</button>' +
+          '<span class="start-note">' + (d.subject ? 'المادة: ' + esc(d.subject) : 'اختار مادة الأول') + '</span>' +
+        '</div>' +
+      '</section>' +
+      '<section class="home-library">' +
+        '<div class="row section-heading"><h2>المكتبة</h2><button class="link-btn" data-act="go" data-view="library">كل الملفات ' + state.files.length + ' ←</button></div>' +
+        subjectsHTML() +
+      '</section>' +
+      '</main>';
   }
 
   function simpleViewHTML() {
@@ -863,7 +894,10 @@
       return;
     }
     if (state.view === 'admin' && state.isAdmin && !state.accounts) { loadAccounts().then(paint); }
-    var body = state.view === 'admin' ? adminHTML() : state.view === 'home' ? homeHTML() : simpleViewHTML();
+    var body = state.view === 'admin' ? adminHTML()
+      : state.view === 'home' ? homeHTML()
+      : state.view === 'library' ? ('<main class="wrap">' + subjectsHTML() + libraryHTML(true) + '</main>')
+      : simpleViewHTML();
     root.innerHTML = headerHTML() + body +
       '<footer><div class="wrap"><span class="brand"><img alt="" src="./logo.svg">يلا <span class="brand-accent">نذاكر</span></span>' +
       '<span class="credit" dir="ltr">Powered by Mohamed Saym &amp; Ahmed Tharwat</span></div></footer>' +
@@ -1020,6 +1054,15 @@
       else toast('الملف لسه بيت حمّل، جرّب تاني بعد لحظة', false);
     }
     else if (act === 'ai') { f = findFile(id); if (f) aiDialog(f); }
+    else if (act === 'start-subject') { state.sessionDraft.subject = el.getAttribute('data-subject'); paint(); }
+    else if (act === 'start-reason') { state.sessionDraft.reason = el.getAttribute('data-reason'); paint(); }
+    else if (act === 'start-count') { state.sessionDraft.count = Number(el.getAttribute('data-count')); paint(); }
+    else if (act === 'start-go') {
+      state.subject = state.sessionDraft.subject;
+      state.category = state.sessionDraft.reason === 'exam' ? 'past_exam' : 'lecture';
+      state.view = 'library';
+      paint(); window.scrollTo({ top: 0 });
+    }
     else if (act === 'admin-tab') {
       state.adminTab = el.getAttribute('data-tab') || 'files';
       if (state.adminTab === 'accounts' && !state.accounts) { await loadAccounts(); }
