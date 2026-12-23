@@ -203,29 +203,6 @@
     await sb.storage.from('library').remove([f.storage_path]);
   }
 
-  async function aiSummarize(f) {
-    if (!state.aiAvail) { toast('المساعد الذكي هيتفعّل قريبًا', false); return; }
-    var r = await sb.rpc('consume_ai_call');
-    if (r.error) {
-      var msg = r.error.message || '';
-      toast(msg.indexOf('daily AI limit') >= 0 ? 'خلصت حصتك اليومية من المساعد الذكي' : msg, false);
-      return;
-    }
-    var url = await signedUrl(f.storage_path);
-    var res = await fetch(SUPABASE_URL + '/functions/v1/ai', {
-      method: 'POST',
-      headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + state.session.access_token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: f.title, subject: f.subject, url: url })
-    });
-    var data = await res.json().catch(function () { return null; });
-    await loadUsage();
-    if (!res.ok) { toast((data && data.error) || 'المساعد مش متاح دلوقتي', false); return; }
-    toast('المساعد: باقي لك ' + r.data + ' استخدام النهاردة', true);
-    openDialog('<div class="modalBody"><div class="row modal-header"><h2>' + icon('sparkles') + 'ملخص سريع</h2>' +
-      '<button class="icon-btn" data-act="close">' + icon('x') + '</button></div><p style="white-space:pre-wrap;line-height:2">' +
-      esc((data && data.summary) || '') + '</p></div>', '');
-  }
-
   /* ---------- rendering ---------- */
   function headerHTML() {
     var name = state.profile ? state.profile.display_name : '';
@@ -516,6 +493,64 @@
       '<div class="error" id="del-error" hidden></div></div>', 'removal');
   }
 
+  /* ---------- AI helper (server-side key, DB-enforced daily cap) ---------- */
+  function aiLeftText() {
+    var cap = state.profile ? (state.profile.ai_daily_limit || 20) : 20;
+    var used = state.usage && state.usage.ai_calls ? state.usage.ai_calls : 0;
+    return Math.max(0, cap - used) + ' من ' + cap;
+  }
+
+  function aiDialog(f) {
+    state.aiFile = f;
+    openDialog('<div class="modalBody">' +
+      '<div class="row modal-header"><h2>' + icon('sparkles') + 'المساعد الذكي</h2>' +
+      '<button type="button" class="icon-btn" data-act="close" aria-label="إغلاق">' + icon('x') + '</button></div>' +
+      '<div class="tabs" role="group" aria-label="نوع المساعدة">' +
+        '<button data-act="ai-mode" data-mode="summary" aria-pressed="true">' + icon('file-text') + 'ملخص</button>' +
+        '<button data-act="ai-mode" data-mode="questions" aria-pressed="false">' + icon('clipboard') + 'أسئلة مراجعة</button>' +
+        '<button data-act="ai-mode" data-mode="chat" aria-pressed="false">' + icon('search') + 'اسأل عن المحاضرة</button>' +
+      '</div>' +
+      '<div id="ai-body" class="ai-body"><p class="ai-hint">المساعد بيقرا المحاضرة دي بس ومش بيشوف أي بيانات حساب. حصتك النهاردة: <b id="ai-left">—</b></p></div>' +
+      '<div class="ai-chat" id="ai-chat" hidden><input id="ai-q" placeholder="اكتب سؤالك عن المحاضرة..." maxlength="300">' +
+        '<button class="primary" data-act="ai-send">' + icon('sparkles') + 'اسأل</button></div>' +
+      '</div>', 'ai-dialog');
+    loadUsage().then(function () { var el = document.getElementById('ai-left'); if (el) el.textContent = aiLeftText(); });
+    aiRun('summary');
+  }
+
+  async function aiRun(mode, question) {
+    var f = state.aiFile;
+    if (!f) return;
+    var body = document.getElementById('ai-body');
+    var chat = document.getElementById('ai-chat');
+    var left = document.getElementById('ai-left');
+    state.aiMode = mode;
+    if (chat) chat.hidden = mode !== 'chat';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-act="ai-mode"]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === mode));
+    });
+    if (body) body.innerHTML = '<div class="ai-wait">' + icon('loader', 'spin') + '<span>المساعد بيقرا المحاضرة...</span></div>';
+    try {
+      var u = await signedUrl(f.storage_path);
+      var res = await fetch(SUPABASE_URL + '/functions/v1/ai', {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + state.session.access_token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: mode, title: f.title, subject: f.subject, url: u, question: question || '', count: 8 })
+      });
+      var data = await res.json().catch(function () { return null; });
+      await loadUsage();
+      if (left) left.textContent = aiLeftText();
+      if (!res.ok) {
+        if (body) body.innerHTML = '<div class="error">' + esc((data && data.message) || 'المساعد مش متاح دلوقتي، جرّب تاني بعد شوية') + '</div>';
+        return;
+      }
+      if (body) body.innerHTML = '<div class="ai-out">' + esc(data.text) + '</div>' +
+        '<p class="ai-hint">باقي لك ' + esc(aiLeftText()) + ' استخدام النهاردة</p>';
+    } catch (e) {
+      if (body) body.innerHTML = '<div class="error">مش قادر أوصل للمساعد دلوقتي</div>';
+    }
+  }
+
   function findFile(id) { return state.files.filter(function (f) { return f.id === id; })[0]; }
 
   /* ---------- paint ---------- */
@@ -642,7 +677,13 @@
     else if (act === 'pick') { var inp = document.getElementById('fileinput'); if (inp) inp.click(); }
     else if (act === 'close') { closeDialog(); }
     else if (act === 'wide') { var d = document.getElementById('dlg'); if (d) d.classList.toggle('wide'); }
-    else if (act === 'ai') { f = findFile(id); if (f) aiSummarize(f); }
+    else if (act === 'ai') { f = findFile(id); if (f) aiDialog(f); }
+    else if (act === 'ai-mode') { aiRun(el.getAttribute('data-mode')); }
+    else if (act === 'ai-send') {
+      var qi = document.getElementById('ai-q');
+      var q = qi ? qi.value.trim() : '';
+      if (q) { aiRun('chat', q); }
+    }
     else if (act === 'auth-tab') { state.authMode = el.getAttribute('data-mode'); state.authErr = ''; state.authInfo = ''; paint(); }
     else if (act === 'signout') { await sb.auth.signOut(); }
   });
