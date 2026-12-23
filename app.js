@@ -571,7 +571,7 @@
     try {
       var u = await signedUrl(f.storage_path);
       var ctl = new AbortController();
-      var timer = setTimeout(function () { ctl.abort(); }, 95000);
+      var timer = setTimeout(function () { ctl.abort(); }, 115000);
       var res;
       try {
         res = await fetch(SUPABASE_URL + '/functions/v1/ai', {
