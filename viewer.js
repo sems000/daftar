@@ -67,8 +67,8 @@
     bar.appendChild(fit);
     bar.appendChild(el('span', 'pdfv-gap'));
     bar.appendChild(prev);
-    bar.appendChild(pageInput);
     bar.appendChild(count);
+    bar.appendChild(pageInput);
     bar.appendChild(next);
 
     var stage = el('div', 'pdfv-stage');
