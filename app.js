@@ -76,7 +76,8 @@
     adminTab: 'files',
     readerViewer: null,
     deepLinkDone: false,
-    sessionDraft: { subject: '', reason: 'exam', count: 3 },
+    sessionDraft: { subject: '', reason: 'exam', count: 3, picked: [] },
+    picked: [],
     pending: null
   };
 
@@ -399,6 +400,7 @@
     var list = state.files.filter(function (f) {
       if (state.view === 'mine' && !isMine(f)) return false;
       if (state.view === 'bookmarks' && !state.bookmarks.has(f.id)) return false;
+      if (state.picked && state.picked.length && state.picked.indexOf(f.id) < 0) return false;
       if (state.subject && f.subject !== state.subject) return false;
       if (state.category && f.category !== state.category) return false;
       if (state.year && String(f.academic_year) !== String(state.year)) return false;
@@ -479,11 +481,25 @@
     return base;
   }
 
+  function lectureNumber(f) {
+    var m = /(\d+)/.exec(f.title);
+    return m ? parseInt(m[1], 10) : 9999;
+  }
+  function subjectLectures(name) {
+    if (!name) return [];
+    return state.files.filter(function (f) {
+      return f.category === 'lecture' && f.subject === name;
+    }).sort(function (a, b) {
+      var d = lectureNumber(a) - lectureNumber(b);
+      return d !== 0 ? d : a.title.localeCompare(b.title, 'ar');
+    });
+  }
+
   function libraryHeadHTML() {
     return '<section class="library-head">' +
       '<p class="eyebrow">المكتبة</p>' +
       '<h1>كل الملفات</h1>' +
-      '<p class="lede">' + state.files.length + ' ملف في المكتبة. اختار مادة أو سنة أو نوع، أو افتح ملف من القائمة.</p>' +
+      '<p class="lede">' + (state.picked && state.picked.length ? (state.picked.length + ' محاضرة مختارة من ' + esc(state.subject || '') + '. ') : (state.files.length + ' ملف في المكتبة. اختار مادة أو سنة أو نوع، أو افتح ملف من القائمة.')) + '</p>' +
       '</section>';
   }
 
@@ -508,14 +524,23 @@
             '<button class="chip" aria-pressed="' + (d.reason === 'exam') + '" data-act="start-reason" data-reason="exam">امتحان</button>' +
             '<button class="chip" aria-pressed="' + (d.reason === 'lecture') + '" data-act="start-reason" data-reason="lecture">محاضرة</button>' +
           '</div></div>' +
-          '<div class="start-block"><span class="label">عدد المحاضرات</span><div class="chips">' +
-            [1,2,3,4,5].map(function (n) {
-              return '<button class="chip" aria-pressed="' + (Number(d.count) === n) + '" data-act="start-count" data-count="' + n + '">' + n + '</button>';
-            }).join('') + '</div></div>' +
+          '<div class="start-block"><span class="label">المحاضرات' +
+            (d.subject ? ' <span class="pick-count">(' + (d.picked && d.picked.length ? d.picked.length + ' مختارة من ' + subjectLectures(d.subject).length : 'كل ' + subjectLectures(d.subject).length) + ')</span>' : '') +
+          '</span><div class="chips chips-lectures">' +
+            (d.subject
+              ? (subjectLectures(d.subject).length
+                  ? ('<button class="chip chip-all" aria-pressed="' + (!d.picked || !d.picked.length) + '" data-act="start-pick-all">كل المحاضرات</button>' +
+                     subjectLectures(d.subject).map(function (f) {
+                       var on = d.picked && d.picked.indexOf(f.id) >= 0;
+                       return '<button class="chip' + (on ? ' on' : '') + '" aria-pressed="' + !!on + '" data-act="start-pick" data-id="' + f.id + '">' + esc(f.title) + '</button>';
+                     }).join(''))
+                  : '<span class="start-empty">مفيش محاضرات مرفوعة للمادة دي لسه.</span>')
+              : '<span class="start-empty">اختار مادة الأول وتظهر لك كل محاضراتها.</span>') +
+          '</div></div>' +
         '</div>' +
         '<div class="start-actions">' +
           '<button class="primary start-btn" data-act="start-go"' + (d.subject ? '' : ' disabled') + '>ابدأ</button>' +
-          '<span class="start-note">' + (d.subject ? 'المادة: ' + esc(d.subject) : 'اختار مادة الأول') + '</span>' +
+          '<span class="start-note">' + (d.subject ? 'المادة: ' + esc(d.subject) + ' · ' + (d.picked && d.picked.length ? d.picked.length + ' محاضرة مختارة' : subjectLectures(d.subject).length + ' محاضرة (الكل)') : 'اختار مادة الأول') + '</span>' +
         '</div>' +
       '</section>' +
       '<section class="home-library">' +
@@ -1018,8 +1043,8 @@
       try { localStorage.setItem('daftar:theme', dark ? 'dark' : 'light'); } catch (e) {}
       paint();
     }
-    else if (act === 'subject') { state.subject = el.getAttribute('data-subject') || ''; if (state.view !== 'library') state.view = 'home'; state.subjOpen = false; state.navOpen = false; paint(); }
-    else if (act === 'cat') { state.category = el.getAttribute('data-cat'); repaintList(); paint(); }
+    else if (act === 'subject') { state.subject = el.getAttribute('data-subject') || ''; state.picked = []; if (state.view !== 'library') state.view = 'home'; state.subjOpen = false; state.navOpen = false; paint(); }
+    else if (act === 'cat') { state.category = el.getAttribute('data-cat'); state.picked = []; repaintList(); paint(); }
     else if (act === 'year') { state.year = el.getAttribute('data-year'); if (state.view === 'admin') paint(); else paint(); }
     else if (act === 'layout') { state.layout = el.getAttribute('data-layout'); repaintList(); paint(); }
     else if (act === 'save') {
@@ -1070,12 +1095,20 @@
       else toast('الملف لسه بيت حمّل، جرّب تاني بعد لحظة', false);
     }
     else if (act === 'ai') { f = findFile(id); if (f) aiDialog(f); }
-    else if (act === 'start-subject') { state.sessionDraft.subject = el.getAttribute('data-subject'); paint(); }
+    else if (act === 'start-subject') { state.sessionDraft.subject = el.getAttribute('data-subject'); state.sessionDraft.picked = []; paint(); }
     else if (act === 'start-reason') { state.sessionDraft.reason = el.getAttribute('data-reason'); paint(); }
-    else if (act === 'start-count') { state.sessionDraft.count = Number(el.getAttribute('data-count')); paint(); }
+    else if (act === 'start-pick') {
+      var pid = el.getAttribute('data-id');
+      var arr = state.sessionDraft.picked || (state.sessionDraft.picked = []);
+      var at = arr.indexOf(pid);
+      if (at >= 0) arr.splice(at, 1); else arr.push(pid);
+      paint();
+    }
+    else if (act === 'start-pick-all') { state.sessionDraft.picked = []; paint(); }
     else if (act === 'start-go') {
       state.subject = state.sessionDraft.subject;
       state.category = state.sessionDraft.reason === 'exam' ? 'past_exam' : 'lecture';
+      state.picked = (state.sessionDraft.picked || []).slice();
       state.view = 'library';
       paint(); window.scrollTo({ top: 0 });
     }

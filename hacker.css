@@ -104,3 +104,9 @@ main{transition:opacity .22s ease,transform .22s ease;}
 .library-head .lede{margin:0;color:var(--soft);}
 .subjects-nav{display:inline-flex;align-items:center;gap:.1rem;}
 .subjects-nav .subjects-caret{padding:.35rem .3rem;}
+.chips-lectures{max-height:15rem;overflow:auto;padding:.15rem;gap:.4rem;flex-wrap:wrap;}
+.chip.on{background:rgba(61,255,176,.18);border-color:rgba(61,255,176,.6);color:#eafff6;box-shadow:0 0 16px rgba(61,255,176,.25);}
+.chip-all{font-family:var(--mono);}
+.pick-count{font-family:var(--mono);color:var(--accent);font-size:.78rem;}
+.start-empty{color:var(--muted);font-size:.86rem;}
+@media (max-width:600px){.chips-lectures{max-height:12rem;}}
