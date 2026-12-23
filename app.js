@@ -532,11 +532,17 @@
     if (body) body.innerHTML = '<div class="ai-wait">' + icon('loader', 'spin') + '<span>المساعد بيقرا المحاضرة...</span></div>';
     try {
       var u = await signedUrl(f.storage_path);
-      var res = await fetch(SUPABASE_URL + '/functions/v1/ai', {
-        method: 'POST',
-        headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + state.session.access_token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode: mode, title: f.title, subject: f.subject, url: u, question: question || '', count: 8 })
-      });
+      var ctl = new AbortController();
+      var timer = setTimeout(function () { ctl.abort(); }, 95000);
+      var res;
+      try {
+        res = await fetch(SUPABASE_URL + '/functions/v1/ai', {
+          method: 'POST',
+          signal: ctl.signal,
+          headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + state.session.access_token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ mode: mode, title: f.title, subject: f.subject, url: u, question: question || '', count: 8 })
+        });
+      } finally { clearTimeout(timer); }
       var data = await res.json().catch(function () { return null; });
       await loadUsage();
       if (left) left.textContent = aiLeftText();
@@ -547,7 +553,8 @@
       if (body) body.innerHTML = '<div class="ai-out">' + esc(data.text) + '</div>' +
         '<p class="ai-hint">باقي لك ' + esc(aiLeftText()) + ' استخدام النهاردة</p>';
     } catch (e) {
-      if (body) body.innerHTML = '<div class="error">مش قادر أوصل للمساعد دلوقتي</div>';
+      var timedOut = e && (e.name === 'AbortError' || String(e).indexOf('abort') >= 0);
+      if (body) body.innerHTML = '<div class="error">' + (timedOut ? 'المساعد خد وقت أطول من المتوقع. جرّب تاني بعد شوية، أو جرّب ملف أصغر.' : 'مش قادر أوصل للمساعد دلوقتي') + '</div>';
     }
   }
 
