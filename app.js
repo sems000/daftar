@@ -5,15 +5,6 @@
   var SUPABASE_URL = 'https://osojmovarfjjdlmehion.supabase.co';
   var SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9zb2ptb3ZhcmZqamRsbWVoaW9uIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwNTA3NjQsImV4cCI6MjExMzYyNjc2NH0.4EbHoGmymSLcC6vrO1pT0iW_Uf8HRKtolG50wvIMtQM';
 
-  window.addEventListener('error', function (e) {
-    var r = document.getElementById('root');
-    if (r) r.innerHTML = '<pre style="padding:20px;white-space:pre-wrap;direction:ltr">ERR: ' + (e.message || '') + '\n' + ((e.error && e.error.stack) || '') + '</pre>';
-  });
-  window.addEventListener('unhandledrejection', function (e) {
-    var r = document.getElementById('root');
-    var m = (e.reason && (e.reason.stack || e.reason.message)) || String(e.reason);
-    if (r) r.innerHTML = '<pre style="padding:20px;white-space:pre-wrap;direction:ltr">REJ: ' + m + '</pre>';
-  });
   var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
   });
