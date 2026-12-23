@@ -110,3 +110,6 @@ main{transition:opacity .22s ease,transform .22s ease;}
 .pick-count{font-family:var(--mono);color:var(--accent);font-size:.78rem;}
 .start-empty{color:var(--muted);font-size:.86rem;}
 @media (max-width:600px){.chips-lectures{max-height:12rem;}}
+.year-fixed{display:inline-flex;align-items:center;}
+.year-pill{display:inline-flex;align-items:center;gap:.4rem;font-family:var(--mono);font-size:.8rem;color:var(--accent);
+  border:1px solid rgba(61,255,176,.3);border-radius:999px;padding:.3rem .7rem;background:rgba(61,255,176,.06);}

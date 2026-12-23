@@ -197,6 +197,9 @@
     if (r.error) { console.warn('profile', r.error.message); return; }
     state.profile = r.data || null;
     state.isAdmin = !!(r.data && r.data.role === 'admin');
+    // students only ever see their own academic year; admins keep the full filter
+    if (!state.isAdmin) state.year = String((r.data && r.data.academic_year) || 1);
+    else if (state.year === '') state.year = '';
   }
 
   async function loadFiles() {
@@ -370,6 +373,11 @@
   }
 
   function yearTabsHTML() {
+    if (!state.isAdmin) {
+      var yr = (state.profile && state.profile.academic_year) || 1;
+      return '<div class="tabs year-tabs year-fixed" aria-label="السنة الدراسية">' +
+        '<span class="year-pill">' + icon('layers') + 'سنة ' + esc(yr) + '</span></div>';
+    }
     var opts = [{ v: '', l: 'كل السنوات' }, { v: '1', l: 'سنة 1' }, { v: '2', l: 'سنة 2' }, { v: '3', l: 'سنة 3' }, { v: '4', l: 'سنة 4' }];
     return '<div class="tabs year-tabs" role="group" aria-label="السنة الدراسية">' + opts.map(function (o) {
       return '<button aria-pressed="' + (String(state.year) === o.v) + '" data-act="year" data-year="' + o.v + '">' + o.l + '</button>';
@@ -499,7 +507,7 @@
     return '<section class="library-head">' +
       '<p class="eyebrow">المكتبة</p>' +
       '<h1>كل الملفات</h1>' +
-      '<p class="lede">' + (state.picked && state.picked.length ? (JSON.stringify(state.picked) + ' مختارة من ' + esc(state.subject || '') + '. ') : (state.files.length + ' ملف في المكتبة. اختار مادة أو سنة أو نوع، أو افتح ملف من القائمة.')) + '</p>' +
+      '<p class="lede">' + (state.picked && state.picked.length ? (state.picked.length + ' محاضرة مختارة من ' + esc(state.subject || '') + '. ') : (state.files.length + ' ملف في المكتبة. اختار مادة أو سنة أو نوع، أو افتح ملف من القائمة.')) + '</p>' +
       '</section>';
   }
 
@@ -544,7 +552,7 @@
         '</div>' +
       '</section>' +
       '<section class="home-library">' +
-        '<div class="row section-heading"><h2>المكتبة</h2><button class="link-btn" data-act="go" data-view="library">كل الملفات ' + state.files.length + ' ←</button></div>' +
+        '<div class="row section-heading"><h2>المكتبة</h2></div>' +
         subjectsHTML() +
       '</section>' +
       '</main>';
@@ -1109,6 +1117,7 @@
       state.subject = state.sessionDraft.subject;
       state.category = state.sessionDraft.reason === 'exam' ? 'past_exam' : 'lecture';
       state.picked = (state.sessionDraft.picked || []).slice();
+      if (state.picked.length) state.category = '';
       state.view = 'library';
       paint(); window.scrollTo({ top: 0 });
     }
