@@ -72,6 +72,7 @@
     accounts: null,
     adminTab: 'files',
     readerViewer: null,
+    deepLinkDone: false,
     pending: null
   };
 
@@ -642,7 +643,27 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-act="ai-mode"]'), function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-mode') === mode));
     });
-    if (body) body.innerHTML = '<div class="ai-wait">' + icon('loader', 'spin') + '<span>المساعد بيقرا المحاضرة...</span></div>';
+    var startedAt = Date.now();
+    var stageEl = null;
+    var tick = null;
+    if (body) {
+      body.innerHTML = '<div class="ai-load"><div class="ai-load-top">' + icon('loader', 'spin') +
+        '<span class="ai-stage">بقرأ الملف...</span><span class="ai-secs" dir="ltr">0s</span></div>' +
+        '<div class="ai-bar"><i></i></div>' +
+        '<p class="ai-hint">المساعد بيشتغل على المحاضرة دي بس. الوقت بيختلف حسب حجم الملف.</p></div>';
+      stageEl = body.querySelector('.ai-stage');
+      var secsEl = body.querySelector('.ai-secs');
+      var barEl = body.querySelector('.ai-bar i');
+      tick = setInterval(function () {
+        var t = Math.round((Date.now() - startedAt) / 1000);
+        if (secsEl) secsEl.textContent = t + 's';
+        var stage = mode === 'chat' ? 'بجهز الإجابة...' : mode === 'questions' ? 'بكتب الأسئلة...' : 'بكتب الملخص...';
+        if (t < 4) stage = 'بقرأ الملف...';
+        else if (t < 12) stage = 'بفهم المحتوى...';
+        if (stageEl && stageEl.textContent !== stage) stageEl.textContent = stage;
+        if (barEl) barEl.style.width = Math.min(96, 8 + t * 4) + '%';
+      }, 500);
+    }
     try {
       var u = await signedUrl(f.storage_path);
       var ctl = new AbortController();
@@ -656,6 +677,7 @@
           body: JSON.stringify({ mode: mode, title: f.title, subject: f.subject, url: u, question: question || '', count: 8 })
         });
       } finally { clearTimeout(timer); }
+      if (tick) { clearInterval(tick); tick = null; }
       var data = await res.json().catch(function () { return null; });
       await loadUsage();
       if (!res.ok) {
@@ -664,6 +686,7 @@
       }
       if (body) body.innerHTML = '<div class="ai-out">' + esc(tidyMath(data.text)) + '</div>';
     } catch (e) {
+      if (tick) { clearInterval(tick); tick = null; }
       var timedOut = e && (e.name === 'AbortError' || String(e).indexOf('abort') >= 0);
       if (body) body.innerHTML = '<div class="error">' + (timedOut ? 'المساعد خد وقت أطول من المتوقع. جرّب تاني بعد شوية، أو جرّب ملف أصغر.' : 'مش قادر أوصل للمساعد دلوقتي') + '</div>';
     }
@@ -707,6 +730,10 @@
       '<span class="credit" dir="ltr">Powered by Mohamed Saym &amp; Ahmed Tharwat</span></div></footer>' +
       '<dialog id="dlg"></dialog><div class="toast" id="toast" hidden></div>';
     dlg = document.getElementById('dlg');
+    if (!state.deepLinkDone && state.ready && state.session && state.files.length) {
+      state.deepLinkDone = true;
+      openDeepLink();
+    }
   }
   function repaintList() {
     var host = document.getElementById('cards');
@@ -1020,6 +1047,5 @@
     }
     state.ready = true;
     paint();
-    openDeepLink();
   })();
 })();
