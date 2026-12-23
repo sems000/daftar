@@ -281,8 +281,8 @@
     var yr = state.profile ? state.profile.academic_year : 1;
     return '<header><div class="wrap header">' +
       '<button type="button" aria-label="القائمة" title="القائمة" class="icon-btn hamburger" data-act="menu">' + icon('menu') + '</button>' +
-      '<button class="logo" aria-label="ملخصات فخمة، الرئيسية" data-act="go" data-view="home">' +
-        '<span class="brand"><img alt="" src="./logo.svg"><span>ملخصات <span class="brand-accent">فخمة</span></span></span></button>' +
+      '<button class="logo" aria-label="يلا نذاكر، الرئيسية" data-act="go" data-view="home">' +
+        '<span class="brand"><img alt="" src="./logo.svg"><span>يلا <span class="brand-accent">نذاكر</span></span></span></button>' +
       '<nav class="' + (state.navOpen ? 'opened' : '') + '">' +
         '<button class="' + (state.view === 'home' && !state.subject ? 'active' : '') + '" data-act="go" data-view="home">' + icon('book') + 'الرئيسية</button>' +
         '<div class="subjects-nav">' +
@@ -852,7 +852,7 @@
     if (state.view === 'admin' && state.isAdmin && !state.accounts) { loadAccounts().then(paint); }
     var body = state.view === 'admin' ? adminHTML() : state.view === 'home' ? homeHTML() : simpleViewHTML();
     root.innerHTML = headerHTML() + body +
-      '<footer><div class="wrap"><span class="brand"><img alt="" src="./logo.svg">ملخصات <span class="brand-accent">فخمة</span></span>' +
+      '<footer><div class="wrap"><span class="brand"><img alt="" src="./logo.svg">يلا <span class="brand-accent">نذاكر</span></span>' +
       '<span class="credit" dir="ltr">Powered by Mohamed Saym &amp; Ahmed Tharwat</span></div></footer>' +
       '<dialog id="dlg"></dialog><div class="toast" id="toast" hidden></div>';
     dlg = document.getElementById('dlg');
