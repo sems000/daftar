@@ -78,6 +78,38 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  // Answers sometimes come back with LaTeX ("$\lim_{x \to c} f(x)=L$").
+  // Show readable text instead of dollar signs and backslash commands.
+  var SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '+': '⁺', '-': '⁻', 'n': 'ⁿ', 'i': 'ⁱ' };
+  var SYM = {
+    lim: 'lim', to: '→', rightarrow: '→', leftarrow: '←', times: '×', div: '÷', cdot: '·', pm: '±',
+    le: '≤', leq: '≤', ge: '≥', geq: '≥', neq: '≠', ne: '≠', approx: '≈', infty: '∞', sum: '∑', prod: '∏',
+    int: '∫', partial: '∂', sqrt: '√', pi: 'π', theta: 'θ', alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ',
+    Delta: 'Δ', lambda: 'λ', mu: 'μ', sigma: 'σ', Sigma: 'Σ', omega: 'ω', Omega: 'Ω', phi: 'φ', varphi: 'φ',
+    angle: '∠', perp: '⊥', parallel: '∥', therefore: '∴', because: '∵', in: '∈', notin: '∉', subset: '⊂',
+    cup: '∪', cap: '∩', forall: '∀', exists: '∃', equiv: '≡', sim: '∼', cdots: '⋯', ldots: '…', dots: '…',
+    quad: ' ', qquad: '  ', left: '', right: '', displaystyle: '', text: '', mathrm: '', mathbf: '',
+    operatorname: '', sin: 'sin', cos: 'cos', tan: 'tan', log: 'log', ln: 'ln', exp: 'exp', max: 'max', min: 'min'
+  };
+  function tidyMath(s) {
+    s = String(s == null ? '' : s);
+    if (s.indexOf('\\') < 0 && s.indexOf('$') < 0) return s;
+    s = s.replace(/\$\$?/g, '').replace(/\\[()\[\]]/g, '');
+    for (var i = 0; i < 3; i++) s = s.replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '$1 ÷ $2');
+    s = s.replace(/\\sqrt\s*\{([^{}]*)\}/g, '√($1)');
+    s = s.replace(/\^\{([^{}]*)\}|\^(\S)/g, function (m, a, b) {
+      var t = a != null ? a : b;
+      if (/^[0-9+\-ni]+$/.test(t)) return t.split('').map(function (c) { return SUP[c] || c; }).join('');
+      return '^' + t;
+    });
+    s = s.replace(/_\{([^{}]*)\}/g, '_$1');
+    s = s.replace(/\\([A-Za-z]+)/g, function (m, name) {
+      return Object.prototype.hasOwnProperty.call(SYM, name) ? SYM[name] : '';
+    });
+    s = s.replace(/\\[,;:! ]/g, ' ').replace(/\\/g, '');
+    return s.replace(/[ \t]{2,}/g, ' ');
+  }
+
   function fmtSize(b) {
     b = Number(b) || 0;
     if (b >= 1048576) return (b / 1048576).toFixed(1).replace(/\.0$/, '') + ' MB';
@@ -588,7 +620,7 @@
         if (body) body.innerHTML = '<div class="error">' + esc((data && data.message) || 'المساعد مش متاح دلوقتي، جرّب تاني بعد شوية') + '</div>';
         return;
       }
-      if (body) body.innerHTML = '<div class="ai-out">' + esc(data.text) + '</div>' +
+      if (body) body.innerHTML = '<div class="ai-out">' + esc(tidyMath(data.text)) + '</div>' +
         '<p class="ai-hint">باقي لك ' + esc(aiLeftText()) + ' استخدام النهاردة</p>';
     } catch (e) {
       var timedOut = e && (e.name === 'AbortError' || String(e).indexOf('abort') >= 0);
