@@ -2248,6 +2248,11 @@
     if (!S.session) { root.innerHTML = '' + gateHTML(); wireGate(); return; }
     var body = S.view === 'admin' ? adminHTML() : S.view === 'account' ? accountHTML() : S.view === 'library' ? libraryHTML() : S.view === 'combo' ? comboHTML() : S.view === 'sugg' ? suggestionsHTML() : S.view === 'session' ? sessionHTML() : homeHTML();
     root.innerHTML = '' + header() + body;
+    /* the round floating way into «اقتراحات» — on every page he can be on, not just
+       the footer of the library, and out of the way of the content */
+    if (S.session && S.view !== 'sugg') {
+      root.insertAdjacentHTML('beforeend', '<button class="btn primary sugg-fab" id="sugg-fab" aria-label="اقتراحات" title="اقتراحات">' + icon('spark') + '</button>');
+    }
     wire();
     if (S.view === 'session' && S.lectureId) setTimeout(warmPdfLib, 1500);
     if (S.view === 'session' && S.tab === 'file') mountPdf();
@@ -2420,6 +2425,8 @@
     });
     var so = document.getElementById('sugg-open');
     if (so) so.onclick = function () { S.suggErr = ''; S.suggMsg = ''; S.view = 'sugg'; render(); };
+    var sf = document.getElementById('sugg-fab');
+    if (sf) sf.onclick = function () { S.suggErr = ''; S.suggMsg = ''; S.view = 'sugg'; render(); window.scrollTo(0, 0); };
     var sg = document.getElementById('sugg-go');
     if (sg) sg.onclick = sendSuggestion;
     document.querySelectorAll('[data-sub]').forEach(function (b) {
