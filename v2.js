@@ -764,7 +764,7 @@
     var more = list.length - shown.length;
     return '<main class="wrap">' +
       '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + (q || S.subject ? list.length + ' نتيجة من ' + countsLabel(pool) : countsLabel(pool)) + '</span></div>' +
-      '<div style="margin-bottom:.7rem">' + termBar() + '</div>' +
+      '<div style="margin-bottom:.7rem">' + (q ? '<p class="hint" id="scope-note">بيدوّر في الترمين — البحث مش متقيد بالترم.</p>' : termBar()) + '</div>' +
       '<div class="filters" style="margin-bottom:1rem">' +
         '<button class="chip" data-sub="" aria-pressed="' + (!S.subject) + '">كل المواد</button>' +
         subs.map(function (n) { return '<button class="chip sub-chip sm" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' +
