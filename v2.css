@@ -82,7 +82,7 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 .outline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.25rem}
 .outline button{width:100%;text-align:right;background:none;border:0;color:var(--ink-2);padding:.45rem .5rem;border-radius:9px;font-size:.86rem}
 .outline button:hover{background:var(--acc-dim);color:var(--acc-2)}
-.stage{border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:var(--shadow);overflow:clip;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.stage{border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:var(--shadow);overflow:visible;display:grid;grid-template-rows:auto minmax(0,1fr)}
 .pane{min-width:0}
 .tabs{display:flex;gap:.3rem;padding:.5rem;border-bottom:1px solid var(--line);overflow:auto}
 .tabs button{background:none;border:1px solid transparent;color:var(--soft);border-radius:10px;padding:.45rem .8rem;font-size:.86rem;line-height:1.55;white-space:nowrap}
@@ -272,7 +272,7 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 .ai-sum code{font-family:var(--mono);font-size:.85em}
 
 /* five tabs at 390 must scroll, not spill */
-.tabs{display:flex;gap:.4rem;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;position:sticky;top:3.55rem;z-index:20;background:var(--panel);border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:.4rem;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;position:sticky;top:3.55rem;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);border-radius:18px 18px 0 0}
 .tabs::-webkit-scrollbar{display:none}
 .tabs [role="tab"]{flex:0 0 auto}
 
