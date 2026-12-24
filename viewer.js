@@ -8,6 +8,7 @@
   var CDN_FALLBACK = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
   var ASSET = 'https://unpkg.com/pdfjs-dist@3.11.174/';
   var libPromise = null;
+  window.loadPdfLib = function () { return loadLib(); };
 
   function loadLib() {
     if (libPromise) return libPromise;

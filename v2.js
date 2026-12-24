@@ -2853,17 +2853,9 @@
   /* Text first: pull the text out of the PDF in the page and send that, so the size
      of the file stops mattering and the page can say how much it actually read. */
   async function pdfText(url, maxChars) {
-    var lib = await new Promise(function (ok, no) {
-      if (window.pdfjsLib) return ok(window.pdfjsLib);
-      var s = document.createElement('script');
-      s.src = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js';
-      s.onload = function () {
-        try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; } catch (e) {}
-        ok(window.pdfjsLib);
-      };
-      s.onerror = function () { no(new Error('pdf lib')); };
-      document.head.appendChild(s);
-    });
+    /* the viewer already knows how to load pdf.js, with a fallback CDN */
+    var lib = window.pdfjsLib || (window.loadPdfLib ? await window.loadPdfLib() : null);
+    if (!lib) throw new Error('pdf lib');
     var doc = await lib.getDocument({ url: url }).promise;
     var total = doc.numPages, out = [], read = 0, len = 0;
     for (var p = 1; p <= total; p++) {
