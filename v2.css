@@ -272,7 +272,8 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 .reqtext{white-space:pre-wrap;direction:rtl;text-align:right;font-family:inherit;font-size:.85rem;line-height:1.7;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:.7rem;margin:.5rem 0}
 
 /* lecture summaries */
-.sum-wrap{display:grid;gap:1rem}
+.sum-wrap{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}
+.sum-block{min-width:0}
 .sum-block{background:rgba(9,16,20,.72);border:1px solid var(--line-2);border-radius:16px;padding:1rem}
 .sum-block h3{margin:0 0 .6rem;font-size:1rem}
 .ai-sum{font-size:.95rem;line-height:1.9}
@@ -283,7 +284,7 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 .ai-sum code{font-family:var(--mono);font-size:.85em}
 
 /* five tabs at 390 must scroll, not spill */
-.tabs{display:flex;gap:.4rem;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+.tabs{display:flex;gap:.4rem;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;position:sticky;top:3.55rem;z-index:20;background:linear-gradient(180deg,rgba(6,11,14,.98),rgba(6,11,14,.92));backdrop-filter:blur(8px)}
 .tabs::-webkit-scrollbar{display:none}
 .tabs [role="tab"]{flex:0 0 auto}
 

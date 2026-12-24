@@ -362,8 +362,8 @@
     return '<header class="top"><div class="wrap top-in">' +
       '<a class="brand" href="?"><img src="assets/mark.svg" alt="" width="30" height="30"><span>يلا <b>نذاكر</b></span></a>' +
       '<label class="searchbox">' + icon('search') +
-        '<input id="q" type="search" placeholder="دوّر على محاضرة أو ملف…" value="' + esc(S.q) + '" autocomplete="off">' +
-        '<kbd>/</kbd></label>' +
+        '<input id="q" type="search" aria-label="ابحث في المكتبة" placeholder="دوّر على محاضرة، سكشن، امتحان…" value="' + esc(S.q) + '" autocomplete="off">' +
+        '<kbd aria-hidden="true">/</kbd></label>' +
       '<span class="pill">' + icon('book') + 'سنة ' + esc(myYear()) + '</span>' +
       (isAdmin() ? '<button class="btn ghost" id="admin-open" style="padding:.35rem .7rem;font-size:.8rem">إدارة</button>' : '') +
       '<div class="acct">' +
@@ -743,7 +743,7 @@
     // a search looks through both terms of his year; browsing stays inside one term
     var pool = q ? yearFiles() : visible();
     var list = pool.filter(function (f) {
-      if (S.subject && f.subject !== S.subject) return false;
+      if (!q && S.subject && f.subject !== S.subject) return false;
       if (isVideo(f)) return false;
       if (!q) return true;
       return matchFiles([f], q).length > 0;
@@ -1330,7 +1330,9 @@
     if (mf) mf.onclick = function () { S.limit += 60; render(); };
     document.querySelectorAll('[data-tab]').forEach(function (b) {
       b.onclick = function () {
+        var keepY = window.scrollY;
         S.tab = b.getAttribute('data-tab'); render();
+        window.scrollTo(0, keepY);
         if (S.tab === 'summaries') loadSummary(lectureById(S.lectureId));
         if (S.tab === 'teach' && !S.lesson) teach();
         if (S.tab === 'quiz' && S.quiz === null) runQuiz();
@@ -1428,18 +1430,28 @@
     });
   }
 
+  function focusSearch() {
+    var n = document.getElementById('q');
+    if (!n) return;
+    n.focus();
+    try { n.setSelectionRange(n.value.length, n.value.length); } catch (e) {}
+  }
   function refreshList() {
     var host = document.querySelector('.rows');
-    if (!host) { render(); return; }
+    /* a search with no results renders the empty state instead of .rows, so the next
+       keystroke used to find nothing and land on BODY: re-render, then put the caret back */
+    if (!host) { render(); focusSearch(); return; }
     var q = S.q.trim().toLowerCase();
-    var list = visible().filter(function (f) {
-      if (S.subject && f.subject !== S.subject) return false;
+    /* one scope everywhere: a typed query searches the whole year and ignores the subject chip */
+    var pool = q ? yearFiles() : visible();
+    var list = pool.filter(function (f) {
+      if (!q && S.subject && f.subject !== S.subject) return false;
       if (isVideo(f)) return false;
       if (!q) return true;
       return matchFiles([f], q).length > 0;
     });
     var h = document.querySelector('.lib-head .hint');
-    if (h) h.textContent = (q || S.subject ? list.length + ' نتيجة من ' + countsLabel() : countsLabel());
+    if (h) h.textContent = (q || S.subject ? list.length + ' نتيجة من ' + countsLabel(pool) : countsLabel(pool));
     var shown = list.slice(0, S.limit);
     var more = list.length - shown.length;
     var stale = document.getElementById('more-files');
