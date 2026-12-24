@@ -1836,7 +1836,6 @@
     });
     document.querySelectorAll('[data-lec]').forEach(function (b) {
       b.onclick = function () {
-        recordOpen(b.getAttribute('data-lec'), 'open');
         if (S.selMode && b.className.indexOf('lecture-pick') >= 0) {
           var id = b.getAttribute('data-lec'), i = S.sel.indexOf(id);
           if (i >= 0) S.sel.splice(i, 1); else S.sel.push(id);
@@ -2016,6 +2015,7 @@
   }
 
   function openLecture(id) {
+    if (id) recordOpen(id, 'open');
     // follow the file into its own term, so a deep link or a back button lands
     // in the term that file belongs to instead of the one that was open
     var lf = lectureById(id);
