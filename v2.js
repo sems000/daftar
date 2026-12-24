@@ -57,7 +57,17 @@
   var urls = {};
   var root = document.getElementById('app');
 
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  /* the model sometimes returns HTML entities and its own "A." / "B)" prefixes;
+     undo both before they reach the page, otherwise a student sees "&#39;" and "B. B. …" */
+  function deEnt(s) {
+    return String(s == null ? '' : s)
+      .replace(/&#x([0-9a-f]+);/gi, function (m, h) { return String.fromCharCode(parseInt(h, 16)); })
+      .replace(/&#(\d+);/g, function (m, d) { return String.fromCharCode(parseInt(d, 10)); })
+      .replace(/&nbsp;/gi, ' ').replace(/&quot;/gi, '"').replace(/&apos;/gi, "'")
+      .replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&amp;/gi, '&');
+  }
+  function optText(o) { return deEnt(o).replace(/^\s*[\(\[]?\s*[A-Da-d]\s*[\.\)\]:\-\u2013]\s*/, '').trim(); }
+  function esc(s) { return deEnt(s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   function icon(name, cls) {
     var p = {
       search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/>',
@@ -897,8 +907,8 @@
           (wrong.length ? '<div class="prose" style="margin-top:.8rem">' + wrong.map(function (x) {
             var pi = x.picked == null ? 0 : x.picked;
             return '<p style="margin:.55rem 0"><b>' + mathText(x.q.q) + '</b><br>' +
-              '<span style="color:#ff6b6b">إجابتك: ' + String.fromCharCode(65 + pi) + '. ' + mathText(x.q.options[pi] || '') + '</span><br>' +
-              '<span style="color:var(--acc)">الصح: ' + String.fromCharCode(65 + x.q.answer) + '. ' + mathText(x.q.options[x.q.answer]) + '</span>' +
+              '<span style="color:#ff6b6b">إجابتك: ' + String.fromCharCode(65 + pi) + '. ' + mathText(optText(x.q.options[pi] || '')) + '</span><br>' +
+              '<span style="color:var(--acc)">الصح: ' + String.fromCharCode(65 + x.q.answer) + '. ' + mathText(optText(x.q.options[x.q.answer])) + '</span>' +
               (x.q.why ? '<br><small>' + mathText(x.q.why) + '</small>' : '') + '</p>';
           }).join('') + '</div>' : '') +
           '<div class="actions"><button class="btn primary" id="quiz-again">جرّب تاني</button></div></div>';
@@ -910,7 +920,7 @@
         q.options.map(function (o, oi) {
           var cls = 'opt';
           if (picked !== null) { if (oi === q.answer) cls += ' right'; else if (oi === picked) cls += ' wrong'; }
-          return '<div class="' + cls + '" data-pick="' + oi + '"><span>' + String.fromCharCode(65 + oi) + '.</span><span>' + mathText(o) + '</span></div>';
+          return '<div class="' + cls + '" data-pick="' + oi + '"><span>' + String.fromCharCode(65 + oi) + '.</span><span>' + mathText(optText(o)) + '</span></div>';
         }).join('') +
         (picked !== null ? '<div class="why">' + mathText(q.why || (picked === q.answer ? 'صح.' : 'الإجابة الصح: ' + String.fromCharCode(65 + q.answer) + '.')) + '</div>' : '') +
         (picked !== null ? '<div class="actions" style="margin-top:.9rem"><button class="btn primary" id="quiz-next">' +
@@ -969,7 +979,7 @@
       (steps.length
         ? '<ol style="margin:.4rem 0 0;padding-inline-start:1.1rem">' + steps.map(function (x) { return '<li style="margin:.3rem 0">' + mathText(x) + '</li>'; }).join('') + '</ol>'
         : '<div>' + mathText(q.why || '') + '</div>') +
-      '<div style="margin-top:.45rem;color:var(--acc)">الإجابة الصح: ' + String.fromCharCode(65 + q.answer) + '. ' + mathText(q.options[q.answer] || '') + '</div>' +
+      '<div style="margin-top:.45rem;color:var(--acc)">الإجابة الصح: ' + String.fromCharCode(65 + q.answer) + '. ' + mathText(optText(q.options[q.answer] || '')) + '</div>' +
       '</div>';
   }
 
@@ -979,7 +989,7 @@
     var q = E.qs[qi]; if (!q) return;
     E.reqFor = qi; E.reqMsg = ''; E.copied = '';
     E.reqText = 'عايز فيديو يشرح السؤال ده من ' + subjLabel(f.subject) + ' — ' + f.title + ':\n' + q.q +
-      '\nالإجابة الصح: ' + String.fromCharCode(65 + q.answer) + '. ' + (q.options[q.answer] || '');
+      '\nالإجابة الصح: ' + String.fromCharCode(65 + q.answer) + '. ' + optText(q.options[q.answer] || '');
     render();
     try {
       var r = await sb.from('requested_videos').insert({
@@ -1029,7 +1039,7 @@
         q.options.map(function (o, oi) {
           var cls = 'opt';
           if (shown) { if (oi === q.answer) cls += ' right'; else if (oi === picked) cls += ' wrong'; }
-          return '<div class="' + cls + '" data-exam-pick="' + oi + '"><span>' + String.fromCharCode(65 + oi) + '.</span><span>' + mathText(o) + '</span></div>';
+          return '<div class="' + cls + '" data-exam-pick="' + oi + '"><span>' + String.fromCharCode(65 + oi) + '.</span><span>' + mathText(optText(o)) + '</span></div>';
         }).join('') +
         (shown && E.timing === 'each' ? examAnswerHTML(q) : '') +
         '<div class="actions" style="margin-top:.9rem">' +
