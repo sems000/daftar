@@ -362,7 +362,7 @@
     return '<header class="top"><div class="wrap top-in">' +
       '<a class="brand" href="?"><img src="assets/mark.svg" alt="" width="30" height="30"><span>يلا <b>نذاكر</b></span></a>' +
       '<label class="searchbox">' + icon('search') +
-        '<input id="q" type="search" placeholder="دوّر على محاضرة، سكشن، امتحان…" value="' + esc(S.q) + '" autocomplete="off">' +
+        '<input id="q" type="search" placeholder="دوّر على محاضرة أو ملف…" value="' + esc(S.q) + '" autocomplete="off">' +
         '<kbd>/</kbd></label>' +
       '<span class="pill">' + icon('book') + 'سنة ' + esc(myYear()) + '</span>' +
       (isAdmin() ? '<button class="btn ghost" id="admin-open" style="padding:.35rem .7rem;font-size:.8rem">إدارة</button>' : '') +
