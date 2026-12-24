@@ -1454,8 +1454,12 @@
         } else if (isDrive(ext)) {
           var src = ext.replace('/view', '/preview').replace('/edit', '/preview');
           if (!/\/preview/.test(src)) src = 'https://drive.google.com/file/d/' + (src.match(/[-\w]{20,}/) || [''])[0] + '/preview';
-          inner = '<div class="vid-frame"><iframe src="' + esc(src) + '" title="' + esc(v.title) + '" ' +
-            'allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="no-referrer"></iframe></div>';
+          var did = (src.match(/d\/([-\w]{20,})/) || [])[1] || (src.match(/[-\w]{20,}/) || [''])[0];
+          // a fresh Drive file has no thumbnail for a few minutes, and the bare player
+          // is a black box until it plays; the poster layer keeps that from looking broken
+          inner = '<div class="vid-frame vid-drive" data-src="' + esc(src) + '">' +
+            '<img class="vid-poster" alt="" src="https://lh3.googleusercontent.com/d/' + esc(did) + '=w1000" onerror="this.classList.add(\'none\')">' +
+            '<button class="vid-play" type="button">▶ شغّل الفيديو</button></div>';
         } else {
           inner = '<video controls preload="metadata" playsinline' + (ext ? ' src="' + esc(ext) + '"' : '') + '></video>';
         }
@@ -1717,7 +1721,7 @@
     wire();
     if (S.view === 'session' && S.lectureId) setTimeout(warmPdfLib, 1500);
     if (S.view === 'session' && S.tab === 'file') mountPdf();
-    if (S.view === 'session' && S.tab === 'video') mountVideos();
+    if (S.view === 'session' && S.tab === 'video') { mountVideoPosters(); mountVideos(); }
   }
 
   /* ---------- actions ---------- */
@@ -2395,6 +2399,16 @@
     if (ins.error) { await sb.storage.from('library').remove([path]); throw ins.error; }
     p.msg = 'اتنشر: ' + lec.title + ' · ' + Math.round(blob.size / 1048576) + ' ميجا';
     await loadAll();
+  }
+
+  function mountVideoPosters() {
+    document.querySelectorAll('.vid-drive[data-src]').forEach(function (fr) {
+      var b = fr.querySelector('.vid-play');
+      if (!b) return;
+      b.onclick = function () {
+        fr.innerHTML = '<iframe src="' + fr.getAttribute('data-src') + '?autoplay=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe>';
+      };
+    });
   }
 
   async function mountVideos() {
