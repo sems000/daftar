@@ -398,3 +398,12 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 .vid-frame.vid-yt{background:#000}
 .vid-frame.vid-yt iframe{width:100%;aspect-ratio:16/9;border:0;display:block}
 .who-name{color:var(--ink)}
+/* usage, one row per provider */
+.use-list{display:grid;gap:.7rem}
+.use-row{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:.75rem .9rem}
+.use-top{display:flex;align-items:baseline;justify-content:space-between;gap:.6rem}
+.use-num{font-family:var(--mono);font-size:.85rem;color:var(--muted)}
+.ubar{display:block;height:6px;border-radius:99px;background:var(--line-2);overflow:hidden;margin:.5rem 0 .35rem}
+.ubar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.use-meta{font-size:.78rem;color:var(--muted)}
+.use-note{font-size:.74rem;color:var(--muted);margin-top:.3rem;opacity:.9}

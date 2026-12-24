@@ -78,7 +78,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798142120';
+  var BUILD = '1798142478';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -818,9 +818,19 @@
 
   async function loadUsage() {
     S.usageBusy = true; render();
-    var since = new Date(Date.now() - 30 * 864e5).toISOString();
-    var r = await sb.from('ai_calls').select('provider,ok,created_at').gte('created_at', since).limit(5000);
-    S.usage = r.error ? { err: r.error.message || 'مش قادر أقرا العدّاد.' } : { rows: r.data || [] };
+    try {
+      var r = await sb.rpc('ai_usage_today');
+      if (r.error) {
+        var code = String(r.error.code || '');
+        var msg = String(r.error.message || '');
+        // not an admin: say nothing, the tab is not shown to them anyway
+        S.usage = (code === '42501' || /permission|denied/i.test(msg)) ? { rows: [] } : { err: msg || 'مش قادر أقرا الأرقام.' };
+      } else {
+        S.usage = { rows: r.data || [] };
+      }
+    } catch (e) {
+      S.usage = { err: 'مش قادر أقرا الأرقام دلوقتي.' };
+    }
     S.usageBusy = false; render();
   }
 
@@ -1351,41 +1361,46 @@
       '</section>';
   }
 
+  function tzLabel(tz) {
+    var t = String(tz || '');
+    if (/Los_Angeles|Pacific/i.test(t)) return 'المحيط الهادئ';
+    if (/^UTC$/i.test(t)) return 'UTC';
+    if (/Cairo/i.test(t)) return 'القاهرة';
+    return t || 'UTC';
+  }
   function usagePaneHTML() {
     var u = S.usage;
-    var head = '<div class="lib-head"><h1>الاستهلاك</h1><span class="hint">طلبات الذكاء الاصطناعي · آخر 30 يوم</span></div>';
-    if (S.usageBusy && !u) return '<section class="adm-files">' + head + '<div class="empty"><p>بقرا العدّاد…</p></div></section>';
+    var head = '<div class="lib-head"><h1>الاستهلاك</h1><span class="hint">نداءات النهاردة لكل مزوّد</span></div>';
+    if (S.usageBusy && !u) return '<section class="adm-files">' + head + '<div class="empty"><p>بقرا الأرقام…</p></div></section>';
     if (!u || u.err) {
       return '<section class="adm-files">' + head +
-        '<div class="empty"><p>' + esc((u && u.err) || 'العدّاد لسه ما اتقراش.') + '</p>' +
+        '<div class="empty"><p>' + esc((u && u.err) || 'الأرقام لسه ما اتقرتش.') + '</p>' +
         '<p style="margin-top:.8rem"><button class="btn primary sm" id="usage-load">اقرا الأرقام</button></p></div></section>';
     }
-    var dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
-    var t0 = dayStart.getTime(), d7 = Date.now() - 7 * 864e5;
-    var by = {}, order = [], tot = { today: 0, d7: 0, d30: 0, fail: 0 };
-    u.rows.forEach(function (r) {
-      var t = Date.parse(r.created_at);
-      var k = r.provider || 'auto';
-      if (!by[k]) { by[k] = { today: 0, d7: 0, d30: 0, fail: 0 }; order.push(k); }
-      var o = by[k];
-      o.d30++; tot.d30++;
-      if (t >= d7) { o.d7++; tot.d7++; }
-      if (t >= t0) { o.today++; tot.today++; }
-      if (r.ok === false) { o.fail++; tot.fail++; }
-    });
-    order.sort(function (a, b) { return by[b].d30 - by[a].d30; });
+    var rows = u.rows || [];
+    if (!rows.length) return '<section class="adm-files">' + head + '<div class="empty"><p>مفيش أرقام من المزوّدين دلوقتي.</p></div>' +
+      '<div class="actions" style="margin-top:.8rem"><button class="btn ghost sm" id="usage-load">حدّث الأرقام</button></div></section>';
     return '<section class="adm-files">' + head +
-      (order.length ? '<div class="usage"><table class="use-t"><thead><tr><th>المزوّد</th><th>النهاردة</th><th>٧ أيام</th><th>٣٠ يوم</th><th>فشل</th></tr></thead><tbody>' +
-        order.map(function (k) {
-          return '<tr><td>' + esc(k) + '</td><td>' + by[k].today + '</td><td>' + by[k].d7 + '</td><td>' + by[k].d30 + '</td><td>' + by[k].fail + '</td></tr>';
-        }).join('') +
-        '<tr class="tot"><td>الإجمالي</td><td>' + tot.today + '</td><td>' + tot.d7 + '</td><td>' + tot.d30 + '</td><td>' + tot.fail + '</td></tr>' +
-        '</tbody></table></div>' +
-        '<p class="hint" style="margin-top:.8rem">' + u.rows.length + ' نداء مسجل. النداء اللي بيفشل بيتسجل باسم failed.</p>'
-        : '<div class="empty"><p>مفيش نداءات مسجلة في آخر 30 يوم.</p></div>') +
-      '<div class="actions" style="margin-top:.8rem"><button class="btn ghost sm" id="usage-load">حدّث الأرقام</button></div>' +
+      '<div class="use-list">' + rows.map(function (r) {
+        var cap = (r.daily_cap === null || r.daily_cap === undefined) ? null : +r.daily_cap;
+        var calls = +r.calls || 0;
+        var pct = cap ? Math.min(100, Math.round((calls / cap) * 100)) : 0;
+        var left = (r.remaining === null || r.remaining === undefined) ? null : +r.remaining;
+        return '<div class="use-row">' +
+          '<div class="use-top"><b>' + esc(r.provider || '—') + '</b>' +
+            '<span class="use-num">' + (cap ? calls + ' / ' + cap : calls + ' نداء') + '</span></div>' +
+          (cap ? '<span class="ubar"><i style="width:' + pct + '%"></i></span>' : '') +
+          '<div class="use-meta">' +
+            (cap ? (left !== null ? 'فاضل ' + left : '') : 'بلا حد يومي') +
+            (r.failed_calls ? ' · فشل ' + r.failed_calls : '') +
+            ' · بيرجع ' + esc(tzLabel(r.reset_tz)) + '</div>' +
+          ((r.source || r.note) ? '<div class="use-note">' + esc([r.source, r.note].filter(Boolean).join(' — ')) + '</div>' : '') +
+        '</div>';
+      }).join('') + '</div>' +
+      '<div class="actions" style="margin-top:.9rem"><button class="btn ghost sm" id="usage-load">حدّث الأرقام</button></div>' +
       '</section>';
   }
+
   function adminHTML() {
     var lects = visible().filter(function (f) { return f.category === 'lecture' && !isVideo(f); });
     var p = S.pub, ad = S.adm;
