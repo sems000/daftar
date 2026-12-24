@@ -1,6 +1,10 @@
 /* يلا نذاكر — v2. One surface: the assistant teaches from the lecture,
    the lecture page holds its file, video and questions, search leads. */
 (function () {
+  /* read before the supabase client is built: it consumes and clears the auth
+     hash, and the recovery link used to lose its own flag that way */
+  var LINK_HINT = String(location.hash || '') + String(location.search || '');
+  var RECOVERY_HINT = /(type=recovery|type=invite)/.test(LINK_HINT);
   var CFG = window.__SB_CONFIG || {};
   var SB_URL = CFG.url;
   var SB_KEY = CFG.key;
@@ -129,7 +133,7 @@
       if (!S.ready) return;
       applyLoc(); S.error = ''; render();
     });
-    if (isRecoveryLink()) S.recovery = true;
+    if (RECOVERY_HINT || isRecoveryLink()) S.recovery = true;
     sb.auth.onAuthStateChange(function (evt) {
       if (evt === 'PASSWORD_RECOVERY') { S.recovery = true; render(); }
     });
