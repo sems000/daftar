@@ -1137,10 +1137,7 @@
         subs.map(function (n) { return '<button class="chip sub-chip sm" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' +
           (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="22" height="22">' : '') + '<span>' + esc(subjLabel(n)) + '</span></button>'; }).join('') +
       '</div>' +
-      '<div class="actions" style="margin:0 0 .9rem"><button class="btn' + (S.libOpen || q ? ' ghost' : ' primary') + '" id="lib-open">' +
-        (S.libOpen || q ? 'Close' : 'Files · ' + list.length) + '</button>' +
-        (S.libOpen || q ? '' : '<span class="hint">دوس تشوف كل الملفات في ' + esc(termName(S.term)) + '</span>') + '</div>' +
-      ((S.libOpen || q) ? ((q && !list.length
+      ((q && !list.length
         ? '<div class="empty"><p>مفيش حاجة اسمها «' + esc(S.q.trim()) + '» في مكتبتك. البحث بيدوّر في أسماء الملفات والمواد وعناوين المحاضرات، مش جوّه الـ PDF. جرّب كلمة تانية أو مادة من دول:</p>' +
           '<div class="chips" style="justify-content:center;margin-top:.6rem">' +
           subjectList().slice(0, 8).map(function (n) {
@@ -1150,7 +1147,7 @@
           '<div class="actions" style="justify-content:center"><button class="btn ghost sm" id="clear-q">Clear search</button></div></div>'
         : rowsHTML(shown, '')) +
       (more > 0 ? '<div class="actions" style="margin-top:.9rem;justify-content:center">' +
-        '<button class="btn ghost" id="more-files">Show ' + Math.min(60, more) + ' more · ' + more + ' left</button></div>' : '')) : '') +
+        '<button class="btn ghost" id="more-files">Show ' + Math.min(60, more) + ' more · ' + more + ' left</button></div>' : '')) +
       '</main>';
   }
 
