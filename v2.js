@@ -862,7 +862,11 @@
     return String(s).split(/([A-Za-z0-9][A-Za-z0-9 .,%\/+\-=()\u00b2\u00b3\u2074-\u2079\u207b]*)/).map(function (part, i) {
       /* unicode-bidi:isolate, not just dir: without it the latin run's direction
          leaks into the Arabic around it and splits words apart on the line */
-      return (i % 2 === 1) ? '<span dir="ltr" class="lt-iso">' + esc(part) + '</span>' : esc(part);
+      if (i % 2 !== 1) return esc(part);
+      /* the run's trailing spaces stay outside the span, so the Arabic word after it
+         keeps its gap instead of butting against the latin term */
+      var m2 = /^(.*?)(\s*)$/.exec(part) || ['', part, ''];
+      return '<span dir="ltr" class="lt-iso">' + esc(m2[1]) + '</span>' + esc(m2[2]);
     }).join('');
   }
 
