@@ -1307,12 +1307,6 @@
         if (S.tab === 'teach' && !S.lesson) teach();
         if (S.tab === 'quiz' && S.quiz === null) runQuiz();
       };
-    });    document.querySelectorAll('[data-tab]').forEach(function (b) {
-      b.onclick = function () {
-        S.tab = b.getAttribute('data-tab'); render();
-        if (S.tab === 'teach' && !S.lesson) teach();
-        if (S.tab === 'quiz' && S.quiz === null) runQuiz();
-      };
     });
     var sumGo = document.getElementById('sum-go');
     if (sumGo) sumGo.onclick = function () { genSummary(lectureById(S.lectureId)); };
