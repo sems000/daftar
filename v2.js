@@ -648,7 +648,10 @@
       p.msg = 'اتنشر: ' + (d.title || '') + ' · ' + Math.round((d.size || 0) / 1048576) + ' ميجا';
       await loadAll();
     } catch (e) {
-      p.err = e.message || 'مش قادر أنشر الفيديو.';
+      var m = String(e && e.message || '');
+      p.err = /fetch|network|cors|Failed/i.test(m)
+        ? 'المتصفح مش قادر ينزّل اللينك ده مباشرة (السيرفر بيرفض). النشر من السيرفر هو الحل، وهو مش متفعل لسه.'
+        : (m || 'مش قادر أنشر الفيديو.');
     }
     p.busy = false; render();
   }
