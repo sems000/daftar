@@ -706,11 +706,11 @@
     var files = S.combo.map(function (id) { return lectureById(id); }).filter(Boolean);
     var subj = files.length ? subjLabel(files[0].subject) : '';
     var body = '';
-    if (S.comboBusy) body = '<div class="empty">بجهز الشرح… ' + esc(S.comboStep) + '</div>';
+    if (S.comboBusy) body = '<div class="empty">بجهز المراجعة… ' + esc(S.comboStep) + '</div>';
     else if (!S.comboLessons.length) body = '<div class="empty">' + (S.comboErr ? esc(S.comboErr) : 'مفيش حاجة لسه.') + '</div>';
     else body = S.comboLessons.map(function (x) {
       var label = (x.files && x.files.length > 1)
-        ? 'الشرح المجمّع — ' + x.files.map(function (f) { return num(f) < 9999 ? 'محاضرة ' + num(f) : f.title; }).join(' + ')
+        ? 'مراجعة مجمّعة — ' + x.files.map(function (f) { return num(f) < 9999 ? 'محاضرة ' + num(f) : f.title; }).join(' + ')
         : 'محاضرة ' + (num(x.f) < 9999 ? num(x.f) : '') + (partOf(x.f) ? ' جزء ' + partOf(x.f) : '') + ' — ' + esc(x.f.title);
       var head = '<h3 class="combo-head">' + esc(label) + '</h3>';
       if (x.err) return '<section class="combo-sec">' + head + '<p class="hint">' + esc(x.err) + '</p></section>';
@@ -738,28 +738,57 @@
     var files = S.combo.map(function (id) { return lectureById(id); }).filter(Boolean);
     var docs = files.filter(function (f) { return !externalUrl(f.storage_path); });
     if (!docs.length) { S.comboBusy = false; S.comboErr = NO_DOC; render(); return; }
-    var usable = docs.filter(function (f) { return !(f.size_bytes && f.size_bytes > AI_MAX_BYTES); }).slice(0, 4);
+    var usable = docs.filter(function (f) { return !(f.size_bytes && f.size_bytes > AI_MAX_BYTES); }).slice(0, 12);
     var skipped = files.length - usable.length;
     if (!usable.length) { S.comboBusy = false; S.comboErr = 'الملفات دي أكبر من 15 ميجا، فالمساعد مش هيقدر يقراها. افتحها من تاب الملف.'; render(); return; }
+    var nums = usable.map(function (f) { return num(f) < 9999 ? String(num(f)) : f.title; });
+    var subj = subjLabel(usable[0].subject);
+    var REVIEW_Q = 'اعمل مراجعة للمحاضرات دي، مش شرح. المراجعة تكون: النقاط الأساسية مرتبة، التعريفات المهمة، ' +
+      'أي مقارنة أو فرق بين حاجتين، والأخطاء الشائعة، وفي الآخر 5 أسئلة متوقعة في الامتحان بإجاباتها المختصرة. ' +
+      'حط رقم المحاضرة جنب كل نقطة، ولو حاجة اتكررت في أكتر من محاضرة اذكرها مرة واحدة وحدد إنها متكررة.';
     try {
-      S.comboStep = 'بحمّل ' + usable.length + ' محاضرة…'; render();
-      var urls = [];
-      for (var i = 0; i < usable.length; i++) urls.push(await signed(usable[i].storage_path));
-      S.comboStep = 'بشرح المحاضرات مع بعض…'; render();
-      var nums = usable.map(function (f) { return num(f) < 9999 ? String(num(f)) : f.title; });
-      var q = 'المحاضرات المرفقة هي محاضرة ' + nums.join(' ومحاضرة ') + ' في مادة ' + subjLabel(usable[0].subject) + '.\n' +
-        'اشرحهم مع بعض كوحدة واحدة مترابطة، مش كل محاضرة لوحدها: ابدأ بفكرة عامة بتجمع الاتنين، بعدين غطّي المحتوى جوه السياق ده، ' +
-        'ووضّح إيه اللي محاضرة بتبنيه على التانية. حط رقم المحاضرة جنب كل جزء، ولو حاجة اتكررت في الاتنين اشرحها مرة واحدة.';
-      var data = await ai({ mode: 'chat', title: 'محاضرات ' + nums.join(' و'), subject: usable[0].subject, urls: urls, question: q });
-      var lesson = data.text ? { sections: mdSections(data.text) } : (data.lesson || null);
-      if (!lesson || !lesson.sections || !lesson.sections.length) {
-        S.comboLessons = [{ f: usable[0], files: usable, err: 'المساعد مرجّعش شرح للمحاضرات دي.' }];
+      var chunks = [];
+      for (var i = 0; i < usable.length; i += 4) chunks.push(usable.slice(i, i + 4));
+      var parts = [];
+      for (var k = 0; k < chunks.length; k++) {
+        S.comboStep = chunks.length > 1 ? ('بذاكر ' + (k + 1) + ' من ' + chunks.length + '…') : 'بحمّل المحاضرات…';
+        render();
+        var urls = [];
+        for (var j = 0; j < chunks[k].length; j++) urls.push(await signed(chunks[k][j].storage_path));
+        var cn = chunks[k].map(function (f) { return num(f) < 9999 ? String(num(f)) : f.title; });
+        var d = await ai({
+          mode: 'chat',
+          title: 'مراجعة محاضرات ' + cn.join(' و'),
+          subject: usable[0].subject,
+          urls: urls,
+          question: 'المحاضرات المرفقة هي محاضرة ' + cn.join(' ومحاضرة ') + ' في مادة ' + subj + '.\n' + REVIEW_Q
+        });
+        parts.push(String(d.text || ''));
+      }
+      var text = parts.join('\n\n');
+      if (chunks.length > 1) {
+        S.comboStep = 'بلم المراجعة في حاجة واحدة…'; render();
+        var first = await signed(usable[0].storage_path);
+        var merged = await ai({
+          mode: 'chat',
+          title: 'مراجعة نهائية',
+          subject: usable[0].subject,
+          urls: [first],
+          question: 'تحت مراجعات مجزأة لمحاضرات ' + nums.join(' و') + ' في مادة ' + subj + ':\n\n' + text.slice(0, 24000) +
+            '\n\nادمجهم في مراجعة واحدة مترابطة من غير تكرار، بنفس الترتيب: النقاط الأساسية، التعريفات، المقارنات، الأخطاء الشائعة، وأسئلة متوقعة. ' +
+            'حط رقم المحاضرة جنب كل نقطة، ومتشرحش من جديد، ده مراجعة.'
+        });
+        if (merged.text) text = merged.text;
+      }
+      var lesson = { sections: mdSections(text) };
+      if (!text || !lesson.sections.length) {
+        S.comboLessons = [{ f: usable[0], files: usable, err: 'المساعد مرجّعش مراجعة للمحاضرات دي.' }];
       } else {
         S.comboLessons = [{ f: usable[0], files: usable, lesson: lesson, err: '' }];
       }
       if (skipped) S.comboErr = 'اتخطينا ' + skipped + ' ملف (فيديو أو أكبر من 15 ميجا).';
     } catch (e) {
-      S.comboLessons = [{ f: usable[0], files: usable, err: e.message || 'مشكلة في الشرح.' }];
+      S.comboLessons = [{ f: usable[0], files: usable, err: e.message || 'مشكلة في المراجعة.' }];
     }
     S.comboBusy = false; S.comboStep = ''; render();
   }
