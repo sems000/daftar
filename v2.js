@@ -49,7 +49,7 @@
     view: 'home', subject: '', lectureId: '', term: '1', tab: 'teach', sel: [], selMode: false, selMsg: '', selCopied: '',
     combo: [], comboLessons: [], comboBusy: false, comboStep: '', comboPlan: '', comboPlanBusy: false, comboPlanErr: '', comboErr: '',
     lesson: null, quiz: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '',
-    signin: { email: '', password: '', mode: 'in', err: '', info: '', busy: false, year: '1' },
+    signin: { email: '', password: '', password2: '', mode: 'in', err: '', info: '', busy: false, year: '1' },
     limit: 60, acctOpen: false, answers: [],
     chat: [], chatBusy: false, recovery: false, recPass: '', recErr: '', recBusy: false, admin: false, pub: { url: '', lecture: '', busy: false, msg: '', err: '' },
     adm: { q: '', url: '', lecture: '', busy: false, msg: '', err: '', limit: 30, confirmDel: '' }
@@ -392,8 +392,8 @@
       '<p class="eyebrow">يلا نذاكر</p>' +
       '<h1>' + (g.mode === 'in' ? 'ادخل المكتبة' : 'اعمل حساب جديد') + '</h1>' +
       '<label>الإيميل</label><input id="g-email" type="email" value="' + esc(g.email) + '" autocomplete="username">' +
-      '<label>الباسورد</label><input id="g-pass" type="password" autocomplete="' + (g.mode === 'in' ? 'current-password' : 'new-password') + '">' +
-      (g.mode === 'up' ? '<label>الباسورد تاني</label><input id="g-pass2" type="password" autocomplete="new-password">' : '') +
+      '<label>الباسورد</label><input id="g-pass" type="password" value="' + esc(g.password || '') + '" autocomplete="' + (g.mode === 'in' ? 'current-password' : 'new-password') + '">' +
+      (g.mode === 'up' ? '<label>الباسورد تاني</label><input id="g-pass2" type="password" value="' + esc(g.password2 || '') + '" autocomplete="new-password">' : '') +
       (g.mode === 'up' ? '<label>إنت في سنة كام؟</label><div class="chips year-chips">' +
         [['1', 'السنة الأولى'], ['2', 'السنة التانية'], ['3', 'السنة التالتة'], ['4', 'السنة الرابعة']].map(function (y) {
           return '<button class="chip year-chip" data-year="' + y[0] + '" aria-pressed="' + (g.year === y[0]) + '">' + y[1] + '</button>';
@@ -919,13 +919,20 @@
 
   /* ---------- actions ---------- */
   function wireGate() {
+    var ge = document.getElementById('g-email');
+    if (ge) ge.oninput = function () { S.signin.email = ge.value; };
+    var gp = document.getElementById('g-pass');
+    if (gp) gp.oninput = function () { S.signin.password = gp.value; };
+    var gp2 = document.getElementById('g-pass2');
+    if (gp2) gp2.oninput = function () { S.signin.password2 = gp2.value; };
     var go = document.getElementById('g-go');
     if (go) go.onclick = async function () {
-      S.signin.email = (document.getElementById('g-email') || {}).value || '';
-      S.signin.password = (document.getElementById('g-pass') || {}).value || '';
+      S.signin.email = (document.getElementById('g-email') || {}).value || S.signin.email || '';
+      S.signin.password = (document.getElementById('g-pass') || {}).value || S.signin.password || '';
+      S.signin.password2 = (document.getElementById('g-pass2') || {}).value || S.signin.password2 || '';
       S.signin.busy = true; S.signin.err = ''; render();
       if (S.signin.mode === 'up') {
-        var p2 = (document.getElementById('g-pass2') || {}).value || '';
+        var p2 = (document.getElementById('g-pass2') || {}).value || S.signin.password2 || '';
         if (S.signin.password !== p2) {
           S.signin.busy = false; S.signin.err = 'الباسوردين مش زي بعض.'; render(); return;
         }
