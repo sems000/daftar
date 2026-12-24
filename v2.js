@@ -1131,7 +1131,11 @@
       var d = await res.json();
       if (!d || !d.text) throw new Error('empty');
       S.sum = d.text; S.sumNote = '';
-    } catch (e) { S.sum = null; S.sumErr = ''; }
+    } catch (e) {
+      S.sum = null;
+      S.sumErr = /debug=1/.test(location.search) ? 'DEBUG: ' + (e && (e.message || String(e))) : '';
+      if (/debug=1/.test(location.search)) console.log('summary load failed', e);
+    }
     S.sumBusy = false; render();
   }
   async function genSummary(f) {
