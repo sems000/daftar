@@ -48,7 +48,7 @@
     session: null, profile: null, files: [], names: {}, ready: false,
     view: 'home', subject: '', lectureId: '', term: '1', tab: 'teach', sel: [], selMode: false, selMsg: '', selCopied: '',
     combo: [], comboLessons: [], comboBusy: false, comboStep: '', comboPlan: '', comboPlanBusy: false, comboPlanErr: '', comboErr: '',
-    lesson: null, quiz: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '', exam: null,
+    lesson: null, quiz: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '', exam: null, sum: null, sumBusy: false, sumErr: '', sumNote: '',
     signin: { email: '', password: '', password2: '', mode: 'in', err: '', info: '', busy: false, year: '1' },
     limit: 60, acctOpen: false, answers: [],
     chat: [], chatBusy: false, recovery: false, recPass: '', recErr: '', recBusy: false, admin: false, pub: { url: '', lecture: '', busy: false, msg: '', err: '' },
@@ -770,7 +770,7 @@
     var f = lectureById(S.lectureId);
     if (!f) return '<main class="wrap"><div class="empty">اختار محاضرة الأول.</div></main>';
     var a = around(f);
-    var tabs = [['teach', 'الشرح'], ['file', 'الملف'], ['video', 'الفيديو'], ['quiz', 'الأسئلة']];
+    var tabs = [['teach', 'الشرح'], ['summaries', 'الملخصات'], ['file', 'الملف'], ['video', 'الفيديو'], ['quiz', 'الأسئلة']];
     var grp = groupOf(f);
     var parts = grp && grp.files.length > 1 ? '<div class="chips parts-row">' + grp.files.map(function (x) {
       return '<button class="chip part-chip" data-part="' + x.id + '" aria-pressed="' + (x.id === f.id) + '">' +
@@ -874,6 +874,23 @@
     if (S.loading && ((S.loading === 'teach' && S.tab === 'teach') || (S.loading === 'quiz' && S.tab === 'quiz'))) return loaderHTML(S.loading === 'teach' ? 2 : 1);
     if (S.error && (S.tab === 'teach' || S.tab === 'quiz')) return '<div class="empty">' + esc(S.error) + '</div>';
     if (S.tab === 'teach') return S.exam ? examHTML() : lessonHTML();
+    if (S.tab === 'summaries') {
+      var ai;
+      if (S.sumBusy) ai = '<div class="empty">بجهّز الملخص…</div>';
+      else if (S.sum) ai = '<p class="hint" style="margin-bottom:.5rem">ملخص مكتوب بالذكاء الاصطناعي من المحاضرة دي — مش ملف المحاضر.</p>' +
+        (S.sumNote ? '<p class="hint" style="margin-bottom:.5rem;color:var(--acc)">' + esc(S.sumNote) + '</p>' : '') +
+        '<div class="ai-sum">' + mdToHtml(S.sum) + '</div>';
+      else if (S.sumErr) ai = '<div class="empty">' + esc(S.sumErr) + '<div class="actions" style="justify-content:center;margin-top:.6rem"><button class="btn primary sm" id="sum-go">جرّب تاني</button></div></div>';
+      else ai = '<div class="empty">لسه مفيش ملخص مكتوب للمحاضرة دي.<div class="actions" style="justify-content:center;margin-top:.6rem"><button class="btn primary sm" id="sum-go">اعمل ملخص</button></div></div>';
+      var own = (a.summaries || []);
+      var ownHtml = own.length ? own.map(function (x) {
+        return '<div class="row" data-sum-file="' + x.id + '"><span class="tag">Summary</span>' +
+          '<span class="t"><b>' + esc(x.title) + '</b><small>' + esc(subjLabel(x.subject)) + '</small></span>' + icon('arrow') + '</div>';
+      }).join('') : '<p class="hint">مفيش ملف ملخصات من المحاضر للمحاضرة دي.</p>';
+      return '<div class="sum-wrap">' +
+        '<section class="sum-block"><h3>ملخص المحاضرة</h3>' + ai + '</section>' +
+        '<section class="sum-block"><h3>ملفات المحاضر</h3>' + ownHtml + '</section></div>';
+    }
     if (S.tab === 'file') return '<div id="pdfhost" style="min-height:60vh"></div>';
     if (S.tab === 'video') {
       if (!a.videos.length) return '<div class="empty">مفيش فيديو للمحاضرة دي لسه.</div>';
@@ -1099,6 +1116,45 @@
     return '';
   }
 
+  /* ---------- lecture summaries ----------
+     The AI summary is generated once by the batch tool and stored in the bucket at
+     summaries/<file id>.json, so every student reads the same text. If that file is
+     not there yet the student can generate one for the visit; it is not saved. */
+  async function loadSummary(f) {
+    if (!f || S.sumBusy || S.sum) return;
+    S.sumBusy = true; S.sumErr = ''; render();
+    try {
+      var r = await sb.storage.from('library').createSignedUrl('summaries/' + f.id + '.json', 3600);
+      if (r.error) throw r.error;
+      var res = await fetch(r.data.signedUrl, { cache: 'no-store' });
+      if (!res.ok) throw new Error('none');
+      var d = await res.json();
+      if (!d || !d.text) throw new Error('empty');
+      S.sum = d.text; S.sumNote = '';
+    } catch (e) { S.sum = null; S.sumErr = ''; }
+    S.sumBusy = false; render();
+  }
+  async function genSummary(f) {
+    if (!f || S.sumBusy) return;
+    S.sumBusy = true; S.sumErr = ''; S.sumNote = ''; render();
+    try {
+      var u = await signed(f.storage_path);
+      var d = await ai({ mode: 'summary', title: f.title, subject: f.subject, url: u });
+      if (!d.text) throw new Error('مفيش ملخص.');
+      S.sum = d.text;
+      S.sumNote = 'الملخص ده اتولد دلوقتي ولسه مش محفوظ — هيتحفظ ويتشاف لكل الطلبة بعد ما يتولّد مرة واحدة.';
+    } catch (e) { S.sumErr = e.message || 'مش قادر أعمل الملخص دلوقتي.'; }
+    S.sumBusy = false; render();
+  }
+  async function openSummaryFile(id) {
+    var x = lectureById(id);
+    if (!x) return;
+    try {
+      var u = await signed(x.storage_path);
+      window.open(u, '_blank');
+    } catch (e) { S.error = 'مش قادر أفتح الملف ده.'; render(); }
+  }
+
   function render() {
     if (!S.ready) { root.innerHTML = '<div class="loader" style="min-height:70vh"><div class="spin"></div></div>'; return; }
     if (S.recovery) { root.innerHTML = '<div class="bg"><div class="grid"></div><div class="glow"></div><div class="scan"></div></div>' + recoveryHTML(); wireRecovery(); return; }
@@ -1243,9 +1299,21 @@
     document.querySelectorAll('[data-tab]').forEach(function (b) {
       b.onclick = function () {
         S.tab = b.getAttribute('data-tab'); render();
+        if (S.tab === 'summaries') loadSummary(lectureById(S.lectureId));
         if (S.tab === 'teach' && !S.lesson) teach();
         if (S.tab === 'quiz' && S.quiz === null) runQuiz();
       };
+    });    document.querySelectorAll('[data-tab]').forEach(function (b) {
+      b.onclick = function () {
+        S.tab = b.getAttribute('data-tab'); render();
+        if (S.tab === 'teach' && !S.lesson) teach();
+        if (S.tab === 'quiz' && S.quiz === null) runQuiz();
+      };
+    });
+    var sumGo = document.getElementById('sum-go');
+    if (sumGo) sumGo.onclick = function () { genSummary(lectureById(S.lectureId)); };
+    document.querySelectorAll('[data-sum-file]').forEach(function (el) {
+      el.onclick = function () { openSummaryFile(el.getAttribute('data-sum-file')); };
     });
     document.querySelectorAll('[data-pick]').forEach(function (el) {
       el.onclick = function () { pickAnswer(Number(el.getAttribute('data-pick'))); };
@@ -1366,7 +1434,7 @@
     if (lf) { S.term = termOf(lf.subject); S.subject = lf.subject; }
     // a lecture that is only a video has no document to read, so open on the video
     var pdf = !!(lf && !externalUrl(lf.storage_path));
-    S.lectureId = id; S.view = 'session'; S.tab = pdf ? 'teach' : 'video'; S.lesson = null; S.quiz = null; S.exam = null; S.error = ''; S.chat = [];
+    S.lectureId = id; S.view = 'session'; S.tab = pdf ? 'teach' : 'video'; S.lesson = null; S.quiz = null; S.exam = null; S.sum = null; S.sumErr = ''; S.sumNote = ''; S.error = ''; S.chat = [];
     try { history.pushState({ lecture: id }, '', '?lecture=' + id); } catch (e) {}
     render();
     if (pdf) teach();

@@ -270,3 +270,14 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 .exam-cta{margin-top:1.6rem;padding-top:1.2rem;border-top:1px solid var(--line);text-align:center}
 .exam-cta .hint{margin:.5rem auto 0;max-width:34rem;line-height:1.7}
 .reqtext{white-space:pre-wrap;direction:rtl;text-align:right;font-family:inherit;font-size:.85rem;line-height:1.7;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:.7rem;margin:.5rem 0}
+
+/* lecture summaries */
+.sum-wrap{display:grid;gap:1rem}
+.sum-block{background:rgba(9,16,20,.72);border:1px solid var(--line-2);border-radius:16px;padding:1rem}
+.sum-block h3{margin:0 0 .6rem;font-size:1rem}
+.ai-sum{font-size:.95rem;line-height:1.9}
+.ai-sum h1,.ai-sum h2,.ai-sum h3{font-size:1rem;margin:.9rem 0 .35rem;color:var(--ink)}
+.ai-sum ul,.ai-sum ol{padding-inline-start:1.1rem;margin:.4rem 0}
+.ai-sum li{margin:.25rem 0}
+.ai-sum p{margin:.5rem 0}
+.ai-sum code{font-family:var(--mono);font-size:.85em}
