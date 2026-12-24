@@ -1,8 +1,9 @@
 /* يلا نذاكر — v2. One surface: the assistant teaches from the lecture,
    the lecture page holds its file, video and questions, search leads. */
 (function () {
-  var SB_URL = 'https://osojmovarfjjdlmehion.supabase.co';
-  var SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9zb2ptb3ZhcmZqamRsbWVoaW9uIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwNTA3NjQsImV4cCI6MjExMzYyNjc2NH0.4EbHoGmymSLcC6vrO1pT0iW_Uf8HRKtolG50wvIMtQM';
+  var CFG = window.__SB_CONFIG || {};
+  var SB_URL = CFG.url;
+  var SB_KEY = CFG.key;
   var sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
 
   var SUBJECTS = [
@@ -334,7 +335,7 @@
 
   function paneHTML(f, a) {
     if (S.loading) return loaderHTML(S.loading === 'teach' ? 2 : 1);
-    if (S.error) return '<div class="empty">' + esc(S.error) + '</div>';
+    if (S.error && (S.tab === 'teach' || S.tab === 'quiz')) return '<div class="empty">' + esc(S.error) + '</div>';
     if (S.tab === 'teach') return lessonHTML();
     if (S.tab === 'file') return '<div id="pdfhost" style="min-height:60vh"></div>';
     if (S.tab === 'video') {
@@ -455,9 +456,15 @@
     teach();
   }
 
+  var AI_MAX_BYTES = 15 * 1024 * 1024;
+
   async function teach() {
     var f = lectureById(S.lectureId);
     if (!f || S.loading) return;
+    if (f.size_bytes && f.size_bytes > AI_MAX_BYTES) {
+      S.error = 'الملف ده أكبر من 15 ميجا، فالمساعد مش هيقدر يقراه. تقدر تفتحه وتقراه من تاب «الملف» عادي.';
+      S.tab = 'teach'; render(); return;
+    }
     S.loading = 'teach'; S.error = ''; render();
     try {
       var u = await signed(f.storage_path);
