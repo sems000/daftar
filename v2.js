@@ -554,6 +554,8 @@
     normAr(bits.join(' ')).split(' ').forEach(function (t) {
       if (!t) return;
       toks[t] = 1;
+      // «المصفوفات» must be found by «مصفوفات»: index the word without its article too
+      if (t.indexOf('ال') === 0 && t.length > 4) toks[t.slice(2)] = 1;
       (SYN[t] || '').split(' ').forEach(function (x) { if (x) toks[x] = 1; });
     });
     f.__toks = toks;
@@ -570,13 +572,18 @@
         var t = qt[i], hit = 0;
         // the word he typed, plus the words it usually means in the library
         var variants = [t].concat((SYN[t] || '').split(' ').filter(Boolean));
+        if (t.indexOf('ال') === 0 && t.length > 4) variants.push(t.slice(2));
         for (var v = 0; v < variants.length && !hit; v++) {
           var tv = variants[v];
           if (toks[tv]) { hit = 3; break; }
-          if (tv.length >= 4) {
+          if (tv.length >= 3) {
             for (var k = 0; k < keys.length; k++) {
               var kk = keys[k];
-              if (kk.indexOf(tv) === 0 || (tv.length >= 5 && edit1(tv, kk))) { hit = 2; break; }
+              if (kk.indexOf('ال') === 0 && kk.length > 4) kk = kk.slice(2);
+              if (kk === tv) { hit = 3; break; }
+              if (kk.indexOf(tv) === 0) { hit = 2; break; }
+              if (tv.length >= 4 && kk.indexOf(tv) >= 0) { hit = 2; break; }
+              if (tv.length >= 5 && edit1(tv, kk)) { hit = 1; break; }
             }
           }
         }
@@ -753,7 +760,7 @@
           (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="22" height="22">' : '') + '<span>' + esc(subjLabel(n)) + '</span></button>'; }).join('') +
       '</div>' +
       (q && !list.length
-        ? '<div class="empty"><p>مفيش حاجة اسمها «' + esc(S.q.trim()) + '» في مكتبتك. جرّب مادة من دول، أو اكتب كلمة تانية:</p>' +
+        ? '<div class="empty"><p>مفيش حاجة اسمها «' + esc(S.q.trim()) + '» في مكتبتك. البحث بيدوّر في أسماء الملفات والمواد وعناوين المحاضرات، مش جوّه الـ PDF. جرّب كلمة تانية أو مادة من دول:</p>' +
           '<div class="chips" style="justify-content:center;margin-top:.6rem">' +
           subjectList().slice(0, 8).map(function (n) {
             return '<button class="chip sub-chip sm" data-sub="' + esc(n) + '">' + esc(subjLabel(n)) + '</button>';
