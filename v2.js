@@ -271,7 +271,13 @@
       if (n === null || map[n] || vids[n]) return;
       map[n] = [f]; order.push(n); secOnly[n] = true;
     });
-    order.sort(function (a, b) { return a - b; });
+    order.sort(function (a, b) {
+      var an = typeof a === 'number', bn = typeof b === 'number';
+      if (an && bn) return a - b;
+      if (an) return -1;
+      if (bn) return 1;
+      return 0;
+    });
     return order.map(function (n) {
       var files = map[n].sort(function (a, b) {
         var pa = partOf(a), pb = partOf(b);
@@ -281,11 +287,41 @@
         return String(a.title).localeCompare(String(b.title), 'ar');
       });
       return { n: n, files: files, secOnly: !!secOnly[n] };
+    }).sort(function (a, b) {
+      var an = typeof a.n === 'number', bn = typeof b.n === 'number';
+      if (an && !bn) return -1;
+      if (!an && bn) return 1;
+      if (!an && !bn) return chipLabel(a).localeCompare(chipLabel(b), 'ar');
+      return 0;
     }).filter(function (g) {
       if (chipLabel(g)) return true;
       try { console.warn('picker: dropped a file with no usable title or filename', g.files.map(function (f) { return f.id; })); } catch (e) {}
       return false;
     });
+  }
+  /* the order a student reads a course in: subject, then kind, then lecture number,
+     with the unnumbered files after the numbered ones instead of mixed in */
+  var KIND_RANK = { lec: 0, sec: 1, exam: 2, ref: 3 };
+  function subjectRank(n) {
+    for (var i = 0; i < SUBJECTS.length; i++) if (SUBJECTS[i].name === n) return i;
+    return 999;
+  }
+  function newestFirst(list) {
+    return list.slice().sort(function (a, b) {
+      return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+    });
+  }
+  function courseOrder(a, b) {
+    var sa = subjectRank(a.subject), sb = subjectRank(b.subject);
+    if (sa !== sb) return sa - sb;
+    if (a.subject !== b.subject) return String(a.subject).localeCompare(String(b.subject), 'ar');
+    var ka = KIND_RANK[kindOf(a)], kb = KIND_RANK[kindOf(b)];
+    if (ka !== kb) return ka - kb;
+    var na = numStrict(a), nb = numStrict(b);
+    if (na === null && nb !== null) return 1;
+    if (nb === null && na !== null) return -1;
+    if (na !== null && nb !== null && na !== nb) return na - nb;
+    return String(a.title || '').localeCompare(String(b.title || ''), 'ar');
   }
   function lecturesOf(subject) {
     var out = [];
@@ -671,7 +707,7 @@
       var f = g.files[0];
       var picked = S.sel.indexOf(f.id) >= 0;
       return '<button class="chip lecture-pick' + (picked ? ' picked' : '') + '" data-lec="' + f.id + '" aria-pressed="' + (S.selMode ? picked : S.lectureId === f.id) + '" title="' + esc(g.files.map(function (x) { return x.title; }).join(' · ')) + '">' +
-        '<span class="num">' + (g.n < 9999 ? g.n : '•') + '</span>' +
+        (typeof g.n === 'number' && g.n < 9999 ? '<span class="num">' + g.n + '</span>' : '') +
         '<span class="lt">' + esc(chipLabel(g)) + (g.files.length > 1 ? ' · ' + g.files.length + ' ملف' : '') + '</span>' +
         (g.secOnly ? '<span class="vbadge sec">سكشن</span>' : '') +
         (groupHasVideo(S.subject, g.n) ? '<span class="vbadge">فيديو</span>' : '') + '</button>';
@@ -727,7 +763,7 @@
       '</section>' +
       '<section style="margin-top:1.6rem">' +
         '<div class="lib-head"><h1>أحدث الملفات</h1><div class="hint">' + countsLabel() + ' في ' + termName(S.term) + '</div></div>' +
-        rowsHTML(visible().filter(function (f) { return !isVideo(f); }).slice(0, 8)) +
+        rowsHTML(newestFirst(visible().filter(function (f) { return !isVideo(f); })).slice(0, 8)) +
       '</section>' +
       '</main>';
   }
@@ -826,6 +862,7 @@
       if (!q) return true;
       return matchFiles([f], q).length > 0;
     });
+    list = list.slice().sort(courseOrder);
     var subs = subjectList();
     var shown = list.slice(0, S.limit);
     var more = list.length - shown.length;
@@ -1555,6 +1592,7 @@
       if (!q) return true;
       return matchFiles([f], q).length > 0;
     });
+    list = list.slice().sort(courseOrder);
     var h = document.querySelector('.lib-head .hint');
     if (h) h.textContent = (q || S.subject ? list.length + ' نتيجة من ' + countsLabel(pool) : countsLabel(pool));
     /* the results are the whole year while a query is typed, so the term chips must not
