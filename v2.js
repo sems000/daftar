@@ -78,7 +78,7 @@
     var p = {
       search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/>',
       spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.8 2.8M14.9 14.9l2.8 2.8M17.7 6.3l-2.8 2.8M9.1 14.9l-2.8 2.8"/>',
-      book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v18H6.5A2.5 2.5 0 0 0 4 23V5.5Z"/>',
+      book: '<path d="M6 3h10a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M8 3v18"/>',
       play: '<path d="M8 5v14l11-7-11-7Z"/>',
       file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/>',
       quiz: '<path d="M9 9a3 3 0 1 1 4.5 2.6c-.9.6-1.5 1.2-1.5 2.4"/><circle cx="12" cy="18" r="1"/>',
@@ -393,7 +393,8 @@
       '<label>الباسورد الجديد</label><input id="r-pass" type="password" autocomplete="new-password">' +
       '<label>تاني مرة</label><input id="r-pass2" type="password" autocomplete="new-password">' +
       (S.recErr ? '<p class="err">' + esc(S.recErr) + '</p>' : '') +
-      '<div class="actions"><button class="btn primary" id="r-go"' + (S.recBusy ? ' disabled' : '') + '>' + (S.recBusy ? 'لحظة…' : 'احفظ الباسورد') + '</button></div>' +
+      '<div class="actions"><button class="btn primary" id="r-go"' + (S.recBusy ? ' disabled' : '') + '>' + (S.recBusy ? 'لحظة…' : 'احفظ الباسورد') + '</button>' +
+      '<button class="btn ghost" id="r-back">رجوع</button></div>' +
       '</div></div>';
   }
 
@@ -416,6 +417,8 @@
       if (S.session) await loadAll();
       render();
     };
+    var rb = document.getElementById('r-back');
+    if (rb) rb.onclick = function () { S.recovery = false; S.recErr = ''; try { history.replaceState({}, '', location.pathname); } catch (e) {} render(); };
   }
 
   function gateHTML() {
