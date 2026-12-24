@@ -1886,8 +1886,11 @@
     function inline(t) {
       var x = esc(deTex(t));
       x = x.replace(/`([^`]+)`/g, '<code>$1</code>');
+      x = x.replace(/\*\*\*([^*]+)\*\*\*/g, '<b><i>$1</i></b>');
       x = x.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
       x = x.replace(/(^|[\s(])\*([^*\n]+)\*/g, '$1<i>$2</i>');
+      /* a stray asterisk or a lone ** must never reach the screen */
+      x = x.replace(/\*{2,}/g, '').replace(/(^|\s)\*(?=\S)/g, '$1').replace(/\*(?=\s|$)/g, '');
       return '<span dir="auto">' + x + '</span>';
     }
     var text0 = String(src == null ? '' : src).replace(/\r/g, '')
@@ -1955,7 +1958,7 @@
       (L.takeaway ? '<div class="takeaway"><b>الخلاصة:</b> <span class="prose inline">' + mdToHtml(L.takeaway) + '</span></div>' : '') +
       '<div class="ask"><input id="askq" placeholder="اسأل عن أي حاجة في المحاضرة…"><button class="btn" id="askgo">اسأل</button></div>' +
       '<div id="chat">' + S.chat.map(function (c) {
-        return '<div class="q"><p class="stem" style="direction:rtl;text-align:right">' + esc(c.q) + '</p><div class="why">' + esc(c.a) + '</div></div>';
+        return '<div class="q"><p class="stem" style="direction:rtl;text-align:right">' + esc(c.q) + '</p><div class="why prose">' + mdToHtml(c.a) + '</div></div>';
       }).join('') + '</div>' +
       '<div class="exam-cta"><button class="btn primary" id="exam-start">اختبرني</button>' +
       '<p class="hint">امتحان من المحاضرة دي، والحل النموذجي خطوة بخطوة. في الآخر، أي سؤال تغلط فيه تقدر تطلب فيديو يشرحه.</p></div>' +
@@ -3037,7 +3040,9 @@
     el.value = 'سألت…';
     try {
       var u = await signed(f.storage_path);
-      var d = await ai({ mode: 'chat', title: f.title, subject: f.subject, url: u, question: q });
+      var d = await ai({ mode: 'chat', title: f.title, subject: f.subject, url: u,
+        question: 'اكتب بالعربي المصري البسيط، من غير نجوم ولا تنسيق ماركداون (** أو *)، ' +
+          'وقوائم قصيرة بس لو لازمة. المصطلحات التقنية تفضل إنجليزي.\n\nسؤالي: ' + q });
       S.chat.push({ q: q, a: d.text || '' });
     } catch (e) { S.chat.push({ q: q, a: e.message || 'مش قادر أجاوب دلوقتي.' }); }
     S.chatBusy = false;
