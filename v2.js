@@ -618,11 +618,13 @@
     var groups = S.subject ? lectureGroups(S.subject) : [];
     return '<main class="wrap">' +
       '<section class="hero">' +
-        '<p class="eyebrow">جلسة مذاكرة · المساعد</p>' +
-        '<h1>نذاكر إيه النهاردة؟</h1>' +
-        '<p class="lede">اختار المادة والمحاضرة، والمساعد يشرحلك هي بنفسه، وبعدها يفتحلك الملف والفيديو والأسئلة في نفس المكان.</p>' +
-        '<div class="field"><span class="label">السنة الأولى</span>' + termBar() + '</div>' +
-        '<div class="field"><span class="label">المادة</span><div class="chips subj-grid">' +
+        '<div class="hero-intro">' +
+          '<p class="eyebrow">جلسة مذاكرة · المساعد</p>' +
+          '<h1>نذاكر إيه النهاردة؟</h1>' +
+          '<p class="lede">اختار المادة والمحاضرة، والمساعد يشرحلك هي بنفسه، وبعدها يفتحلك الملف والفيديو والأسئلة في نفس المكان.</p>' +
+        '</div>' +
+        '<div class="field f-year"><span class="label">السنة الأولى</span>' + termBar() + '</div>' +
+        '<div class="field f-subj"><span class="label">المادة</span><div class="chips subj-grid">' +
           subs.map(function (n) { return '<button class="chip sub-chip" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' +
             (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="34" height="34">' : '') +
             '<span>' + esc(subjLabel(n)) + '</span></button>'; }).join('') +
@@ -641,7 +643,7 @@
           '<button class="btn sm" id="req-copy">' + (S.selCopied || 'انسخ الكلام') + '</button>' +
           '<button class="btn ghost sm" id="req-tg">ابعتها على تليجرام</button>' +
           '</div></div>' : '') +
-        '<div class="field"><span class="label">المحاضرة' + (S.subject ? ' · ' + groups.length + ' محاضرة' : '') + '</span>' +
+        '<div class="field f-lec"><span class="label">المحاضرة' + (S.subject ? ' · ' + groups.length + ' محاضرة' : '') + '</span>' +
           (S.subject
             ? '<div class="lectures">' + (groups.length ? groups.map(function (g) {
                 var f = g.files[0];
