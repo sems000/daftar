@@ -361,7 +361,7 @@
             ? '<div class="lectures">' + (lects.length ? lects.map(function (f) {
                 return '<button class="chip lecture-pick" data-lec="' + f.id + '" aria-pressed="' + (S.lectureId === f.id) + '" title="' + esc(f.title) + '">' +
                   '<span class="num">' + (num(f) < 9999 ? num(f) : '•') + '</span>' +
-                  '<span class="lt">' + esc(CAT[f.category] || 'Lecture') + (num(f) < 9999 ? ' ' + num(f) : '') + (partOf(f) ? ' · ' + partOf(f) : '') + '</span></button>';
+                  '<span class="lt">' + esc(CAT[f.category] || 'Lecture') + (num(f) < 9999 ? ' ' + num(f) : '') + (partOf(f) ? ' · Part ' + partOf(f) : '') + '</span></button>';
               }).join('') : '<span class="hint">مفيش محاضرات مرفوعة للمادة دي لسه.</span>') + '</div>'
             : '<span class="hint">اختار مادة الأول وتظهر لك كل محاضراتها.</span>') +
         '</div>' +
