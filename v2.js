@@ -457,7 +457,7 @@
   }
 
   async function ai(body) {
-    var tok = S.session.access_token;
+    var tok = await freshToken();
     var r = await fetch(SB_URL + '/functions/v1/ai', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + tok },
@@ -467,6 +467,18 @@
     logAi(r.ok ? (data.provider || 'auto') : 'failed', r.ok);
     if (!r.ok) throw new Error(data.message || 'المساعد مش متاح دلوقتي');
     return data;
+  }
+
+  /* supabase-js refreshes the token in the background; the copy we loaded at sign-in
+     goes stale after an hour, and the function then tells a signed-in user to sign in.
+     Read the live session before every call. */
+  async function freshToken() {
+    try {
+      var g = await sb.auth.getSession();
+      var s = g && g.data && g.data.session;
+      if (s && s.access_token) { S.session = s; return s.access_token; }
+    } catch (e) {}
+    return (S.session && S.session.access_token) || '';
   }
 
   /* the counter is a side note: if the write fails the answer still comes back */
@@ -697,7 +709,10 @@
     if (S.comboBusy) body = '<div class="empty">بجهز الشرح… ' + esc(S.comboStep) + '</div>';
     else if (!S.comboLessons.length) body = '<div class="empty">' + (S.comboErr ? esc(S.comboErr) : 'مفيش حاجة لسه.') + '</div>';
     else body = S.comboLessons.map(function (x) {
-      var head = '<h3 class="combo-head">محاضرة ' + (num(x.f) < 9999 ? num(x.f) : '') + (partOf(x.f) ? ' جزء ' + partOf(x.f) : '') + ' — ' + esc(x.f.title) + '</h3>';
+      var label = (x.files && x.files.length > 1)
+        ? 'الشرح المجمّع — ' + x.files.map(function (f) { return num(f) < 9999 ? 'محاضرة ' + num(f) : f.title; }).join(' + ')
+        : 'محاضرة ' + (num(x.f) < 9999 ? num(x.f) : '') + (partOf(x.f) ? ' جزء ' + partOf(x.f) : '') + ' — ' + esc(x.f.title);
+      var head = '<h3 class="combo-head">' + esc(label) + '</h3>';
       if (x.err) return '<section class="combo-sec">' + head + '<p class="hint">' + esc(x.err) + '</p></section>';
       var secs = (x.lesson && x.lesson.sections) || [];
       return '<section class="combo-sec">' + head +
@@ -720,28 +735,31 @@
     if (S.comboBusy || !S.combo.length) return;
     S.comboBusy = true; S.comboLessons = []; S.comboPlan = ''; S.comboPlanErr = ''; S.comboErr = '';
     render();
-    for (var i = 0; i < S.combo.length; i++) {
-      var f = lectureById(S.combo[i]);
-      if (!f) continue;
-      S.comboStep = (i + 1) + ' من ' + S.combo.length;
-      render();
-      try {
-        if (externalUrl(f.storage_path)) {
-          S.comboLessons.push({ f: f, err: NO_DOC });
-          continue;
-        }
-        if (f.size_bytes && f.size_bytes > AI_MAX_BYTES) {
-          S.comboLessons.push({ f: f, err: 'الملف أكبر من 15 ميجا، فالمساعد مش هيقدر يقراه. افتحه من تاب الملف.' });
-          continue;
-        }
-        var u = await signed(f.storage_path);
-        var data = await ai({ mode: 'chat', title: f.title, subject: f.subject, url: u, question: TEACH_PROMPT });
-        var lesson = data.text ? { sections: mdSections(data.text) } : (data.lesson || null);
-        S.comboLessons.push({ f: f, lesson: lesson, err: lesson ? '' : 'المساعد مرجّعش شرح للمحاضرة دي.' });
-      } catch (e) {
-        S.comboLessons.push({ f: f, err: e.message || 'مشكلة في الشرح.' });
+    var files = S.combo.map(function (id) { return lectureById(id); }).filter(Boolean);
+    var docs = files.filter(function (f) { return !externalUrl(f.storage_path); });
+    if (!docs.length) { S.comboBusy = false; S.comboErr = NO_DOC; render(); return; }
+    var usable = docs.filter(function (f) { return !(f.size_bytes && f.size_bytes > AI_MAX_BYTES); }).slice(0, 4);
+    var skipped = files.length - usable.length;
+    if (!usable.length) { S.comboBusy = false; S.comboErr = 'الملفات دي أكبر من 15 ميجا، فالمساعد مش هيقدر يقراها. افتحها من تاب الملف.'; render(); return; }
+    try {
+      S.comboStep = 'بحمّل ' + usable.length + ' محاضرة…'; render();
+      var urls = [];
+      for (var i = 0; i < usable.length; i++) urls.push(await signed(usable[i].storage_path));
+      S.comboStep = 'بشرح المحاضرات مع بعض…'; render();
+      var nums = usable.map(function (f) { return num(f) < 9999 ? String(num(f)) : f.title; });
+      var q = 'المحاضرات المرفقة هي محاضرة ' + nums.join(' ومحاضرة ') + ' في مادة ' + subjLabel(usable[0].subject) + '.\n' +
+        'اشرحهم مع بعض كوحدة واحدة مترابطة، مش كل محاضرة لوحدها: ابدأ بفكرة عامة بتجمع الاتنين، بعدين غطّي المحتوى جوه السياق ده، ' +
+        'ووضّح إيه اللي محاضرة بتبنيه على التانية. حط رقم المحاضرة جنب كل جزء، ولو حاجة اتكررت في الاتنين اشرحها مرة واحدة.';
+      var data = await ai({ mode: 'chat', title: 'محاضرات ' + nums.join(' و'), subject: usable[0].subject, urls: urls, question: q });
+      var lesson = data.text ? { sections: mdSections(data.text) } : (data.lesson || null);
+      if (!lesson || !lesson.sections || !lesson.sections.length) {
+        S.comboLessons = [{ f: usable[0], files: usable, err: 'المساعد مرجّعش شرح للمحاضرات دي.' }];
+      } else {
+        S.comboLessons = [{ f: usable[0], files: usable, lesson: lesson, err: '' }];
       }
-      render();
+      if (skipped) S.comboErr = 'اتخطينا ' + skipped + ' ملف (فيديو أو أكبر من 15 ميجا).';
+    } catch (e) {
+      S.comboLessons = [{ f: usable[0], files: usable, err: e.message || 'مشكلة في الشرح.' }];
     }
     S.comboBusy = false; S.comboStep = ''; render();
   }
@@ -750,7 +768,7 @@
     if (S.comboPlanBusy) return;
     var heads = [];
     S.comboLessons.forEach(function (x) {
-      if (x.lesson && x.lesson.sections) x.lesson.sections.forEach(function (sc) { heads.push('محاضرة ' + num(x.f) + ': ' + (sc.heading || '')); });
+      if (x.lesson && x.lesson.sections) x.lesson.sections.forEach(function (sc) { heads.push(sc.heading || ''); });
     });
     if (!heads.length) { S.comboPlanErr = 'محتاج الشرح الأول عشان أقدر أعملك خطة.'; render(); return; }
     S.comboPlanBusy = true; S.comboPlanErr = ''; render();
