@@ -38,9 +38,9 @@
     view: 'home', subject: '', lectureId: '', tab: 'teach',
     lesson: null, quiz: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '',
     signin: { email: '', password: '', mode: 'in', err: '', info: '', busy: false },
-    limit: 60,
+    limit: 60, acctOpen: false, answers: [],
     chat: [], chatBusy: false, recovery: false, recPass: '', recErr: '', recBusy: false, admin: false, pub: { url: '', lecture: '', busy: false, msg: '', err: '' },
-    adm: { q: '', url: '', lecture: '', busy: false, msg: '', err: '' }
+    adm: { q: '', url: '', lecture: '', busy: false, msg: '', err: '', limit: 30, confirmDel: '' }
   };
   var urls = {};
   var root = document.getElementById('app');
@@ -230,7 +230,14 @@
         '<kbd>/</kbd></label>' +
       '<span class="pill">' + icon('book') + 'سنة ' + esc(myYear()) + '</span>' +
       (isAdmin() ? '<button class="btn ghost" id="admin-open" style="padding:.35rem .7rem;font-size:.8rem">إدارة</button>' : '') +
-      '<button class="avatar" id="who" title="' + esc(S.profile ? S.profile.display_name : '') + '">' + esc(initials) + '</button>' +
+      '<div class="acct">' +
+        '<button class="avatar" id="who" aria-haspopup="menu" aria-expanded="' + (S.acctOpen ? 'true' : 'false') + '">' + esc(initials) + '</button>' +
+        (S.acctOpen ? '<div class="acct-menu" role="menu">' +
+          '<p class="acct-name">' + esc((S.profile && S.profile.display_name) || 'حسابك') +
+            '<small>' + esc((S.session && S.session.user && S.session.user.email) || '') + '</small></p>' +
+          '<button class="btn ghost" id="signout" role="menuitem">تسجيل الخروج</button>' +
+        '</div>' : '') +
+      '</div>' +
       '</div></header>';
   }
 
@@ -318,8 +325,8 @@
       '</main>';
   }
 
-  function rowsHTML(list) {
-    if (!list.length) return '<div class="empty">لسه مفيش ملفات هنا. أول ما تنشر ملف من «إدارة» هيظهر في المكان ده على طول.</div>';
+  function rowsHTML(list, emptyText) {
+    if (!list.length) return '<div class="empty">' + esc(emptyText || 'لسه مفيش ملفات هنا. أول ما تنشر ملف من «إدارة» هيظهر في المكان ده على طول.') + '</div>';
     return '<div class="rows">' + list.map(function (f) {
       return '<div class="row" data-lec="' + f.id + '">' +
         '<span class="tag">' + esc(CAT[f.category] || '') + '</span>' +
@@ -336,7 +343,8 @@
       if (!q) return true;
       return (f.title + ' ' + f.subject + ' ' + (CAT[f.category] || '')).toLowerCase().indexOf(q) >= 0;
     });
-    var shown = all.slice(0, 30);
+    var shown = all.slice(0, ad.limit || 30);
+    var moreFiles = all.length - shown.length;
     var sel = '<span class="select"><select id="pub-lec" style="background:rgba(6,11,14,.9);border:1px solid var(--line-2);border-radius:12px;padding:.6rem .8rem;color:var(--ink);font-family:var(--mono);font-size:.85rem">' +
       '<option value="">اختار محاضرة…</option>' +
       lects.map(function (f) {
@@ -390,8 +398,12 @@
           return '<div class="row">' +
             '<span class="tag">' + esc(CAT[f.category] || '') + (isVideo(f) ? ' · لينك' : '') + '</span>' +
             '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(subjLabel(f.subject)) + ' · ' + esc(S.names[f.owner_id] || '') + '</small></span>' +
-            '<button class="btn ghost adm-del" data-del="' + f.id + '">امسح</button></div>';
+            (ad.confirmDel === f.id
+              ? '<button class="btn primary adm-del" data-del="' + f.id + '">متأكد؟</button><button class="btn ghost" data-cancel="1">إلغاء</button>'
+              : '<button class="btn ghost adm-del" data-del="' + f.id + '">امسح</button>') + '</div>';
         }).join('') + '</div>' +
+        (moreFiles > 0 ? '<div class="actions" style="margin-top:.9rem;justify-content:center">' +
+          '<button class="btn ghost" id="adm-more">شوف ' + Math.min(30, moreFiles) + ' كمان · فاضل ' + moreFiles + '</button></div>' : '') +
       '</section>' +
       '</main>';
   }
@@ -414,7 +426,7 @@
         subs.map(function (n) { return '<button class="chip sub-chip sm" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' +
           (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="22" height="22">' : '') + '<span>' + esc(subjLabel(n)) + '</span></button>'; }).join('') +
       '</div>' +
-      rowsHTML(shown) +
+      rowsHTML(shown, q ? 'مفيش نتائج لـ «' + S.q.trim() + '».' : '') +
       (more > 0 ? '<div class="actions" style="margin-top:.9rem;justify-content:center">' +
         '<button class="btn ghost" id="more-files">شوف ' + Math.min(60, more) + ' كمان · فاضل ' + more + '</button></div>' : '') +
       '</main>';
@@ -426,16 +438,15 @@
     var a = around(f);
     var tabs = [['teach', 'الشرح'], ['file', 'الملف'], ['video', 'الفيديو'], ['quiz', 'الأسئلة']];
     return '<main class="wrap">' +
-      '<div class="lib-head"><h1>' + esc(f.title) + '</h1><span class="hint">' + esc(f.subject) + ' · ' + esc(CAT[f.category] || '') + '</span></div>' +
+      '<div class="lib-head"><button class="btn ghost back-btn" id="back">→ رجوع</button><h1>' + esc(f.title) + '</h1><span class="hint">' + esc(f.subject) + ' · ' + esc(CAT[f.category] || '') + '</span></div>' +
       '<div class="session">' +
         '<aside class="rail">' +
           '<h3>خطة الشرح</h3>' +
           '<ul class="outline" id="outline">' +
             (S.lesson && S.lesson.sections ? S.lesson.sections.map(function (s, i) {
               return '<li><button data-sec="' + i + '">' + (i + 1) + '. ' + esc(s.heading || '') + '</button></li>';
-            }).join('') : '<li class="hint">لسه مفيش شرح. اضغط «اشرحلي».</li>') +
+            }).join('') : '<li class="hint">' + (S.loading === 'teach' ? 'بجهّز الشرح…' : (S.error ? 'الشرح مش جاهز.' : 'لسه مفيش شرح. اضغط «اشرحلي».')) + '</li>') +
           '</ul>' +
-          '<div style="margin-top:1rem" class="hint">مصادر المحاضرة: ' + a.sections.length + ' سكشن · ' + a.exams.length + ' امتحان سابق · ' + a.videos.length + ' فيديو</div>' +
         '</aside>' +
         '<section class="stage">' +
           '<div class="tabs" role="tablist">' + tabs.map(function (t) {
@@ -532,8 +543,17 @@
       if (!S.quiz.length) return '<div class="empty">' + esc(S.error || 'مفيش أسئلة اختيار من متعدد في الملف ده.') + '</div>';
       if (S.quizDone) {
         var total = S.quiz.length;
+        var wrong = S.quiz.map(function (q, i) { return { q: q, picked: S.answers[i] }; })
+          .filter(function (x) { return x.picked !== x.q.answer; });
         return '<div class="q done"><p class="stem">خلصت · ' + S.score + ' من ' + total + '</p>' +
-          '<p class="hint">' + (S.score === total ? 'كل الإجابات صح.' : 'راجع الشرح والملف وارجع جرّب تاني.') + '</p>' +
+          '<p class="hint">' + (S.score === total ? 'كل الإجابات صح.' : 'راجع اللي غلطت فيه تحت، وارجع جرّب تاني.') + '</p>' +
+          (wrong.length ? '<div class="prose" style="margin-top:.8rem">' + wrong.map(function (x) {
+            var pi = x.picked == null ? 0 : x.picked;
+            return '<p style="margin:.55rem 0"><b>' + esc(x.q.q) + '</b><br>' +
+              '<span style="color:#ff6b6b">إجابتك: ' + esc(String.fromCharCode(65 + pi)) + '. ' + esc(x.q.options[pi] || '') + '</span><br>' +
+              '<span style="color:var(--acc)">الصح: ' + esc(String.fromCharCode(65 + x.q.answer)) + '. ' + esc(x.q.options[x.q.answer]) + '</span>' +
+              (x.q.why ? '<br><small>' + esc(x.q.why) + '</small>' : '') + '</p>';
+          }).join('') + '</div>' : '') +
           '<div class="actions"><button class="btn primary" id="quiz-again">جرّب تاني</button></div></div>';
       }
       var q = S.quiz[S.qi], picked = S.picked;
@@ -622,7 +642,13 @@
     var sq = document.getElementById('start-quiz');
     if (sq) sq.onclick = function () { S.view = 'session'; S.tab = 'quiz'; render(); runQuiz(); };
     var ol = document.getElementById('open-library');
-    if (ol) ol.onclick = function () { S.view = 'library'; S.limit = 60; render(); };
+    if (ol) ol.onclick = function () {
+      S.view = 'library'; S.limit = 60;
+      try { history.pushState({ view: 'library' }, '', '?view=library'); } catch (e) {}
+      render();
+    };
+    var bk = document.getElementById('back');
+    if (bk) bk.onclick = function () { if (history.length > 1) history.back(); else { S.view = 'home'; render(); } };
     var mf = document.getElementById('more-files');
     if (mf) mf.onclick = function () { S.limit += 60; render(); };
     document.querySelectorAll('[data-tab]').forEach(function (b) {
@@ -671,9 +697,25 @@
       var n = document.getElementById('adm-q');
       if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
     };
-    document.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { deleteFile(b.getAttribute('data-del')); }; });
+    document.querySelectorAll('[data-del]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-del');
+        if (S.adm.confirmDel === id) { deleteFile(id); } else { S.adm.confirmDel = id; render(); }
+      };
+    });
+    document.querySelectorAll('[data-cancel]').forEach(function (b) {
+      b.onclick = function () { S.adm.confirmDel = ''; render(); };
+    });
+    var am = document.getElementById('adm-more');
+    if (am) am.onclick = function () { S.adm.limit = (S.adm.limit || 30) + 30; render(); };
     var who = document.getElementById('who');
-    if (who) who.onclick = async function () { await sb.auth.signOut(); S.session = null; S.view = 'home'; render(); };
+    if (who) who.onclick = function () { S.acctOpen = !S.acctOpen; render(); };
+    var so = document.getElementById('signout');
+    if (so) so.onclick = async function () {
+      if (!window.confirm('تسجيل الخروج من حسابك؟')) return;
+      await sb.auth.signOut();
+      S.session = null; S.acctOpen = false; S.view = 'home'; S.lectureId = ''; render();
+    };
     document.addEventListener('keydown', function (e) {
       if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); var i = document.getElementById('q'); if (i) i.focus(); }
     });
@@ -694,7 +736,7 @@
     var shown = list.slice(0, S.limit);
     var more = list.length - shown.length;
     var holder = document.createElement('div');
-    holder.innerHTML = rowsHTML(shown) + (more > 0 ? '<div class="actions" style="margin-top:.9rem;justify-content:center">' +
+    holder.innerHTML = rowsHTML(shown, q ? 'مفيش نتائج لـ «' + S.q.trim() + '».' : '') + (more > 0 ? '<div class="actions" style="margin-top:.9rem;justify-content:center">' +
       '<button class="btn ghost" id="more-files">شوف ' + Math.min(60, more) + ' كمان · فاضل ' + more + '</button></div>' : '');
     host.replaceWith(holder);
     document.querySelectorAll('[data-lec]').forEach(function (b) { b.onclick = function () { openLecture(b.getAttribute('data-lec')); }; });
@@ -704,7 +746,7 @@
 
   function openLecture(id) {
     S.lectureId = id; S.view = 'session'; S.tab = 'teach'; S.lesson = null; S.quiz = null; S.error = ''; S.chat = [];
-    history.replaceState(null, '', '?lecture=' + id);
+    try { history.pushState({ lecture: id }, '', '?lecture=' + id); } catch (e) {}
     render();
     teach();
   }
@@ -811,12 +853,25 @@
     return out.filter(function (q) { return q.q && q.options.length >= 2 && q.answer >= 0 && q.answer < q.options.length; });
   }
 
+  function shuffle(a) {
+    var x = a.slice();
+    for (var i = x.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = x[i]; x[i] = x[j]; x[j] = t; }
+    return x;
+  }
+
+  function shuffleOptions(q) {
+    var mixed = shuffle(q.options.map(function (_, i) { return i; }));
+    var ans = mixed.indexOf(q.answer);
+    return { q: q.q, options: mixed.map(function (i) { return q.options[i]; }), answer: ans < 0 ? 0 : ans, why: q.why };
+  }
+
   function pickAnswer(oi) {
     if (S.picked !== null) return;
     var q = S.quiz[S.qi];
     if (!q) return;
     S.picked = oi;
     if (oi === q.answer) S.score++;
+    S.answers[S.qi] = oi;
     render();
   }
 
@@ -856,7 +911,8 @@
         var k = q.q.replace(/\s+/g, ' ').slice(0, 80);
         if (!seen[k]) { seen[k] = 1; uniq.push(q); }
       });
-      S.quiz = uniq.slice(0, 12);
+      S.quiz = shuffle(uniq).slice(0, 12).map(shuffleOptions);
+      S.answers = [];
       if (!S.quiz.length) S.error = 'المساعد رجّع الأسئلة كنص مش منظّم، فمش قادر أعرضها كاختيار من متعدد. جرّب تاني.';
     } catch (e) { S.error = e.message || 'مش قادر أجهز الأسئلة.'; S.quiz = []; }
     S.loading = ''; S.quizSteps = ''; render();
@@ -875,6 +931,51 @@
       S.chat.push({ q: q, a: d.text || '' });
     } catch (e) { S.chat.push({ q: q, a: e.message || 'مش قادر أجاوب دلوقتي.' }); }
     S.chatBusy = false;
+    render();
+  }
+
+  function drivePreview(u) {
+    var m = String(u).match(/[-\w]{20,}/);
+    if (/drive\.google\.com/.test(u) && m) return 'https://drive.google.com/file/d/' + m[0] + '/preview';
+    return u;
+  }
+
+  async function addExternalVideo() {
+    var ad = S.adm;
+    ad.err = ''; ad.msg = '';
+    var u = String(ad.url || '').trim();
+    if (!/^https?:\/\//i.test(u)) { ad.err = 'حط لينك http أو https سليم.'; render(); return; }
+    if (!ad.lecture) { ad.err = 'اختار المحاضرة الأول.'; render(); return; }
+    var lec = lectureById(ad.lecture);
+    if (!lec) { ad.err = 'المحاضرة مش موجودة.'; render(); return; }
+    ad.busy = true; render();
+    var row = {
+      title: lec.title, subject: lec.subject, category: 'video', academic_year: lec.academic_year,
+      owner_id: S.session.user.id, storage_path: 'external:' + drivePreview(u), size_bytes: 0
+    };
+    var r = await sb.from('files').insert([row]).select();
+    if (r.error && /23514|category_check/.test(String(r.error.message || '') + String(r.error.code || ''))) {
+      row.category = 'lecture';
+      r = await sb.from('files').insert([row]).select();
+    }
+    ad.busy = false;
+    if (r.error) { ad.err = r.error.message || 'مش قادر أضيف الفيديو.'; render(); return; }
+    ad.msg = 'اتضاف الفيديو على «' + lec.title + '»';
+    ad.url = '';
+    await loadAll();
+    render();
+  }
+
+  async function deleteFile(id) {
+    var f = lectureById(id);
+    if (!f) return;
+    S.adm.confirmDel = '';
+    S.adm.err = ''; S.adm.msg = '';
+    var r = await sb.from('files').delete().eq('id', id);
+    if (r.error) { S.adm.err = r.error.message || 'مش قادر أمسح الملف.'; render(); return; }
+    if (!isVideo(f)) { try { await sb.storage.from('library').remove([f.storage_path]); } catch (e) {} }
+    S.adm.msg = 'اتمسح: ' + f.title;
+    await loadAll();
     render();
   }
 

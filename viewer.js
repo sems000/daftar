@@ -231,6 +231,7 @@
       }
       current = best + 1;
       if (document.activeElement !== pageInput) pageInput.value = String(current);
+      count.textContent = current + ' / ' + slots.length;
     }
 
     function go(n) {
@@ -240,6 +241,7 @@
       stage.scrollTop = (tops[target - 1] != null ? tops[target - 1] : node.offsetTop - column.offsetTop) - 8;
       current = target;
       pageInput.value = String(target);
+      count.textContent = target + ' / ' + slots.length;
       nearPages();
     }
 
@@ -326,7 +328,7 @@
         pdf = doc;
         zoom = 1;
         zoomLabel.textContent = '100%';
-        count.textContent = '/ ' + doc.numPages;
+        count.textContent = '1 / ' + doc.numPages;
         setLoading(false);
         setControls(true);
         return doc.getPage(1).then(function (pg) {
