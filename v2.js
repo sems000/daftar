@@ -2881,13 +2881,13 @@
     var f = lectureById(S.lectureId);
     if (!f || S.loading === 'teach') return;
     if (externalUrl(f.storage_path)) { S.tab = 'teach'; S.error = NO_DOC; render(); return; }
-    if (f.size_bytes && f.size_bytes > AI_MAX_BYTES) {
-      S.error = 'الملف ده أكبر من 15 ميجا، فالمساعد مش هيقدر يقراه. تقدر تفتحه وتقراه من تاب «الملف» عادي.';
-      S.tab = 'teach'; render(); return;
-    }
     S.loading = 'teach'; S.error = ''; S.readNote = ''; render();
     try {
       var u = await signed(f.storage_path);
+      if (f.size_bytes && f.size_bytes > AI_MAX_BYTES) {
+        S.error = 'الملف ده أكبر من 15 ميجا، فالمساعد مش هيقدر يقراه. تقدر تفتحه وتقراه من تاب «الملف» عادي.';
+        S.loading = ''; render(); return;
+      }
       /* a big file goes as text, never as bytes */
       if (f.size_bytes && f.size_bytes > 10 * 1024 * 1024) {
         try {
@@ -2904,7 +2904,10 @@
           S.readNote = 'الملف ده مفيش فيه نص مقروء (سكان)، فمش هينفع يتشرح من النص.';
           S.error = 'الملف سكان من غير نص مقروء، فمش هينفع أشرح منه. تقدر تفتحه وتقراه من تاب «الملف».';
           S.loading = ''; render(); return;
-        } catch (eBig) { /* fall through to the old path */ }
+        } catch (eBig) {
+          S.error = 'الملف ده أكبر من 15 ميجا، ومقدرتش أقرا نصه، فالمساعد مش هيقدر يشرحه. تقدر تفتحه وتقراه من تاب «الملف».';
+          S.loading = ''; render(); return;
+        }
       }
       // English is asked for through the chat prompt; the structured lesson stays Arabic
       if (S.teachLang === 'en') {
