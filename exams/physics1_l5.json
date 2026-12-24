@@ -1,0 +1,137 @@
+{
+  "lecture": "Physics 1 - Lecture 5",
+  "questions": [
+    {
+      "q": "A projectile is launched with speed vi at angle theta_i above the horizontal. The time it takes to reach its maximum height is:",
+      "options": [
+        "vi cos(theta_i) / g",
+        "vi sin(theta_i) / g",
+        "2 vi / g",
+        "vi / g"
+      ],
+      "answer": 1,
+      "explain": "السرعة الرأسية الابتدائية vi sin theta_i بتقل بمعدل g، فبتوصل صفر بعد زمن vi sin theta_i / g."
+    },
+    {
+      "q": "The maximum height reached by a projectile launched with speed vi at angle theta_i is:",
+      "options": [
+        "vi^2 sin(2 theta_i) / g",
+        "vi^2 / (2g)",
+        "vi^2 cos^2(theta_i) / (2g)",
+        "vi^2 sin^2(theta_i) / (2g)"
+      ],
+      "answer": 3,
+      "explain": "من v_y^2 = v_y0^2 - 2gh بصفر سرعة عند القمة، h = vi^2 sin^2 theta_i / 2g."
+    },
+    {
+      "q": "For a projectile launched and landing at the same level, the horizontal range is:",
+      "options": [
+        "vi^2 sin(2 theta_i) / g",
+        "vi^2 cos(2 theta_i) / g",
+        "vi^2 sin^2(theta_i) / g",
+        "vi^2 / g sin(theta_i)"
+      ],
+      "answer": 0,
+      "explain": "المدى R = vi^2 sin(2 theta_i) / g، وده بيعتمد على الزاوية المضاعفة."
+    },
+    {
+      "q": "A projectile is launched at 50 m/s at 45 degrees to the horizontal. Its range is about: (g = 9.8 m/s^2)",
+      "options": [
+        "128 m",
+        "500 m",
+        "255 m",
+        "180 m"
+      ],
+      "answer": 2,
+      "explain": "R = 50^2 x sin 90 / 9.8 = 2500 / 9.8 = 255 متر، وده أكبر مدى ممكن لنفس السرعة."
+    },
+    {
+      "q": "The same projectile is launched at 50 m/s but at 30 degrees instead of 45 degrees. Its range becomes about:",
+      "options": [
+        "255 m",
+        "442 m",
+        "221 m",
+        "125 m"
+      ],
+      "answer": 2,
+      "explain": "R = 2500 x sin 60 / 9.8 = 221 متر، أقل من مدى 45 درجة لأن sin 60 أصغر من sin 90."
+    },
+    {
+      "q": "Two projectiles are launched with the same speed at 30 degrees and at 60 degrees. They have:",
+      "options": [
+        "The same range but different maximum heights and flight times",
+        "Different ranges and the same maximum height",
+        "The same range, the same maximum height and the same flight time",
+        "The same maximum height but different ranges"
+      ],
+      "answer": 0,
+      "explain": "الزوايا المتتامة (مجموعها 90 درجة) بتدي نفس المدى، لكن الارتفاع الأقصى وزمن الطيران مختلفين."
+    },
+    {
+      "q": "For a given launch speed, the maximum possible range is obtained when the launch angle is:",
+      "options": [
+        "60 degrees, and Rmax = vi^2 / g",
+        "90 degrees, and Rmax = vi^2 / 2g",
+        "30 degrees, and Rmax = vi^2 / 2g",
+        "45 degrees, and Rmax = vi^2 / g"
+      ],
+      "answer": 3,
+      "explain": "أكبر قيمة لـ sin 2theta هي 1 عند 45 درجة، فالمدى الأقصى Rmax = vi^2 / g."
+    },
+    {
+      "q": "In the lecture figure, projectiles are launched at 50 m/s at 15, 30, 45, 60 and 75 degrees. Which two angles give the same range?",
+      "options": [
+        "30 and 45 degrees",
+        "15 and 75 degrees",
+        "45 and 75 degrees",
+        "15 and 45 degrees"
+      ],
+      "answer": 1,
+      "explain": "15 و75 مجموعهما 90 درجة، فـ sin(2theta) واحد للاتنين، فالمدى واحد والارتفاع مختلف."
+    },
+    {
+      "q": "In uniform circular motion, a particle moves with constant speed. Its acceleration is not zero because:",
+      "options": [
+        "The direction of the velocity keeps changing, so the velocity changes",
+        "Gravity acts toward the centre",
+        "The radius keeps changing",
+        "The speed keeps increasing"
+      ],
+      "answer": 0,
+      "explain": "السرعة مقدار ثابت بس اتجاهها بيتغير كل لحظة، والتغير في الاتجاه ده هو اللي بيدي عجلة."
+    },
+    {
+      "q": "The centripetal acceleration of a particle in uniform circular motion:",
+      "options": [
+        "Equals v^2/r and points along the velocity",
+        "Is zero because the speed is constant",
+        "Equals v^2/r and points toward the centre of the circle, perpendicular to the velocity",
+        "Equals v/r and points away from the centre"
+      ],
+      "answer": 2,
+      "explain": "a_c = v^2/r، اتجاهها ناحية المركز وعمودية على المسار، مش في اتجاه الحركة."
+    },
+    {
+      "q": "For a particle in uniform circular motion, the period T and the angular speed omega are related by:",
+      "options": [
+        "T = v / (2 pi r) and omega = 2 pi T",
+        "T = 2 pi r / v and omega = 2 pi / T",
+        "T = 2 pi / v and omega = v / r",
+        "T = 2 pi v / r and omega = T / 2 pi"
+      ],
+      "answer": 1,
+      "explain": "الدورة الكاملة طولها 2 pi r والسرعة v، فـ T = 2 pi r / v، ومعدل الدوران omega = 2 pi / T بالراديان لكل ثانية."
+    },
+    {
+      "q": "A particle moves in a circle of radius 0.50 m at a constant speed of 4.0 m/s. Its centripetal acceleration is:",
+      "options": [
+        "16 m/s^2",
+        "8.0 m/s^2",
+        "2.0 m/s^2",
+        "32 m/s^2"
+      ],
+      "answer": 3,
+      "explain": "بنعوض في a_c = v^2 / r: 16 / 0.50 = 32 m/s^2، والعجلة دي ناحية مركز الدايرة."
+    }
+  ]
+}

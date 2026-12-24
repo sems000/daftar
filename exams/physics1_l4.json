@@ -1,0 +1,137 @@
+{
+  "lecture": "Physics 1 - Lecture 4",
+  "questions": [
+    {
+      "q": "In the absence of air resistance, objects dropped near the Earth's surface:",
+      "options": [
+        "Fall with a speed that stays constant",
+        "Fall with the same constant acceleration regardless of their mass",
+        "Fall with an acceleration that increases with height",
+        "Fall faster if their mass is larger"
+      ],
+      "answer": 1,
+      "explain": "من غير مقاومة هواء كل الأجسام بتقع بنفس العجلة الثابتة g، مهما كانت كتلتها."
+    },
+    {
+      "q": "The acceleration of a freely falling object near the Earth's surface is:",
+      "options": [
+        "Changing with the object's speed",
+        "Zero, because gravity is balanced",
+        "9.80 m/s^2 directed upward",
+        "g, about 9.80 m/s^2, directed downward"
+      ],
+      "answer": 3,
+      "explain": "العجلة g حوالي 9.80 m/s^2 واتجاهها لتحت، ولو خدنا لأعلى موجب تبقى a_y = -g = -9.80 m/s^2."
+    },
+    {
+      "q": "A stone is dropped from rest. How far does it fall in 2.0 s? (g = 9.8 m/s^2)",
+      "options": [
+        "19.6 m",
+        "39.2 m",
+        "4.9 m",
+        "9.8 m"
+      ],
+      "answer": 0,
+      "explain": "من السكون y = 0.5 g t^2 = 0.5 x 9.8 x 4 = 19.6 متر."
+    },
+    {
+      "q": "A ball is thrown straight up with a speed of 19.6 m/s. How long does it take to reach its maximum height? (g = 9.8 m/s^2)",
+      "options": [
+        "4.0 s",
+        "1.0 s",
+        "2.0 s",
+        "9.8 s"
+      ],
+      "answer": 2,
+      "explain": "عند أقصى ارتفاع v = 0، ومن v = v0 - g t نطلع t = 19.6 / 9.8 = 2.0 ثانية."
+    },
+    {
+      "q": "At the highest point of the path of a ball thrown vertically upward:",
+      "options": [
+        "Both its velocity and acceleration are zero",
+        "Its velocity is maximum and acceleration is zero",
+        "Its velocity is zero but its acceleration is still g downward",
+        "Its acceleration reverses to upward"
+      ],
+      "answer": 2,
+      "explain": "السرعة بتساوي صفر لحظة بس، لكن العجلة فضلت g لتحت طول الوقت."
+    },
+    {
+      "q": "For a ball thrown vertically upward and caught again at the same height, which statement is correct?",
+      "options": [
+        "The time going up equals the time coming down, and it returns with the same speed but opposite direction",
+        "It returns with the same velocity vector",
+        "The time going up is larger than the time coming down",
+        "It returns with a smaller speed than it was thrown"
+      ],
+      "answer": 0,
+      "explain": "الزمن لأعلى بيساوي الزمن لنازل، والسرعة عند الرجوع نفس المقدار واتجاه معاكس، يعني v = -v0."
+    },
+    {
+      "q": "Which statement about a freely falling object is correct?",
+      "options": [
+        "Its acceleration is zero at the top of its path",
+        "It moves with constant velocity",
+        "Its acceleration increases as it falls",
+        "It moves under a constant downward acceleration, so its velocity changes at a constant rate"
+      ],
+      "answer": 3,
+      "explain": "السقوط الحر هو حركة بعجلة ثابتة لتحت، فالسرعة بتتغير بمعدل ثابت مش بسرعة ثابتة."
+    },
+    {
+      "q": "The value of g:",
+      "options": [
+        "Is the same everywhere in the Universe",
+        "Decreases as the altitude above the Earth increases",
+        "Depends on the mass of the falling object",
+        "Increases as the altitude increases"
+      ],
+      "answer": 1,
+      "explain": "g بتقل مع زيادة الارتفاع عن سطح الأرض، وعشان كده بنقول 9.80 m/s^2 قرب السطح بس."
+    },
+    {
+      "q": "Projectile motion is analyzed with which two assumptions?",
+      "options": [
+        "The acceleration of free fall is constant and directed downward, and air resistance is negligible",
+        "Air resistance is large and the acceleration is constant",
+        "The velocity is constant in both directions",
+        "The horizontal acceleration equals g and the vertical acceleration is zero"
+      ],
+      "answer": 0,
+      "explain": "بنفترض عجلة سقوط حر ثابتة لتحت ومقاومة الهواء مهملة، وبعدها الحركة بتبقى قطع مكافئ."
+    },
+    {
+      "q": "Neglecting air resistance, the path (trajectory) of a projectile is:",
+      "options": [
+        "A vertical line",
+        "A straight line",
+        "A parabola",
+        "A circle"
+      ],
+      "answer": 2,
+      "explain": "الجسم المقذوف مساره قطع مكافئ لأن الحركة الأفقية بسرعة ثابتة والرأسية بعجلة ثابتة."
+    },
+    {
+      "q": "In projectile motion, the horizontal and vertical motions are:",
+      "options": [
+        "Both with constant velocity",
+        "Independent, with ax = 0 and ay = -g",
+        "Both with constant acceleration equal to g",
+        "Dependent, with ax = ay = -g"
+      ],
+      "answer": 1,
+      "explain": "بنفصل الحركة لحركتين مستقلتين: أفقية بسرعة ثابتة (ax = 0) ورأسية بعجلة -g."
+    },
+    {
+      "q": "For a particle moving in two dimensions, the magnitude of the displacement vector:",
+      "options": [
+        "Equals the path length in every case",
+        "Has no relation to the path length",
+        "Is always greater than the path length",
+        "Is always less than or equal to the path length travelled"
+      ],
+      "answer": 3,
+      "explain": "طول الإزاحة |Δr| أصغر من طول المسار أو يساويه، وبيتساووا بس في الحركة في خط مستقيم من غير رجوع."
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+{
+  "lecture": "Physics 1 - Lecture 3",
+  "questions": [
+    {
+      "q": "Which of the following is a scalar quantity?",
+      "options": [
+        "Displacement",
+        "Mass",
+        "Velocity",
+        "Acceleration"
+      ],
+      "answer": 1,
+      "explain": "الكتلة كمية قياسية ليها مقدار ووحدة بس من غير اتجاه، إنما السرعة والإزاحة والعجلة كلهم متجهات."
+    },
+    {
+      "q": "A vector quantity is completely specified by:",
+      "options": [
+        "A number and a sign",
+        "A direction only",
+        "A magnitude only",
+        "A magnitude with its unit and a direction"
+      ],
+      "answer": 3,
+      "explain": "المتجه لازم يتحدد بمقدار (مع الوحدة) واتجاه، مش مقدار بس."
+    },
+    {
+      "q": "In polar coordinates a point is given by (r, theta), where theta is measured:",
+      "options": [
+        "Counterclockwise from the positive x axis",
+        "From the origin toward the negative y axis",
+        "From the positive x axis toward the negative x axis",
+        "Clockwise from the positive y axis"
+      ],
+      "answer": 0,
+      "explain": "في الإحداثيات القطبية الزاوية theta بتتقاس عكس عقارب الساعة من المحور x الموجب."
+    },
+    {
+      "q": "For a vector of magnitude A making an angle theta with the positive x axis, the y component is:",
+      "options": [
+        "A cos(theta)",
+        "A tan(theta)",
+        "A sin(theta)",
+        "A / sin(theta)"
+      ],
+      "answer": 2,
+      "explain": "المركبة الأفقية Ax = A cos theta والرأسية Ay = A sin theta."
+    },
+    {
+      "q": "A vector has components Ax = -3.50 m and Ay = -2.50 m. Its magnitude is:",
+      "options": [
+        "1.00 m",
+        "6.00 m",
+        "4.30 m",
+        "2.50 m"
+      ],
+      "answer": 2,
+      "explain": "المقدار = الجذر التربيعي لـ (3.50^2 + 2.50^2) = 4.30 متر."
+    },
+    {
+      "q": "For the same vector (Ax = -3.50 m, Ay = -2.50 m), the direction measured counterclockwise from the +x axis is about:",
+      "options": [
+        "216 degrees",
+        "35.5 degrees",
+        "324 degrees",
+        "144 degrees"
+      ],
+      "answer": 0,
+      "explain": "الزاوية المرجعية 35.5 درجة، وبما إن المركبتين سالبتين فهو في الربع الثالث، فـ 180 + 35.5 = 216 درجة."
+    },
+    {
+      "q": "If a vector makes an angle theta = 120 degrees with the positive x axis, then:",
+      "options": [
+        "Ax and Ay are both positive",
+        "Ax is positive and Ay is negative",
+        "Ax and Ay are both negative",
+        "Ax is negative and Ay is positive"
+      ],
+      "answer": 3,
+      "explain": "120 درجة في الربع الثاني، فـ cos سالب و sin موجب، يعني Ax سالبة و Ay موجبة."
+    },
+    {
+      "q": "If theta = 225 degrees, then:",
+      "options": [
+        "Ax is negative and Ay is positive",
+        "Ax and Ay are both negative",
+        "Ax and Ay are both positive",
+        "Ax is positive and Ay is negative"
+      ],
+      "answer": 1,
+      "explain": "225 درجة في الربع الثالث، فالمركبتين الاتنين سالبتين."
+    },
+    {
+      "q": "If A = 2i + 2j and B = 2i - 4j, then A + B equals:",
+      "options": [
+        "4i - 2j",
+        "0i - 2j",
+        "4i + 6j",
+        "2i - 2j"
+      ],
+      "answer": 0,
+      "explain": "بنجمع المركبات المتشابهة: (2+2)i = 4i و (2-4)j = -2j."
+    },
+    {
+      "q": "The negative of a vector A, written -A, is a vector that:",
+      "options": [
+        "Has the opposite magnitude and the same direction",
+        "Always points along the x axis",
+        "Has the same magnitude as A but the opposite direction",
+        "Has zero magnitude"
+      ],
+      "answer": 2,
+      "explain": "سالب المتجه له نفس المقدار واتجاه معاكس، وطرح المتجهات A - B = A + (-B)."
+    },
+    {
+      "q": "In the head-to-tail method of vector addition:",
+      "options": [
+        "Only perpendicular vectors can be added",
+        "The resultant is drawn from the tail of the first vector to the head of the last one",
+        "The resultant always has a magnitude equal to the sum of the magnitudes",
+        "The vectors are placed head to head and the resultant is the difference"
+      ],
+      "answer": 1,
+      "explain": "بنرسم المتجهات ورا بعض، والمحصلة من ذيل الأول لرأس الأخير، والجمع عملية إبدالية وتجميعية."
+    },
+    {
+      "q": "The unit vectors i, j and k are:",
+      "options": [
+        "Scalars used to measure angles",
+        "Vectors whose magnitude equals the magnitude of A",
+        "The components of any vector",
+        "Perpendicular unit vectors pointing along the x, y and z axes"
+      ],
+      "answer": 3,
+      "explain": "i و j و k متجهات وحدة متعامدة مقدار كل واحد 1، وبتشاور على اتجاهات x و y و z."
+    }
+  ]
+}

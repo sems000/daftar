@@ -1,0 +1,137 @@
+{
+  "lecture": "Physics 1 - Lecture 9",
+  "questions": [
+    {
+      "q": "Which statement about electric charge is correct?",
+      "options": [
+        "A neutral object cannot be attracted to a charged object",
+        "There are two kinds of charge, and charges of the same kind repel each other while opposite charges attract",
+        "Two positive charges attract each other",
+        "There is only one kind of charge, which always repels"
+      ],
+      "answer": 1,
+      "explain": "فيه نوعين شحنة، والمتشابهين بيتنافروا والمختلفين بيتجاذبوا."
+    },
+    {
+      "q": "Electric charge in an isolated system is:",
+      "options": [
+        "A continuous quantity that can take any value",
+        "Created whenever two objects are rubbed together",
+        "Destroyed when a positive and a negative charge meet",
+        "Conserved, and it comes in multiples of the elementary charge e"
+      ],
+      "answer": 3,
+      "explain": "الشحنة محفوظة في النظام المعزول، ومكمّاة يعني بتيجي في مضاعفات الشحنة الأولية e."
+    },
+    {
+      "q": "Which of the following is a conductor?",
+      "options": [
+        "Copper",
+        "Dry wood",
+        "Rubber",
+        "Glass"
+      ],
+      "answer": 0,
+      "explain": "النحاس والألومنيوم والفضة موصلات، إنما الزجاج والمطاط والخشب الجاف عوازل."
+    },
+    {
+      "q": "Charging an object by induction means:",
+      "options": [
+        "The object is touched by a charged rod so charge flows into it",
+        "The object is heated until it loses its charge",
+        "A charged object is brought near a neutral conductor and separates its charges without touching it",
+        "Two objects are rubbed together until charges transfer"
+      ],
+      "answer": 2,
+      "explain": "في الشحن بالحث مفيش تلامس، الشحنة القريبة بتفصل شحنات الموصل وبتخلي الطرف البعيد ياخد شحنة مخالفة."
+    },
+    {
+      "q": "Coulomb's law for two point charges states that the electric force:",
+      "options": [
+        "Depends on the masses of the two charges",
+        "Is inversely proportional to the product of the charges",
+        "Is proportional to the product of the charges and inversely proportional to the square of the distance between them",
+        "Is proportional to the sum of the charges and proportional to the distance"
+      ],
+      "answer": 2,
+      "explain": "F = k |q1 q2| / r^2، والقوتين على الشحنتين متساويتين في المقدار ومتعاكستين، يعني بتخضع لقانون نيوتن الثالث."
+    },
+    {
+      "q": "Three point charges are at the corners of a right triangle with q1 = q3 = 5.00 uC, q2 = -2.00 uC and a = 0.100 m. The magnitude of the force that q2 exerts on q3 is:",
+      "options": [
+        "8.99 N",
+        "4.50 N",
+        "18.0 N",
+        "11.2 N"
+      ],
+      "answer": 0,
+      "explain": "F23 = k q2 q3 / a^2 = 8.9876x10^9 x (2.00x10^-6)(5.00x10^-6) / (0.100)^2 = 8.99 نيوتن، وقوة تجاذب."
+    },
+    {
+      "q": "In the same triangle, the magnitude of the force that q1 exerts on q3 (the distance is sqrt(2) a) is:",
+      "options": [
+        "5.60 N",
+        "8.99 N",
+        "22.4 N",
+        "11.2 N"
+      ],
+      "answer": 3,
+      "explain": "المسافة بين q1 و q3 هي الجذر التربيعي لـ2 مضروب في a، فالقوة = k q1 q3 / (2a^2) = 11.2 نيوتن وقوة تنافر."
+    },
+    {
+      "q": "In the same triangle, the x component of the resultant force on q3 is -1.04 N and the y component is 7.94 N. This means the net force on q3 points:",
+      "options": [
+        "Downward and toward the left",
+        "Upward and toward the left",
+        "Upward and toward the right",
+        "Straight down"
+      ],
+      "answer": 1,
+      "explain": "المركبة x سالبة والمركبة y موجبة، فالنتيجة فوق وشمال، يعني F3 = (-1.04 i + 7.94 j) نيوتن."
+    },
+    {
+      "q": "A positive charge q1 = 15.0 uC is at x = 2.00 m and q2 = 6.00 uC is at the origin. The point on the x axis where the net force on a third charge q3 is zero is at:",
+      "options": [
+        "x = 0.775 m",
+        "x = 1.00 m",
+        "x = 0.500 m",
+        "x = 1.50 m"
+      ],
+      "answer": 0,
+      "explain": "بنعادل القوتين k q1 q3/(2-x)^2 = k q2 q3/x^2، فيطلع x = 0.775 متر، والاتزان ده غير مستقر لو حركنا q3 شوية."
+    },
+    {
+      "q": "The electric field E at a point is defined as:",
+      "options": [
+        "The potential energy per unit charge, with SI unit volt",
+        "The force on a test charge multiplied by that charge",
+        "The electric force on a test charge divided by that charge, with SI unit N/C",
+        "The charge divided by the force"
+      ],
+      "answer": 2,
+      "explain": "E = F / q0 ووحدتها نيوتن لكل كولوم، والمجال موجود حتى لو مفيش شحنة اختبار، الشحنة بس بتكتشفه."
+    },
+    {
+      "q": "The direction of the electric field at a point is:",
+      "options": [
+        "The direction of motion of the source charge",
+        "The direction of the force that a positive test charge would experience there",
+        "The direction of the force on a negative test charge",
+        "Always away from the Earth"
+      ],
+      "answer": 1,
+      "explain": "المجال اتجاهه في اتجاه القوة على شحنة اختبار موجبة، والشحنة السالبة قوتها عكس المجال."
+    },
+    {
+      "q": "A test charge of 3 uC is at a point where an external electric field is 4x10^6 N/C to the right. The test charge is replaced by one of -3 uC. The external electric field at that point:",
+      "options": [
+        "Doubles in magnitude",
+        "Reverses direction",
+        "Becomes zero",
+        "Is unaffected, but the force on the new charge reverses direction"
+      ],
+      "answer": 3,
+      "explain": "المجال خاصية للمصدر مش لشحنة الاختبار، فبيفضل زي ما هو، اللي بيتغير اتجاه القوة على الشحنة السالبة."
+    }
+  ]
+}

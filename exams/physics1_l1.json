@@ -1,38 +1,137 @@
 {
- "lecture": "Physics 1 - Lecture 1",
- "questions": [
-  {
-   "q": "Which of these is a base quantity in the SI system?",
-   "options": [
-    "Speed",
-    "Area",
-    "Temperature",
-    "Acceleration"
-   ],
-   "answer": 2,
-   "explain": "درجة الحرارة كمية أساسية في النظام الدولي، أما السرعة والمساحة والتسارع فكلها كميات مشتقة منها."
-  },
-  {
-   "q": "What are the dimensions of speed (v) in dimensional analysis?",
-   "options": [
-    "L",
-    "L / T",
-    "L / T²",
-    "M / T"
-   ],
-   "answer": 1,
-   "explain": "السرعة = المسافة ÷ الزمن، فأبعادها طول على زمن L / T. أما L / T² فهي أبعاد التسارع."
-  },
-  {
-   "q": "Which prefix stands for 10⁻⁶?",
-   "options": [
-    "Mega",
-    "Micro",
-    "Kilo",
-    "Nano"
-   ],
-   "answer": 1,
-   "explain": "ميكرو تعني 10 أس سالب 6، وميجا 10 أس 6، وكيلو 10 أس 3، ونانو 10 أس سالب 9."
-  }
- ]
+  "lecture": "Physics 1 - Lecture 1",
+  "questions": [
+    {
+      "q": "Modern physics is based mainly on:",
+      "options": [
+        "Pure mathematical proof with no measurement",
+        "Experimental observations and quantitative measurements",
+        "Memorising the laws of chemistry",
+        "Philosophical argument about nature"
+      ],
+      "answer": 1,
+      "explain": "الفيزياء كلها مبنية على المشاهدة والتجربة والقياس الكمي، وأي نظرية لازم تتأكد بالتجربة."
+    },
+    {
+      "q": "A measurement standard must satisfy which two conditions?",
+      "options": [
+        "It must be redefined every year to stay accurate",
+        "It must be cheap and easy to make",
+        "It must be based on the human body and be easy to remember",
+        "It must give the same result for different people in different places and must not change with time"
+      ],
+      "answer": 3,
+      "explain": "الشرطين اللي في المحاضرة: نفس النتيجة لأي حد وفي أي مكان، ومتتغيرش مع الزمن."
+    },
+    {
+      "q": "In 1120 the king of England defined the yard as:",
+      "options": [
+        "The distance from the tip of his nose to the end of his outstretched arm",
+        "The length of his royal foot",
+        "1 650 763.73 wavelengths of krypton light",
+        "The distance between two marks on a metal bar"
+      ],
+      "answer": 0,
+      "explain": "الياردة الإنجليزية سنة 1120 كانت من طرف أنفه لآخر إيده الممدودة، والقدم الفرنسية كانت قدم الملك لويس الرابع عشر."
+    },
+    {
+      "q": "In 1960, an international committee:",
+      "options": [
+        "Redefined the meter in terms of the speed of light",
+        "Replaced the kilogram with a spring balance",
+        "Established a set of standards for the fundamental quantities of science",
+        "Defined the second using the cesium-133 atom"
+      ],
+      "answer": 2,
+      "explain": "سنة 1960 اللجنة الدولية حددت معايير الكميات الأساسية، وبعدها جت تعريفات المتر والثانية الجديدة."
+    },
+    {
+      "q": "According to the 1983 definition, the meter is the distance that light travels in vacuum during:",
+      "options": [
+        "9 192 631 770 seconds",
+        "1 second",
+        "1/299 792 458 of a second",
+        "1 650 763.73 seconds"
+      ],
+      "answer": 2,
+      "explain": "تعريف 1983: المتر هو المسافة اللي يقطعها النور في الفراغ في 1/299792458 من الثانية."
+    },
+    {
+      "q": "Using the 1983 definition of the meter, the speed of light in vacuum is:",
+      "options": [
+        "3.00 x 10^8 m/s",
+        "1.65 x 10^6 m/s",
+        "9.19 x 10^9 m/s",
+        "3.00 x 10^6 m/s"
+      ],
+      "answer": 0,
+      "explain": "لأن النور بيقطع 299792458 متر في ثانية واحدة، يعني c حوالي 3.00x10^8 m/s."
+    },
+    {
+      "q": "In the 1960s the meter was defined as 1 650 763.73 wavelengths of orange-red light from krypton-86. One wavelength is about:",
+      "options": [
+        "1.65 x 10^6 m",
+        "1.65 x 10^-6 m",
+        "6.06 x 10^-9 m",
+        "6.06 x 10^-7 m"
+      ],
+      "answer": 3,
+      "explain": "1 مقسوم على 1650763.73 بيساوي 6.06x10^-7 متر، يعني حوالي 606 نانومتر."
+    },
+    {
+      "q": "The second was redefined in 1967 as:",
+      "options": [
+        "(1/60)(1/60)(1/24) of a mean solar day",
+        "9 192 631 770 times the period of vibration of radiation from the cesium-133 atom",
+        "The time light takes to cross one meter",
+        "1/299 792 458 of a mean solar day"
+      ],
+      "answer": 1,
+      "explain": "التعريف القديم كان جزء من اليوم الشمسي، وده بيتغير مع دوران الأرض، فاتغير لاهتزازات ذرة السيزيوم-133."
+    },
+    {
+      "q": "The kilogram is defined as the mass of:",
+      "options": [
+        "A specific platinum-iridium alloy cylinder kept in France",
+        "The mass of the cesium-133 atom",
+        "A block of carbon kept in the USA",
+        "One litre of pure water at 4 degrees"
+      ],
+      "answer": 0,
+      "explain": "الكيلوجرام هو كتلة أسطوانة من سبيكة بلاتين-إيريديوم محفوظة في فرنسا."
+    },
+    {
+      "q": "In dimensional analysis, the dimensions of length, mass and time are written as:",
+      "options": [
+        "l, m and t",
+        "X, Y and Z",
+        "L, M and T",
+        "D, K and S"
+      ],
+      "answer": 2,
+      "explain": "الرموز في الكتاب: L للطول وM للكتلة وT للزمن، والأقواس [] معناها أبعاد الكمية زي [v]=L/T."
+    },
+    {
+      "q": "Which of these equations is dimensionally INCORRECT?",
+      "options": [
+        "v = v0 + at",
+        "x = vt^2 + 0.5 at",
+        "x = vt + 0.5 at^2",
+        "x = 0.5 at^2"
+      ],
+      "answer": 1,
+      "explain": "في المعادلة الغلط الحد vt^2 أبعاده L.T مش L، فالأبعاد مش متساوية على الطرفين."
+    },
+    {
+      "q": "For a particle moving in a circle, dimensional analysis of a = k r^n v^m gives:",
+      "options": [
+        "n = 1, m = 2",
+        "n = -1, m = 1",
+        "n = 2, m = -1",
+        "n = -1, m = 2"
+      ],
+      "answer": 3,
+      "explain": "لازم L/T^2 = L^(n+m)/T^m، فيطلع m=2 و n=-1، وده اللي بيدي a = k v^2/r."
+    }
+  ]
 }

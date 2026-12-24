@@ -1,0 +1,137 @@
+{
+  "lecture": "Physics 1 - Lecture 6&7",
+  "questions": [
+    {
+      "q": "In mechanics, a force is best described as:",
+      "options": [
+        "A property that every moving object carries",
+        "An interaction between an object and its environment that can change its velocity",
+        "A quantity that always equals the mass of the object",
+        "Another name for the acceleration of an object"
+      ],
+      "answer": 1,
+      "explain": "القوة هي تفاعل بين الجسم والوسط حواليه، وممكن يغير سرعته. فيه قوى تلامس زي الشد والاحتكاك وقوى مجال زي الجاذبية."
+    },
+    {
+      "q": "Newton's first law states that an object at rest, or moving with constant velocity, will stay that way:",
+      "options": [
+        "Unless its mass changes",
+        "Only if no force at all exists in the Universe",
+        "Only for a short time, then it stops by itself",
+        "Unless a net external force acts on it"
+      ],
+      "answer": 3,
+      "explain": "قانون نيوتن الأول: الجسم بيفضل ساكن أو بسرعة ثابتة إلا لو أثّرت عليه محصلة قوة خارجية، وده معنى القصور الذاتي."
+    },
+    {
+      "q": "An object weighs 180 N on the Earth. On the Moon, where g is about one sixth of that on the Earth, its weight is about:",
+      "options": [
+        "30 N",
+        "60 N",
+        "1080 N",
+        "180 N"
+      ],
+      "answer": 0,
+      "explain": "الوزن = mg، فلو g بقت سدس قيمتها الوزن يبقى 180 / 6 = 30 نيوتن، لكن الكتلة هي هي في المكانين."
+    },
+    {
+      "q": "Newton's second law says that the acceleration of an object is:",
+      "options": [
+        "Independent of the mass if the force is constant",
+        "Directly proportional to its mass and inversely proportional to the net force",
+        "Directly proportional to the net force and inversely proportional to its mass",
+        "Always in the direction opposite to the net force"
+      ],
+      "answer": 2,
+      "explain": "a بتزيد مع محصلة القوة وب تقل مع الكتلة، يعني a = F_net / m."
+    },
+    {
+      "q": "A book rests on a table. Which pair of forces is an action-reaction pair according to Newton's third law?",
+      "options": [
+        "The normal force of the table on the book and the weight of the table",
+        "The weight of the book and the normal force of the table on the book",
+        "The Earth pulling the book down and the book pulling the Earth up",
+        "The weight of the book and the weight of the table"
+      ],
+      "answer": 2,
+      "explain": "الفعل ورد الفعل بيكونوا على جسمين مختلفين ومن نفس النوع، والوزن والقوة العمودية مش زوج فعل ورد فعل لأنهم على نفس الجسم."
+    },
+    {
+      "q": "A monitor sits at rest on a table. The normal force n that the table exerts on the monitor:",
+      "options": [
+        "Has the same magnitude as the monitor's weight, because the acceleration is zero",
+        "Is the reaction partner of the monitor's weight",
+        "Is always larger than the monitor's weight",
+        "Is zero because the monitor is at rest"
+      ],
+      "answer": 0,
+      "explain": "الجهاز في اتزان فمحصلة القوى صفر، يعني n - F_g = 0، فالقوة العمودية بتساوي الوزن في المقدار."
+    },
+    {
+      "q": "A traffic light of weight 122 N hangs from two cables making 37 and 53 degrees with the horizontal. The tension in the cable at 53 degrees is:",
+      "options": [
+        "122 N",
+        "73.4 N",
+        "61.0 N",
+        "97.4 N"
+      ],
+      "answer": 3,
+      "explain": "من حل معادلتي الاتزان T1 = 73.4 نيوتن للكابل 37 درجة، و T2 = 97.4 نيوتن للكابل 53 درجة، يعني الكابل الأقرب للرأسي فيه شد أكبر."
+    },
+    {
+      "q": "In that example each cable breaks if its tension exceeds 100 N. With T1 = 73.4 N and T2 = 97.4 N:",
+      "options": [
+        "Both cables break",
+        "Neither cable breaks, because both tensions are below 100 N",
+        "Only the cable at 37 degrees breaks",
+        "The cable at 53 degrees breaks because 97.4 N is above the limit"
+      ],
+      "answer": 1,
+      "explain": "أكبر شد هو 97.4 نيوتن وهو أقل من 100، فالكابلات بتستحمل والوزن مش هيقطعها."
+    },
+    {
+      "q": "Two blocks of masses m1 and m2 (m1 > m2) are in contact on a frictionless surface and a force F pushes m1. The contact force that m1 exerts on m2 is:",
+      "options": [
+        "m2 F / (m1 + m2)",
+        "F",
+        "m1 F / (m1 + m2)",
+        "m2 F / m1"
+      ],
+      "answer": 0,
+      "explain": "الاتنين بيتحركوا بنفس العجلة a = F/(m1+m2)، والقوة اللي بتحرك m2 هي m2 a = m2 F/(m1+m2)."
+    },
+    {
+      "q": "Which statement about static and kinetic friction is correct?",
+      "options": [
+        "fs always equals mu_s n, and fk is always larger than fs",
+        "Both are independent of the normal force",
+        "fs can be up to mu_s n, while the kinetic friction is fk = mu_k n, and usually mu_k < mu_s",
+        "mu_s and mu_k have the units of newtons"
+      ],
+      "answer": 2,
+      "explain": "الاحتكاك السكوني ممكن ياخد أي قيمة لحد fs,max = mu_s n، أما الحركي فثابت fk = mu_k n، وعادة mu_k أصغر من mu_s."
+    },
+    {
+      "q": "A block on a rough incline is slowly tilted until it just starts to slip at angle theta_c. Then the coefficient of static friction equals:",
+      "options": [
+        "cos(theta_c)",
+        "tan(theta_c)",
+        "1 / tan(theta_c)",
+        "sin(theta_c)"
+      ],
+      "answer": 1,
+      "explain": "عند لحظة بداية الانزلاق mg sin theta = mu_s mg cos theta، فبالقسمة mu_s = tan theta_c، وده طريقة سهلة لقياس المعامل."
+    },
+    {
+      "q": "The coefficient of friction between two surfaces:",
+      "options": [
+        "Increases when the contact area is made larger",
+        "Is measured in newtons",
+        "Equals the friction force divided by the mass",
+        "Is a dimensionless number that does not depend on the area of contact"
+      ],
+      "answer": 3,
+      "explain": "معامل الاحتكاك رقم من غير وحدة، ومستقل عن مساحة التلامس، وبيعتمد على طبيعة السطحين."
+    }
+  ]
+}

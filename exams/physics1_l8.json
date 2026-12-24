@@ -1,0 +1,137 @@
+{
+  "lecture": "Physics 1 - Lecture 8",
+  "questions": [
+    {
+      "q": "The work done by a constant force F on a system is:",
+      "options": [
+        "A vector equal to F times the displacement",
+        "F times the displacement times cos(theta), and it is a scalar",
+        "Always equal to F times the displacement whatever the angle",
+        "F divided by the displacement"
+      ],
+      "answer": 1,
+      "explain": "W = F Δr cos theta، والشغل كمية قياسية حتى لو اتحسب من متجهين."
+    },
+    {
+      "q": "A force does zero work on an object when:",
+      "options": [
+        "The displacement is very large",
+        "The force is larger than the weight",
+        "The force is in the same direction as the displacement",
+        "The force is perpendicular to the displacement, so theta = 90 degrees"
+      ],
+      "answer": 3,
+      "explain": "لأن cos 90 = 0، وده سبب إن القوة العمودية والجاذبية على جسم بيتحرك أفقيا شغلهم صفر."
+    },
+    {
+      "q": "A force Fx = 5.0 N acts from x = 0 to x = 4.0 m, then falls linearly to zero at x = 6.0 m. The work done from x = 0 to x = 4.0 m is:",
+      "options": [
+        "20 J",
+        "5.0 J",
+        "30 J",
+        "25 J"
+      ],
+      "answer": 0,
+      "explain": "الشغل مساحة المستطيل = 5.0 x 4.0 = 20 جول."
+    },
+    {
+      "q": "For the same force, the total work done from x = 0 to x = 6.0 m is:",
+      "options": [
+        "30 J",
+        "5.0 J",
+        "25 J",
+        "20 J"
+      ],
+      "answer": 2,
+      "explain": "بنجمع مساحة المستطيل 20 جول مع مساحة المثلث 0.5 x 5.0 x 2.0 = 5.0 جول، يبقى الإجمالي 25 جول."
+    },
+    {
+      "q": "For two vectors A and B, the scalar (dot) product A.B equals:",
+      "options": [
+        "A vector perpendicular to both A and B",
+        "The sum of their magnitudes",
+        "AB cos(theta), and it is zero when the vectors are perpendicular",
+        "AB sin(theta), and it is maximum when they are perpendicular"
+      ],
+      "answer": 2,
+      "explain": "A.B = AB cos theta، وبيساوي صفر لما يكونوا متعامدين، ويساوي AB لما يكونوا في نفس الاتجاه."
+    },
+    {
+      "q": "The spring force is written Fs = -kx. The negative sign means that:",
+      "options": [
+        "The force is always directed opposite to the displacement from equilibrium",
+        "The spring constant is negative",
+        "The spring cannot be compressed",
+        "The force is always negative"
+      ],
+      "answer": 0,
+      "explain": "الإشارة السالبة معناها إن قوة الزنبرك عكس اتجاه الإزاحة عن موضع الاتزان، وده قانون هوك."
+    },
+    {
+      "q": "A block on a spring moves from xi = -xmax to xf = xmax. The net work done by the spring force over this full trip is:",
+      "options": [
+        "0.5 k xmax^2",
+        "+k xmax^2",
+        "-k xmax^2",
+        "Zero, because the positive and negative parts cancel"
+      ],
+      "answer": 3,
+      "explain": "من -xmax لصفر الشغل موجب 0.5 k xmax^2، ومن صفر لـ xmax سالب بنفس المقدار، فالمجموع صفر."
+    },
+    {
+      "q": "The kinetic energy of a particle of mass m moving with speed v is:",
+      "options": [
+        "m v^2, a vector along the velocity",
+        "0.5 m v^2, a scalar that is never negative",
+        "m g h, measured in joules",
+        "0.5 m v, a scalar"
+      ],
+      "answer": 1,
+      "explain": "الطاقة الحركية K = 0.5 m v^2، كمية قياسية ودايما موجبة لأنها بتعتمد على مربع السرعة."
+    },
+    {
+      "q": "The work-kinetic energy theorem states that:",
+      "options": [
+        "The net work done on a particle equals the change in its kinetic energy, Wnet = Kf - Ki",
+        "The kinetic energy equals the work divided by the time",
+        "The work done equals the change in the mass of the particle",
+        "The net work always equals the kinetic energy itself"
+      ],
+      "answer": 0,
+      "explain": "Wnet = ΔK، فلو الشغل الكلي موجب السرعة بتزيد، ولو سالب السرعة بتقل."
+    },
+    {
+      "q": "A 2.0 kg object moves at 3.0 m/s. Its kinetic energy is:",
+      "options": [
+        "3.0 J",
+        "18 J",
+        "9.0 J",
+        "6.0 J"
+      ],
+      "answer": 2,
+      "explain": "K = 0.5 x 2.0 x 3.0^2 = 9.0 جول."
+    },
+    {
+      "q": "A book is lifted slowly from yi to yf and then held at rest. The work done by the applied force equals:",
+      "options": [
+        "The kinetic energy of the book",
+        "The change in gravitational potential energy, m g yf - m g yi",
+        "Zero, because the book ends at rest",
+        "The weight of the book divided by the height"
+      ],
+      "answer": 1,
+      "explain": "الشغل الخارجي بيتحول لطاقة وضع جاذبية، فـ W_ext = ΔU_g = mg(yf - yi)، والطاقة دي بتعتمد على الارتفاع الرأسي بس."
+    },
+    {
+      "q": "In the system approach, the system boundary is:",
+      "options": [
+        "Always the surface of the Earth",
+        "The path followed by the object",
+        "The outer surface of the object only",
+        "An imaginary surface that divides the Universe into the system and its environment"
+      ],
+      "answer": 3,
+      "explain": "حدود النظام سطح تخيلي بيفصل النظام عن الوسط حواليه، وأي تأثير من الوسط بيعدي من خلال الحدود دي."
+    }
+  ]
+}

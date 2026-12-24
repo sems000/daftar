@@ -1,0 +1,137 @@
+{
+  "lecture": "Physics 1 - Lecture 2",
+  "questions": [
+    {
+      "q": "Kinematics differs from dynamics because kinematics:",
+      "options": [
+        "Deals only with objects at rest",
+        "Describes the motion of objects without regard to its cause",
+        "Explains motion in terms of the forces acting on it",
+        "Studies only circular motion"
+      ],
+      "answer": 1,
+      "explain": "الكينماتيكا بتوصف الحركة من غير ما تسأل عن سببها، والديناميكا هي اللي بتربط الحركة بالقوى."
+    },
+    {
+      "q": "The three types of motion classified in the lecture are:",
+      "options": [
+        "Uniform, accelerated and free",
+        "Static, kinetic and dynamic",
+        "Linear, circular and parabolic",
+        "Translational, rotational and vibrational"
+      ],
+      "answer": 3,
+      "explain": "المحاضرة صنفت الحركة لثلاث أنواع: انتقالية ودورانية واهتزازية."
+    },
+    {
+      "q": "A car moves from x = 30 m to x = 52 m in 10 s. Its average velocity in this interval is:",
+      "options": [
+        "2.2 m/s",
+        "22 m/s",
+        "5.2 m/s",
+        "3.0 m/s"
+      ],
+      "answer": 0,
+      "explain": "متوسط السرعة المتجهة = (52 - 30) / 10 = 2.2 m/s، وهو ميل الخط في منحنى الموقع-الزمن."
+    },
+    {
+      "q": "Displacement differs from distance because displacement:",
+      "options": [
+        "Is always larger than the distance travelled",
+        "Is always positive",
+        "Is a vector that depends only on the initial and final positions",
+        "Includes the whole path length travelled"
+      ],
+      "answer": 2,
+      "explain": "الإزاحة متجه بيعتمد على نقطة البداية والنهاية بس، والمسافة كمية قياسية بتجمع طول المسار كله."
+    },
+    {
+      "q": "Instantaneous velocity at a given instant equals:",
+      "options": [
+        "The total distance divided by the total time",
+        "The area under the x-t graph",
+        "The slope of the tangent to the x-t graph at that instant",
+        "The slope of the chord joining two points on the x-t graph"
+      ],
+      "answer": 2,
+      "explain": "السرعة اللحظية هي نهاية Δx/Δt لما Δt تقرب من الصفر، يعني ميل المماس للمنحنى في اللحظة دي."
+    },
+    {
+      "q": "Instantaneous speed is:",
+      "options": [
+        "The magnitude of the instantaneous velocity",
+        "A vector quantity",
+        "The rate of change of velocity with time",
+        "Always greater than the instantaneous velocity"
+      ],
+      "answer": 0,
+      "explain": "السرعة القياسية اللحظية هي مقدار السرعة المتجهة اللحظية، فدايما موجبة."
+    },
+    {
+      "q": "The SI unit of acceleration and its dimension are:",
+      "options": [
+        "N and ML/T^2",
+        "m/s and L/T",
+        "m^2/s and L^2/T",
+        "m/s^2 and L/T^2"
+      ],
+      "answer": 3,
+      "explain": "العجلة تغير في السرعة على الزمن، فوحدتها m/s^2 وأبعادها L/T^2."
+    },
+    {
+      "q": "The velocity of a particle is vx = 40 - 5t^2 (m/s). Its average acceleration from t = 0 to t = 2.0 s is:",
+      "options": [
+        "-5.0 m/s^2",
+        "-10 m/s^2",
+        "-20 m/s^2",
+        "+10 m/s^2"
+      ],
+      "answer": 1,
+      "explain": "عند t=0 السرعة 40 وعند t=2 السرعة 20، فالتغير -20 على زمن 2 ثانية يساوي -10 m/s^2."
+    },
+    {
+      "q": "For the same particle vx = 40 - 5t^2, the acceleration at t = 2.0 s is:",
+      "options": [
+        "-20 m/s^2",
+        "-40 m/s^2",
+        "-10 m/s^2",
+        "0"
+      ],
+      "answer": 0,
+      "explain": "العجلة اللحظية هي مشتقة السرعة: a = -10t، وعند t=2 بتبقى -20 m/s^2، وده مش زي المتوسط."
+    },
+    {
+      "q": "Which of the following is one of the four kinematic equations for constant acceleration?",
+      "options": [
+        "vxf = vxi t + ax",
+        "xf = xi + vxi t + axt",
+        "vxf = vxi + axt",
+        "vxf = vxi + 0.5 axt^2"
+      ],
+      "answer": 2,
+      "explain": "معادلات الحركة بعجلة ثابتة هي vxf = vxi + axt و xf = xi + vxit + 0.5axt^2 وأخواتها."
+    },
+    {
+      "q": "When the acceleration of a particle is zero:",
+      "options": [
+        "Its velocity changes linearly with time",
+        "Its velocity is constant and its position changes linearly with time",
+        "Its position stays constant",
+        "Its speed must be zero"
+      ],
+      "answer": 1,
+      "explain": "لو a = 0 فالسرعة ثابتة والموقع بيتغير بخط مستقيم مع الزمن."
+    },
+    {
+      "q": "A particle's position is x = -4t + 2t^2 (x in m, t in s). Its acceleration is:",
+      "options": [
+        "4t m/s^2",
+        "Constant, -4 m/s^2",
+        "Zero",
+        "Constant, 4 m/s^2"
+      ],
+      "answer": 3,
+      "explain": "من x نطلع v = -4 + 4t وبعدها a = +4 m/s^2، وهي عجلة ثابتة."
+    }
+  ]
+}
