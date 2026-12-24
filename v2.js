@@ -72,7 +72,13 @@
     usage: null, usageBusy: false, favs: {}, myOpens: [], myUploads: [], acctBusy: false,
     rejectFor: '', rejectWhy: '', outAsk: false, vreq: { mine: [], all: [], err: '', msg: '', busy: false }
   };
-  var BUILD = '1798140500';
+  /* Drive read directly from the folder, so a file he drops in shows up on load.
+     The key is restricted to this origin and to the Drive API. */
+  var DRIVE = {
+    key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
+    folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
+  };
+  var BUILD = '1798140555';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -208,6 +214,67 @@
     render();
   }
 
+  function driveKind(name) {
+    var n = String(name || '').toLowerCase();
+    if (/lecture|محاضر/.test(n)) return 'lecture';
+    if (/practice|exam|question|bank|امتحان|أسئلة/.test(n)) return 'past_exam';
+    if (/summar|explained|ملخص/.test(n)) return 'summary';
+    if (/textbook|book|reference|مرجع|كتاب/.test(n)) return 'reference';
+    if (/section|sec|سكشن/.test(n)) return 'section';
+    return '';
+  }
+  function driveTitle(name) {
+    return String(name || '').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/\s+/g, ' ').trim();
+  }
+  async function driveList(folderId) {
+    var q = encodeURIComponent("'" + folderId + "' in parents and trashed = false");
+    var url = 'https://www.googleapis.com/drive/v3/files?q=' + q +
+      '&fields=' + encodeURIComponent('files(id,name,mimeType,size,modifiedTime)') +
+      '&pageSize=200&orderBy=name&key=' + encodeURIComponent(DRIVE.key);
+    var r = await fetch(url);
+    if (!r.ok) throw new Error('drive ' + r.status);
+    var d = await r.json();
+    return d.files || [];
+  }
+  async function loadDrive() {
+    var out = [];
+    try {
+      for (var i = 0; i < DRIVE.folders.length; i++) {
+        var top = DRIVE.folders[i];
+        var kids = await driveList(top.id);
+        for (var k = 0; k < kids.length; k++) {
+          var kid = kids[k];
+          var isFolder = kid.mimeType === 'application/vnd.google-apps.folder';
+          if (!isFolder) {
+            var kindFile = driveKind(kid.name);
+            if (!kindFile) continue;
+            out.push({ id: 'drive:' + kid.id, title: driveTitle(kid.name), subject: top.subject,
+              category: CAT_OF_KIND[kindFile] || 'reference', academic_year: 1, owner_id: '',
+              storage_path: 'external:https://drive.google.com/file/d/' + kid.id + '/preview',
+              size_bytes: +(kid.size || 0), status: 'approved', drive: true });
+            continue;
+          }
+          var kind = driveKind(kid.name);
+          if (!kind) continue;
+          if (/video/i.test(kid.name)) continue;
+          var files = await driveList(kid.id);
+          for (var j = 0; j < files.length; j++) {
+            var f = files[j];
+            if (f.mimeType === 'application/vnd.google-apps.folder') continue;
+            if (!/pdf|image|word|presentation/i.test(f.mimeType)) continue;
+            out.push({ id: 'drive:' + f.id, title: driveTitle(f.name), subject: top.subject,
+              category: CAT_OF_KIND[kind] || 'reference', academic_year: 1, owner_id: '',
+              storage_path: 'external:https://drive.google.com/file/d/' + f.id + '/preview',
+              size_bytes: +(f.size || 0), status: 'approved', drive: true });
+          }
+        }
+      }
+    } catch (e) {
+      S.driveErr = 'مش قادر أقرا فولدر Drive دلوقتي. الملفات المحفوظة في المكتبة زي ما هي.';
+    }
+    S.drive = out;
+  }
+
   async function loadAll() {
     var uid = S.session.user.id;
     var p = await sb.from('profiles_with_year').select('id,display_name,role,academic_year').eq('id', uid).maybeSingle();
@@ -231,6 +298,15 @@
       var op = await sb.from('file_opens').select('file_id,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(20);
       S.myOpens = op.data || [];
     } catch (e) {}
+    await loadDrive();
+    if ((S.drive || []).length) {
+      var seen = {};
+      S.files.forEach(function (x) { seen[normT(x.title) + '|' + x.subject] = 1; });
+      S.drive.forEach(function (d) {
+        var key = normT(d.title) + '|' + d.subject;
+        if (!seen[key]) { seen[key] = 1; S.files.push(d); }
+      });
+    }
     S.myUploads = (S.files || []).filter(function (x) { return x.owner_id === uid; });
     await loadVideoRequests();
     if (ids.length) {
@@ -1109,7 +1185,7 @@
     var ups = (S.myUploads || []).slice(0, 40);
     var rowOf = function (f) {
       return '<div class="row" data-lec="' + f.id + '">' +
-        '<span class="tag">' + esc(CAT[f.category] || '') + '</span>' +
+        '<span class="tag">' + esc(CAT[f.category] || '') + (f.drive ? ' · Drive' : '') + '</span>' +
         '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(subjLabel(f.subject)) + '</small></span>' +
         starHTML(f) + icon('arrow') + '</div>';
     };
@@ -2207,6 +2283,13 @@
   }
 
   function openLecture(id) {
+    var df = null;
+    for (var i = 0; i < (S.files || []).length; i++) if (S.files[i].id === id && S.files[i].drive) { df = S.files[i]; break; }
+    if (df) {
+      recordOpen(id, 'open');
+      window.open(externalUrl(df.storage_path) || df.storage_path, '_blank', 'noopener');
+      return;
+    }
     if (id) recordOpen(id, 'open');
     // follow the file into its own term, so a deep link or a back button lands
     // in the term that file belongs to instead of the one that was open
