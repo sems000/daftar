@@ -945,6 +945,20 @@
   function examTiming(t) { if (S.exam) { S.exam.timing = t; render(); } }
   function examClose() { S.exam = null; render(); }
 
+  /* The exam reads the section file that goes with this lecture. Section names are
+     not consistent across subjects ("Section 3", "Programming Labs 4-6", "Sec 2"),
+     so the rule is: same subject (exact name), then the section whose number matches
+     this lecture's number, else the closest number, else the first one. */
+  function bestSection(f, a) {
+    if (!a || !a.sections || !a.sections.length) return null;
+    var n = num(f);
+    var exact = a.sections.filter(function (x) { return num(x) === n; });
+    if (exact.length) return exact[0];
+    return a.sections.slice().sort(function (x, y) {
+      return Math.abs(num(x) - n) - Math.abs(num(y) - n);
+    })[0];
+  }
+
   async function examRun() {
     var E = S.exam; if (!E || E.busy) return;
     var f = lectureById(S.lectureId); if (!f) return;
@@ -953,7 +967,8 @@
       var u = await signed(f.storage_path);
       var a = around(f);
       var src = [u];
-      if (a.sections.length) src.push(await signed(a.sections[0].storage_path));
+      var sec = bestSection(f, a);
+      if (sec) src.push(await signed(sec.storage_path));
       if (a.exams.length) src.push(await signed(a.exams[0].storage_path));
       var data = await ai({ mode: 'exam', title: f.title, subject: f.subject, url: u, urls: src, count: E.size });
       var qs = (data.questions || []).slice(0, E.size);
