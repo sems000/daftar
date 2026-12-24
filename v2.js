@@ -1147,11 +1147,15 @@
     // in the term that file belongs to instead of the one that was open
     var lf = lectureById(id);
     if (lf) { S.term = termOf(lf.subject); S.subject = lf.subject; }
-    S.lectureId = id; S.view = 'session'; S.tab = 'teach'; S.lesson = null; S.quiz = null; S.error = ''; S.chat = [];
+    // a lecture that is only a video has no document to read, so open on the video
+    var pdf = !!(lf && !externalUrl(lf.storage_path));
+    S.lectureId = id; S.view = 'session'; S.tab = pdf ? 'teach' : 'video'; S.lesson = null; S.quiz = null; S.error = ''; S.chat = [];
     try { history.pushState({ lecture: id }, '', '?lecture=' + id); } catch (e) {}
     render();
-    teach();
+    if (pdf) teach();
   }
+
+  var NO_DOC = 'المحاضرة دي فيديو، مفيش ملف مكتوب أشرح منه. اتفرج على الفيديو من تاب «الفيديو»، والأسئلة بتتجهز من السكشن والامتحانات لو موجودة.';
 
   var AI_MAX_BYTES = 15 * 1024 * 1024;
 
@@ -1181,6 +1185,7 @@
   async function teach() {
     var f = lectureById(S.lectureId);
     if (!f || S.loading === 'teach') return;
+    if (externalUrl(f.storage_path)) { S.tab = 'teach'; S.error = NO_DOC; render(); return; }
     if (f.size_bytes && f.size_bytes > AI_MAX_BYTES) {
       S.error = 'الملف ده أكبر من 15 ميجا، فالمساعد مش هيقدر يقراه. تقدر تفتحه وتقراه من تاب «الملف» عادي.';
       S.tab = 'teach'; render(); return;
@@ -1328,9 +1333,11 @@
         return;
       }
       var a = around(f);
-      var sources = [{ u: await signed(f.storage_path), label: 'المحاضرة' }];
+      var sources = [];
+      if (!externalUrl(f.storage_path)) sources.push({ u: await signed(f.storage_path), label: 'المحاضرة' });
       if (a.sections.length) sources.push({ u: await signed(a.sections[0].storage_path), label: 'السكشن' });
       if (a.exams.length) sources.push({ u: await signed(a.exams[0].storage_path), label: 'امتحان سابق' });
+      if (!sources.length) { S.loading = ''; S.tab = 'quiz'; S.error = NO_DOC; render(); return; }
       var got = [];
       for (var i = 0; i < sources.length; i++) {
         S.quizSteps = 'بجيب أسئلة من ' + sources[i].label + '…';
