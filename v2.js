@@ -2833,14 +2833,15 @@
         else S.error = 'The assistant did not return an explanation. Try again.';
         S.loading = ''; render(); return;
       }
-      // the structured lesson first: one call, sections and a takeaway from the model
+      // the teaching contract first: the model's own «teach» mode summarises the
+      // slides, so the explanation is asked for through our own prompt
       var data = null;
-      try { data = await ai({ mode: 'teach', title: f.title, subject: f.subject, url: u }); } catch (e) { data = null; }
-      if (data && data.lesson && data.lesson.sections && data.lesson.sections.length) S.lesson = data.lesson;
+      try { data = await ai({ mode: 'chat', title: f.title, subject: f.subject, url: u, question: TEACH_PROMPT }); } catch (e) { data = null; }
+      if (data && data.text) S.lesson = { title: f.title, sections: mdSections(data.text), takeaway: '' };
       else {
-        data = await ai({ mode: 'chat', title: f.title, subject: f.subject, url: u, question: TEACH_PROMPT });
-        if (data.text) S.lesson = { title: f.title, sections: mdSections(data.text), takeaway: '' };
-        else if (data.lesson) S.lesson = data.lesson;
+        var d2 = await ai({ mode: 'teach', title: f.title, subject: f.subject, url: u });
+        if (d2 && d2.lesson && d2.lesson.sections && d2.lesson.sections.length) S.lesson = d2.lesson;
+        else if (d2 && d2.text) S.lesson = { title: f.title, sections: mdSections(d2.text), takeaway: '' };
         else S.error = 'المساعد مرجّعش شرح. جرّب تاني.';
       }
     } catch (e) { S.error = e.message || 'حصلت مشكلة في الشرح.'; }
