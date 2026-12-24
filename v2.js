@@ -787,6 +787,8 @@
         '<input id="up-title" value="' + esc(u.title) + '" placeholder="اسم الملف زي ما تحب يظهر" style="' + INPUT + '"></div>' +
       '<div class="field"><span class="label">الملف — PDF أو صورة، لحد 20 ميجا</span>' +
         '<input id="up-file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" style="' + INPUT + '"></div>' +
+      '<div class="field"><span class="label">أو لينك يوتيوب</span>' +
+        '<input id="up-link" value="' + esc(u.link || '') + '" placeholder="https://www.youtube.com/watch?v=…" style="' + INPUT + '"></div>' +
       '<div class="actions"><button class="btn primary" id="up-go"' + (u.busy ? ' disabled' : '') + '>' + (u.busy ? 'برفع…' : 'ارفع للمراجعة') + '</button>' +
         '<span class="hint">الملف مش بيظهر في المكتبة غير لما يتوافق عليه.</span></div>' +
       (u.err ? '<p class="err" style="margin-top:.7rem">' + esc(u.err) + '</p>' : '') +
@@ -802,9 +804,32 @@
     if (subEl) u.subject = subEl.value;
     if (noEl) u.no = noEl.value;
     if (titleEl) u.title = titleEl.value;
+    if (linkEl) u.link = linkEl.value;
     var file = fileEl && fileEl.files && fileEl.files[0];
+    var linkEl = document.getElementById('up-link');
+    var link = String((linkEl && linkEl.value) || u.link || '').trim();
+    u.link = link;
     if (!u.subject) { u.err = 'اختار المادة الأول.'; render(); return; }
-    if (!file) { u.err = 'اختار ملف.'; render(); return; }
+    /* a YouTube link goes down the same path the admin publish panel uses:
+       stored as external:<embed url>, no upload, same pending review */
+    if (!file && link) {
+      var vid = ytId(link);
+      if (!isYouTube(link) || !vid) { u.err = 'اللينك لازم يكون لينك يوتيوب صحيح.'; render(); return; }
+      var ytitle = String(u.title || '').trim() || ('فيديو ' + (String(u.no || '').trim() || 'من يوتيوب'));
+      u.busy = true; render();
+      var yrow = { title: ytitle, subject: u.subject, category: 'video', academic_year: 1,
+        owner_id: S.session.user.id, storage_path: 'external:' + ytEmbed(vid), size_bytes: 0, status: 'pending' };
+      var yins = await sb.from('files').insert(yrow).select('id').single();
+      if (yins.error && /23514|category_check/.test(String(yins.error.message || '') + String(yins.error.code || ''))) {
+        yrow.category = 'lecture';
+        yins = await sb.from('files').insert(yrow).select('id').single();
+      }
+      u.busy = false;
+      if (yins.error) { u.err = yins.error.message || 'مش قادر أسجل الفيديو.'; render(); return; }
+      u.msg = 'اتسجل، ومستني مراجعة.'; u.title = ''; u.no = ''; u.link = '';
+      await loadAll(); render(); return;
+    }
+    if (!file) { u.err = 'اختار ملف أو لينك يوتيوب.'; render(); return; }
     var ext = UP_TYPES[file.type];
     if (!ext) { u.err = 'الملف لازم يكون PDF أو صورة (JPG أو PNG).'; render(); return; }
     if (file.size > UP_MAX) { u.err = 'الملف أكبر من 20 ميجا.'; render(); return; }
