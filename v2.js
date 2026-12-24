@@ -420,7 +420,7 @@
   }
 
   function paneHTML(f, a) {
-    if (S.loading) return loaderHTML(S.loading === 'teach' ? 2 : 1);
+    if (S.loading && ((S.loading === 'teach' && S.tab === 'teach') || (S.loading === 'quiz' && S.tab === 'quiz'))) return loaderHTML(S.loading === 'teach' ? 2 : 1);
     if (S.error && (S.tab === 'teach' || S.tab === 'quiz')) return '<div class="empty">' + esc(S.error) + '</div>';
     if (S.tab === 'teach') return lessonHTML();
     if (S.tab === 'file') return '<div id="pdfhost" style="min-height:60vh"></div>';
