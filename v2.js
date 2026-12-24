@@ -10,8 +10,7 @@
       autoRefreshToken: true,
       detectSessionInUrl: true,
       storage: window.localStorage,
-      storageKey: 'sb-' + (CFG.ref || 'osojovarfjjdlmehion') + '-auth-token',
-      flowType: 'pkce'
+      storageKey: 'sb-' + (CFG.ref || 'osojovarfjjdlmehion') + '-auth-token'
     }
   });
 
