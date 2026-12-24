@@ -48,12 +48,20 @@
      ends up downloading the whole book before page one shows. The native viewer
      asks the server for ranges itself. */
   var NATIVE_MIN = 8 * 1024 * 1024;
+  /* iOS (Safari, and every in-app browser on an iPhone, since they are all WebKit)
+     does not render a PDF inside an iframe: it shows the first page only or offers
+     a download. There pdf.js stays, even for the big books. */
+  function iosBrowser() {
+    var ua = navigator.userAgent || '';
+    if (/iPad|iPhone|iPod/.test(ua)) return true;
+    return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  }
   window.mountPdfViewer = function (opts) {
     var opts0 = opts || {};
     var host = opts.container;
     host.innerHTML = '';
     host.classList.add('pdfv');
-    if (opts0.size && opts0.size > NATIVE_MIN && opts0.url) {
+    if (opts0.size && opts0.size > NATIVE_MIN && opts0.url && !iosBrowser()) {
       var nbar = el('div', 'pdfv-bar');
       var nfs = el('button', 'link-btn', 'ملء الصفحة');
       nfs.onclick = function () {
