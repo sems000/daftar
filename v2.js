@@ -36,7 +36,7 @@
   var S = {
     session: null, profile: null, files: [], names: {}, ready: false,
     view: 'home', subject: '', lectureId: '', tab: 'teach',
-    lesson: null, quiz: null, loading: '', error: '', q: '',
+    lesson: null, quiz: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '',
     signin: { email: '', password: '', mode: 'in', err: '', info: '', busy: false },
     limit: 60,
     chat: [], chatBusy: false, recovery: false, recPass: '', recErr: '', recBusy: false, admin: false, pub: { url: '', lecture: '', busy: false, msg: '', err: '' },
@@ -491,13 +491,26 @@
     }
     if (S.tab === 'quiz') {
       if (S.quiz === null) return '<div class="empty">اضغط «امتحنّي» وأجهزلك أسئلة من المحاضرة والسكاشن والامتحانات السابقة.</div>';
-      if (!S.quiz.length) return '<div class="empty">مفيش أسئلة اختيار من متعدد في الملف ده.</div>';
-      return S.quiz.map(function (q, qi) {
-        return '<div class="q" data-q="' + qi + '"><p class="stem">' + (qi + 1) + '. ' + esc(q.q) + '</p>' +
-          q.options.map(function (o, oi) {
-            return '<div class="opt" data-q="' + qi + '" data-o="' + oi + '"><span>' + String.fromCharCode(65 + oi) + '.</span><span>' + esc(o) + '</span></div>';
-          }).join('') + '<div class="why" hidden></div></div>';
-      }).join('');
+      if (!S.quiz.length) return '<div class="empty">' + esc(S.error || 'مفيش أسئلة اختيار من متعدد في الملف ده.') + '</div>';
+      if (S.quizDone) {
+        var total = S.quiz.length;
+        return '<div class="q done"><p class="stem">خلصت · ' + S.score + ' من ' + total + '</p>' +
+          '<p class="hint">' + (S.score === total ? 'كل الإجابات صح.' : 'راجع الشرح والملف وارجع جرّب تاني.') + '</p>' +
+          '<div class="actions"><button class="btn primary" id="quiz-again">جرّب تاني</button></div></div>';
+      }
+      var q = S.quiz[S.qi], picked = S.picked;
+      return '<div class="q">' +
+        '<p class="hint" style="margin-bottom:.5rem">سؤال ' + (S.qi + 1) + ' من ' + S.quiz.length + ' · ' + S.score + ' صح</p>' +
+        '<p class="stem">' + esc(q.q) + '</p>' +
+        q.options.map(function (o, oi) {
+          var cls = 'opt';
+          if (picked !== null) { if (oi === q.answer) cls += ' right'; else if (oi === picked) cls += ' wrong'; }
+          return '<div class="' + cls + '" data-pick="' + oi + '"><span>' + String.fromCharCode(65 + oi) + '.</span><span>' + esc(o) + '</span></div>';
+        }).join('') +
+        (picked !== null ? '<div class="why">' + esc(q.why || (picked === q.answer ? 'صح.' : 'الإجابة الصح: ' + String.fromCharCode(65 + q.answer) + '.')) + '</div>' : '') +
+        (picked !== null ? '<div class="actions" style="margin-top:.9rem"><button class="btn primary" id="quiz-next">' +
+          (S.qi + 1 < S.quiz.length ? 'السؤال اللي بعده' : 'شوف النتيجة') + '</button></div>' : '') +
+        '</div>';
     }
     return '';
   }
@@ -581,6 +594,13 @@
         if (S.tab === 'quiz' && S.quiz === null) runQuiz();
       };
     });
+    document.querySelectorAll('[data-pick]').forEach(function (el) {
+      el.onclick = function () { pickAnswer(Number(el.getAttribute('data-pick'))); };
+    });
+    var qn = document.getElementById('quiz-next');
+    if (qn) qn.onclick = nextQuestion;
+    var qa = document.getElementById('quiz-again');
+    if (qa) qa.onclick = function () { runQuiz(); };
     document.querySelectorAll('[data-sec]').forEach(function (b) {
       b.onclick = function () {
         var el = document.getElementById('sec-' + b.getAttribute('data-sec'));
@@ -679,19 +699,89 @@
     S.loading = ''; render();
   }
 
+  function letterIndex(ch) {
+    var i = 'أبجدهوز'.indexOf(ch);
+    if (i >= 0) return i;
+    return 'ABCD'.indexOf(String(ch).toUpperCase());
+  }
+
+  function parseQuiz(text) {
+    var lines = String(text || '').replace(/\r/g, '').split('\n');
+    var out = [], cur = null;
+    var optRe = /^\s*(?:\*\*)?\s*([أ-يa-dA-D])\s*[\)\.\-]\s*(.+?)\s*$/;
+    var qRe = /^\s*(?:\*\*)?\s*(?:السؤال\s*)?(\d+)\s*[\)\.\-:]\s*(.+)$/;
+    var ansRe = /(?:الإجابة|الجواب|Answer)\s*[:\-]?\s*([أ-يa-dA-D])/i;
+    for (var i = 0; i < lines.length; i++) {
+      var L = lines[i], m;
+      if ((m = L.match(qRe)) && !optRe.test(L)) {
+        if (cur && cur.options.length >= 2) out.push(cur);
+        cur = { q: m[2].replace(/\*\*/g, '').trim(), options: [], answer: -1, why: '' };
+        continue;
+      }
+      if (cur && (m = L.match(optRe))) {
+        var idx = letterIndex(m[1]);
+        if (idx >= 0 && idx < 6) { cur.options.push(m[2].replace(/\*\*/g, '').trim()); continue; }
+      }
+      if (cur && (m = L.match(ansRe))) {
+        var ai2 = letterIndex(m[1]);
+        if (ai2 >= 0) cur.answer = ai2;
+        var rest = L.replace(ansRe, '').replace(/^[\s\)\.\-:]+/, '').trim();
+        if (rest) cur.why = rest;
+        continue;
+      }
+      if (cur && cur.answer >= 0 && L.trim() && !/^[-—#*=]{2,}$/.test(L.trim())) {
+        var prose = L.replace(/^[*\-\s]+/, '').trim();
+        if (!cur.why) cur.why = prose;
+        else if (cur.why.length < 30 && prose.length > cur.why.length + 10) cur.why += ' — ' + prose;
+      }
+    }
+    if (cur && cur.options.length >= 2) out.push(cur);
+    return out.filter(function (q) { return q.q && q.options.length >= 2 && q.answer >= 0 && q.answer < q.options.length; });
+  }
+
+  function pickAnswer(oi) {
+    if (S.picked !== null) return;
+    var q = S.quiz[S.qi];
+    if (!q) return;
+    S.picked = oi;
+    if (oi === q.answer) S.score++;
+    render();
+  }
+
+  function nextQuestion() {
+    if (S.qi + 1 < S.quiz.length) { S.qi++; S.picked = null; }
+    else { S.quizDone = true; }
+    render();
+  }
+
   async function runQuiz() {
     var f = lectureById(S.lectureId);
     if (!f || S.loading) return;
-    S.loading = 'quiz'; S.error = ''; render();
+    S.loading = 'quiz'; S.error = ''; S.quiz = null; S.qi = 0; S.picked = null; S.score = 0; S.quizDone = false; render();
     try {
       var a = around(f);
-      var list = [await signed(f.storage_path)];
-      for (var i = 0; i < Math.min(2, a.exams.length); i++) list.push(await signed(a.exams[i].storage_path));
-      for (var j = 0; j < Math.min(1, a.sections.length); j++) list.push(await signed(a.sections[j].storage_path));
-      var data = await ai({ mode: 'exam', title: f.title, subject: f.subject, urls: list, count: 10 });
-      S.quiz = data.questions || [];
+      var sources = [{ u: await signed(f.storage_path), label: 'المحاضرة' }];
+      if (a.sections.length) sources.push({ u: await signed(a.sections[0].storage_path), label: 'السكشن' });
+      if (a.exams.length) sources.push({ u: await signed(a.exams[0].storage_path), label: 'امتحان سابق' });
+      var got = [];
+      for (var i = 0; i < sources.length; i++) {
+        S.quizSteps = 'بجيب أسئلة من ' + sources[i].label + '…';
+        render();
+        try {
+          var d = await ai({ mode: 'questions', title: f.title, subject: f.subject, url: sources[i].u, count: 6 });
+          got = got.concat(parseQuiz(d.text || ''));
+        } catch (e) {}
+        if (got.length >= 12) break;
+      }
+      var seen = {}, uniq = [];
+      got.forEach(function (q) {
+        var k = q.q.replace(/\s+/g, ' ').slice(0, 80);
+        if (!seen[k]) { seen[k] = 1; uniq.push(q); }
+      });
+      S.quiz = uniq.slice(0, 12);
+      if (!S.quiz.length) S.error = 'المساعد رجّع الأسئلة كنص مش منظّم، فمش قادر أعرضها كاختيار من متعدد. جرّب تاني.';
     } catch (e) { S.error = e.message || 'مش قادر أجهز الأسئلة.'; S.quiz = []; }
-    S.loading = ''; render();
+    S.loading = ''; S.quizSteps = ''; render();
   }
 
   async function ask() {
@@ -707,66 +797,6 @@
       S.chat.push({ q: q, a: d.text || '' });
     } catch (e) { S.chat.push({ q: q, a: e.message || 'مش قادر أجاوب دلوقتي.' }); }
     S.chatBusy = false;
-    render();
-  }
-
-  function answer(el) {
-    var qi = el.getAttribute('data-q'), oi = Number(el.getAttribute('data-o'));
-    var q = S.quiz[qi];
-    var box = el.closest('.q');
-    if (!box || box.dataset.done) return;
-    box.dataset.done = '1';
-    box.querySelectorAll('.opt').forEach(function (o) {
-      var i = Number(o.getAttribute('data-o'));
-      if (i === q.answer) o.classList.add('right');
-      else if (i === oi) o.classList.add('wrong');
-    });
-    var why = box.querySelector('.why');
-    if (why) { why.hidden = false; why.textContent = q.why || ''; }
-  }
-
-  function drivePreview(u) {
-    var m = String(u).match(/[-\w]{20,}/);
-    if (/drive\.google\.com/.test(u) && m) return 'https://drive.google.com/file/d/' + m[0] + '/preview';
-    return u;
-  }
-
-  async function addExternalVideo() {
-    var ad = S.adm;
-    ad.err = ''; ad.msg = '';
-    var u = String(ad.url || '').trim();
-    if (!/^https?:\/\//i.test(u)) { ad.err = 'حط لينك http أو https سليم.'; render(); return; }
-    if (!ad.lecture) { ad.err = 'اختار المحاضرة الأول.'; render(); return; }
-    var lec = lectureById(ad.lecture);
-    if (!lec) { ad.err = 'المحاضرة مش موجودة.'; render(); return; }
-    ad.busy = true; render();
-    var row = {
-      title: lec.title, subject: lec.subject, category: 'video', academic_year: lec.academic_year,
-      owner_id: S.session.user.id, storage_path: 'external:' + drivePreview(u), size_bytes: 0
-    };
-    var r = await sb.from('files').insert([row]).select();
-    if (r.error && /23514|category_check/.test(String(r.error.message || '') + String(r.error.code || ''))) {
-      row.category = 'lecture';
-      r = await sb.from('files').insert([row]).select();
-    }
-    ad.busy = false;
-    if (r.error) { ad.err = r.error.message || 'مش قادر أضيف الفيديو.'; render(); return; }
-    ad.msg = 'اتضاف الفيديو على «' + lec.title + '»';
-    ad.url = '';
-    await loadAll();
-    render();
-  }
-
-  async function deleteFile(id) {
-    var f = lectureById(id);
-    if (!f) return;
-    if (!window.confirm('تمسح «' + f.title + '» نهائي؟')) return;
-    S.adm.err = ''; S.adm.msg = '';
-    var r = await sb.from('files').delete().eq('id', id);
-    if (r.error) { S.adm.err = r.error.message || 'مش قادر أمسح الملف.'; render(); return; }
-    if (!isVideo(f)) { try { await sb.storage.from('library').remove([f.storage_path]); } catch (e) {} }
-    S.adm.msg = 'اتمسح: ' + f.title;
-    await loadAll();
     render();
   }
 
