@@ -72,6 +72,7 @@
     usage: null, usageBusy: false, favs: {}, myOpens: [], myUploads: [], acctBusy: false,
     rejectFor: '', rejectWhy: '', outAsk: false
   };
+  var BUILD = '1798139210';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -142,7 +143,24 @@
     else { S.view = 'home'; S.lectureId = ''; }
   }
 
+  /* Pages caches index.html for ten minutes, so a tab can keep running an old
+     bundle long after a fix ships. Ask for the current build and move onto it once. */
+  function checkBuild() {
+    try {
+      fetch('./version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (v) {
+        v = String(v || '').trim();
+        if (!v || v === BUILD) return;
+        if (sessionStorage.getItem('bust') === v) return;
+        sessionStorage.setItem('bust', v);
+        var u = new URL(location.href);
+        u.searchParams.set('b', v);
+        location.replace(u.toString());
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
   async function boot() {
+    checkBuild();
     window.addEventListener('popstate', function () {
       if (!S.ready) return;
       applyLoc(); S.error = ''; render();
