@@ -30,6 +30,14 @@
     'الإلكترونيات': 'assets/sub-electronics.svg'
   };
   var CAT = { lecture: 'Lecture', section: 'Section', reference: 'Reference', summary: 'Summary', past_exam: 'Past Exam', video: 'Video' };
+  /* the library has three kinds: محاضرات، سكاشن، مراجع. Exams, summaries and books
+     are all مراجع, so a file that is neither a lecture nor a section is never dropped. */
+  var KINDS = [['lec', 'محاضرات'], ['sec', 'سكاشن'], ['ref', 'مراجع']];
+  function kindOf(f) {
+    if (f.category === 'lecture') return 'lec';
+    if (f.category === 'section') return 'sec';
+    return 'ref';
+  }
   var SUBJ_EN = {
     'البرمجة': 'Programming', 'اللغة الإنجليزية': 'English', 'الرياضيات': 'Mathematics',
     'الذكاء الاصطناعي': 'Artificial Intelligence', 'أساسيات الحاسب': 'Computer Basics',
@@ -50,7 +58,7 @@
 
   var S = {
     session: null, profile: null, files: [], names: {}, ready: false,
-    view: 'home', subject: '', lectureId: '', term: '1', tab: 'teach', sel: [], selMode: false, selMsg: '', selCopied: '',
+    view: 'home', subject: '', kind: '', lectureId: '', term: '1', tab: 'teach', sel: [], selMode: false, selMsg: '', selCopied: '',
     combo: [], comboLessons: [], comboBusy: false, comboStep: '', comboPlan: '', comboPlanBusy: false, comboPlanErr: '', comboErr: '',
     lesson: null, quiz: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '', exam: null, quizErr: '', sum: null, sumBusy: false, sumErr: '', sumNote: '',
     signin: { email: '', password: '', password2: '', mode: 'in', err: '', info: '', busy: false, year: '1' },
@@ -764,6 +772,7 @@
     var pool = q ? yearFiles() : visible();
     var list = pool.filter(function (f) {
       if (!q && S.subject && f.subject !== S.subject) return false;
+      if (!q && S.kind && kindOf(f) !== S.kind) return false;
       if (isVideo(f)) return false;
       if (!q) return true;
       return matchFiles([f], q).length > 0;
@@ -773,7 +782,17 @@
     var more = list.length - shown.length;
     return '<main class="wrap">' +
       '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + (q || S.subject ? list.length + ' نتيجة من ' + countsLabel(pool) : countsLabel(pool)) + '</span></div>' +
-      '<div style="margin-bottom:.7rem">' + (q ? '<p class="hint" id="scope-note">بيدوّر في الترمين — البحث مش متقيد بالترم.</p>' : termBar()) + '</div>' +
+      '<div style="margin-bottom:.7rem">' + (q ? '<p class="hint" id="scope-note">بيدوّر في الترمين وفي الأنواع التلاتة — البحث مش متقيد بترم ولا بنوع ملف.</p>' : termBar()) + '</div>' +
+      (q ? '' : (function () {
+        var kp = visible().filter(function (f) { return !isVideo(f) && (!S.subject || f.subject === S.subject); });
+        var kc = { lec: 0, sec: 0, ref: 0 };
+        kp.forEach(function (f) { kc[kindOf(f)]++; });
+        return '<div class="filters kind-row" style="margin-bottom:.6rem">' +
+          '<button class="chip kind-chip" data-kind="" aria-pressed="' + (!S.kind) + '">الكل <span class="cnt">' + kp.length + '</span></button>' +
+          KINDS.map(function (k) {
+            return '<button class="chip kind-chip" data-kind="' + k[0] + '" aria-pressed="' + (S.kind === k[0]) + '">' + k[1] + ' <span class="cnt">' + kc[k[0]] + '</span></button>';
+          }).join('') + '</div>';
+      })()) +
       '<div class="filters" style="margin-bottom:1rem">' +
         '<button class="chip" data-sub="" aria-pressed="' + (!S.subject) + '">كل المواد</button>' +
         subs.map(function (n) { return '<button class="chip sub-chip sm" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' +
@@ -1303,6 +1322,9 @@
     }
     document.querySelectorAll('[data-term]').forEach(function (b) {
       b.onclick = function () { S.term = b.getAttribute('data-term'); S.subject = ''; S.lectureId = ''; S.limit = 60; render(); };
+    });
+    document.querySelectorAll('[data-kind]').forEach(function (b) {
+      b.onclick = function () { S.kind = b.getAttribute('data-kind'); S.limit = 60; render(); };
     });
     document.querySelectorAll('[data-sub]').forEach(function (b) {
       b.onclick = function () { S.subject = b.getAttribute('data-sub'); S.lectureId = ''; S.limit = 60; render(); };
