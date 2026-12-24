@@ -2884,10 +2884,6 @@
     S.loading = 'teach'; S.error = ''; S.readNote = ''; render();
     try {
       var u = await signed(f.storage_path);
-      if (f.size_bytes && f.size_bytes > AI_MAX_BYTES) {
-        S.error = 'الملف ده أكبر من 15 ميجا، فالمساعد مش هيقدر يقراه. تقدر تفتحه وتقراه من تاب «الملف» عادي.';
-        S.loading = ''; render(); return;
-      }
       /* a big file goes as text, never as bytes */
       if (f.size_bytes && f.size_bytes > 10 * 1024 * 1024) {
         try {
