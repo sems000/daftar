@@ -44,6 +44,7 @@
 
   /* opts: { container, url, onNeedUrl } */
   window.mountPdfViewer = function (opts) {
+    var opts0 = opts || {};
     var host = opts.container;
     host.innerHTML = '';
     host.classList.add('pdfv');
@@ -276,19 +277,43 @@
       msg.hidden = true;
       setLoading(true, 0);
       return loadLib().then(function (lib) {
-        var task = lib.getDocument({
+        var opts = {
           url: url,
           withCredentials: false,
           cMapUrl: ASSET + 'cmaps/',
           cMapPacked: true,
           standardFontDataUrl: ASSET + 'standard_fonts/',
           disableFontFace: true,
-          // big books: fetch page ranges on demand instead of pulling the whole
-          // file into memory, which is what crashed the tab on the 46 MB one
           disableAutoFetch: true,
           disableStream: false,
           rangeChunkSize: 262144
-        });
+        };
+        // Progressive loading over byte ranges. Storage serves 206s, but its CORS
+        // does not expose Content-Range, so pdf.js cannot work out the file length
+        // on its own; we hand it the length and fetch the chunks ourselves.
+        if (lib.PDFDataRangeTransport && opts0.size) {
+          var CHUNK = 65536;
+          var transport = new lib.PDFDataRangeTransport(opts0.size, new Uint8Array(0));
+          transport.requestDataRange = function (begin, end) {
+            var to = Math.min(end, opts0.size) - 1;
+            if (to < begin) { transport.onDataRange(begin, new Uint8Array(0)); return; }
+            fetch(url, { headers: { Range: 'bytes=' + begin + '-' + to } })
+              .then(function (r) { return r.arrayBuffer(); })
+              .then(function (buf) { transport.onDataRange(begin, new Uint8Array(buf)); })
+              .catch(function () { transport.onDataRange(begin, new Uint8Array(0)); });
+          };
+          opts = {
+            range: transport,
+            length: opts0.size,
+            disableAutoFetch: true,
+            disableStream: true,
+            cMapUrl: ASSET + 'cmaps/',
+            cMapPacked: true,
+            standardFontDataUrl: ASSET + 'standard_fonts/',
+            disableFontFace: true
+          };
+        }
+        var task = lib.getDocument(opts);
         if (task.onProgress) {
           task.onProgress = function (p) {
             if (!p || !p.total) return;

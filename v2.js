@@ -535,7 +535,7 @@
     if (!host || !f || !window.mountPdfViewer) return;
     try {
       var u = await signed(f.storage_path);
-      window.mountPdfViewer({ container: host, url: u, title: f.title, onNeedUrl: function () { return signed(f.storage_path); } });
+      window.mountPdfViewer({ container: host, url: u, title: f.title, size: f.size_bytes || 0, onNeedUrl: function () { return signed(f.storage_path); } });
     } catch (e) { host.innerHTML = '<div class="empty">مش قادر أفتح الملف.</div>'; }
   }
 
