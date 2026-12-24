@@ -84,7 +84,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798152600';
+  var BUILD = '1798153200';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1606,9 +1606,9 @@
       '<section class="hero">' +
         '<p class="hint">اكتب اقتراحك وهيوصلنا.</p>' +
         '<div class="field"><span class="label">اقتراحك</span>' +
-          '<textarea id="sugg-body" rows="5" placeholder="اكتب هنا…" style="width:100%;background:var(--panel);border:1px solid var(--line-2);border-radius:12px;padding:.65rem .9rem;color:var(--ink);font-family:var(--sans);font-size:.95rem;outline:0"></textarea>' +
+          '<textarea id="sugg-body" rows="5" placeholder="شايف ممكن نضيف إيه في الموقع ممكن نفيد بيه زمايلك؟" style="width:100%;background:var(--panel);border:1px solid var(--line-2);border-radius:12px;padding:.65rem .9rem;color:var(--ink);font-family:var(--sans);font-size:.95rem;outline:0"></textarea>' +
         '</div>' +
-        '<div class="actions"><button class="btn primary" id="sugg-go"' + (S.suggBusy ? ' disabled' : '') + '>' + (S.suggBusy ? 'بنرسل…' : 'ابعت الاقتراح') + '</button></div>' +
+        '<div class="actions sugg-actions"><button class="btn primary sugg-go" id="sugg-go" aria-label="ابعت الاقتراح" title="ابعت الاقتراح"' + (S.suggBusy ? ' disabled' : '') + '>' + (S.suggBusy ? '<span class="spin sm"></span>' : icon('arrow')) + '</button></div>' +
         (S.suggErr ? '<p class="err" style="margin-top:.8rem">' + esc(S.suggErr) + '</p>' : '') +
         (S.suggMsg ? '<p class="hint" style="margin-top:.8rem;color:var(--acc)">' + esc(S.suggMsg) + '</p>' : '') +
       '</section></main>';
