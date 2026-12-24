@@ -340,3 +340,19 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 
 /* the admin tab strip hugs its four buttons instead of drawing a full-width empty box */
 .adm-tabs{display:inline-flex;width:auto;max-width:100%;padding:.35rem;gap:.25rem}
+
+/* review queue */
+.pending{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:.2rem;margin-bottom:.7rem}
+.pending>.row{border:0;background:transparent}
+.dupes{margin:.1rem .6rem .6rem;padding:.5rem .6rem;border-radius:12px;background:var(--soft,#f3f6f9);border:1px dashed var(--line-2)}
+.dupe-h{margin:0 0 .4rem;font-size:.78rem;color:var(--muted)}
+.dupes .row{padding:.35rem 0;border:0;background:transparent}
+.dupes .row+.row{border-top:1px solid var(--line)}
+.up-box{max-width:none}
+.up-box .field{margin-bottom:.6rem}
+.up-box input,.up-box select{font-family:var(--sans)}
+/* usage table */
+.use-t{width:100%;border-collapse:collapse;font-size:.9rem}
+.use-t th,.use-t td{text-align:right;padding:.5rem .6rem;border-bottom:1px solid var(--line)}
+.use-t th{font-weight:600;color:var(--muted);font-size:.8rem}
+.use-t tr.tot td{font-weight:700;border-top:2px solid var(--line-2)}

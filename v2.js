@@ -32,10 +32,11 @@
   var CAT = { lecture: 'Lecture', section: 'Section', reference: 'Reference', summary: 'Summary', past_exam: 'Past Exam', video: 'Video' };
   /* the library has three kinds: محاضرات، سكاشن، مراجع. Exams, summaries and books
      are all مراجع, so a file that is neither a lecture nor a section is never dropped. */
-  var KINDS = [['lec', 'محاضرات'], ['sec', 'سكاشن'], ['exam', 'امتحانات سابقة'], ['ref', 'مراجع']];
+  var KINDS = [['lec', 'محاضرات'], ['sec', 'سكاشن'], ['sum', 'ملخصات'], ['exam', 'امتحانات سابقة'], ['ref', 'مراجع']];
   function kindOf(f) {
     if (f.category === 'lecture') return 'lec';
     if (f.category === 'section') return 'sec';
+    if (f.category === 'summary') return 'sum';
     if (f.category === 'past_exam') return 'exam';
     return 'ref';
   }
@@ -66,7 +67,9 @@
     limit: 60, acctOpen: false, answers: [],
     chat: [], chatBusy: false, recovery: false, recPass: '', recErr: '', recBusy: false, admin: false, pub: { url: '', lecture: '', busy: false, msg: '', err: '' },
     adm: { q: '', url: '', lecture: '', busy: false, msg: '', err: '', limit: 30, confirmDel: '' },
-    admTab: 'files', users: [], libOpen: false
+    admTab: 'files', users: [], libOpen: false, upOpen: false,
+    up: { kind: 'lec', subject: '', no: '', title: '', busy: false, err: '', msg: '' },
+    usage: null, usageBusy: false
   };
   var urls = {};
   var root = document.getElementById('app');
@@ -216,8 +219,9 @@
       return String(f.academic_year) === myYear();
     });
   }
+  function isPending(f) { return /(^|\/)pending\//.test(String((f && f.storage_path) || '')); }
   function visible() {
-    return yearFiles().filter(function (f) { return termOf(f.subject) === S.term; });
+    return yearFiles().filter(function (f) { return !isPending(f) && termOf(f.subject) === S.term; });
   }
   function subjectList() {
     var seen = {}, out = [];
@@ -308,7 +312,7 @@
   }
   /* the order a student reads a course in: subject, then kind, then lecture number,
      with the unnumbered files after the numbered ones instead of mixed in */
-  var KIND_RANK = { lec: 0, sec: 1, exam: 2, ref: 3 };
+  var KIND_RANK = { lec: 0, sec: 1, sum: 2, exam: 3, ref: 4 };
   function subjectRank(n) {
     for (var i = 0; i < SUBJECTS.length; i++) if (SUBJECTS[i].name === n) return i;
     return 999;
@@ -450,8 +454,149 @@
       body: JSON.stringify(body)
     });
     var data = await r.json().catch(function () { return {}; });
+    logAi(r.ok ? (data.provider || 'auto') : 'failed', r.ok);
     if (!r.ok) throw new Error(data.message || 'المساعد مش متاح دلوقتي');
     return data;
+  }
+
+  /* the counter is a side note: if the write fails the answer still comes back */
+  function logAi(provider, ok) {
+    try {
+      var q = sb.from('ai_calls').insert({ user_id: S.session.user.id, provider: String(provider || 'auto'), ok: !!ok });
+      if (q && q.then) q.then(function () {}, function () {});
+    } catch (e) {}
+  }
+
+  /* ---------- uploads ---------- */
+  var UP_MAX = 20 * 1024 * 1024, UP_PER_DAY = 5;
+  var UP_TYPES = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+  var CAT_OF_KIND = { lec: 'lecture', sec: 'section', sum: 'summary', exam: 'past_exam', ref: 'reference' };
+  var INPUT = 'width:100%;background:var(--panel);border:1px solid var(--line-2);border-radius:12px;padding:.6rem .9rem;color:var(--ink);font-size:.9rem;outline:0';
+
+  function uploadHTML() {
+    var u = S.up;
+    return '<section class="hero up-box" style="margin:0 0 1rem">' +
+      '<p class="eyebrow">ارفع ملف للمكتبة</p>' +
+      '<div class="field"><span class="label">النوع</span><span class="select"><select id="up-kind" style="' + INPUT + '">' +
+        KINDS.map(function (k) { return '<option value="' + k[0] + '"' + (u.kind === k[0] ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') +
+      '</select></span></div>' +
+      '<div class="field"><span class="label">المادة</span><span class="select"><select id="up-sub" style="' + INPUT + '">' +
+        '<option value="">اختار المادة…</option>' +
+        subjectList().map(function (n) { return '<option value="' + esc(n) + '"' + (u.subject === n ? ' selected' : '') + '>' + esc(subjLabel(n)) + '</option>'; }).join('') +
+      '</select></span></div>' +
+      '<div class="field"><span class="label">رقم المحاضرة أو السكشن (لو فيه)</span>' +
+        '<input id="up-no" value="' + esc(u.no) + '" inputmode="numeric" placeholder="5" style="' + INPUT + '"></div>' +
+      '<div class="field"><span class="label">العنوان</span>' +
+        '<input id="up-title" value="' + esc(u.title) + '" placeholder="اسم الملف زي ما تحب يظهر" style="' + INPUT + '"></div>' +
+      '<div class="field"><span class="label">الملف — PDF أو صورة، لحد 20 ميجا</span>' +
+        '<input id="up-file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" style="' + INPUT + '"></div>' +
+      '<div class="actions"><button class="btn primary" id="up-go"' + (u.busy ? ' disabled' : '') + '>' + (u.busy ? 'برفع…' : 'ارفع للمراجعة') + '</button>' +
+        '<span class="hint">الملف مش بيظهر في المكتبة غير لما يتوافق عليه.</span></div>' +
+      (u.err ? '<p class="err" style="margin-top:.7rem">' + esc(u.err) + '</p>' : '') +
+      (u.msg ? '<p class="hint" style="margin-top:.7rem;color:var(--acc)">' + esc(u.msg) + '</p>' : '') +
+      '</section>';
+  }
+
+  async function uploadGo() {
+    var u = S.up; u.err = ''; u.msg = '';
+    var kindEl = document.getElementById('up-kind'), subEl = document.getElementById('up-sub'),
+        noEl = document.getElementById('up-no'), titleEl = document.getElementById('up-title'), fileEl = document.getElementById('up-file');
+    if (kindEl) u.kind = kindEl.value;
+    if (subEl) u.subject = subEl.value;
+    if (noEl) u.no = noEl.value;
+    if (titleEl) u.title = titleEl.value;
+    var file = fileEl && fileEl.files && fileEl.files[0];
+    if (!u.subject) { u.err = 'اختار المادة الأول.'; render(); return; }
+    if (!file) { u.err = 'اختار ملف.'; render(); return; }
+    var ext = UP_TYPES[file.type];
+    if (!ext) { u.err = 'الملف لازم يكون PDF أو صورة (JPG أو PNG).'; render(); return; }
+    if (file.size > UP_MAX) { u.err = 'الملف أكبر من 20 ميجا.'; render(); return; }
+    var title = String(u.title || '').trim() || file.name.replace(/\.[^.]+$/, '');
+    var no = String(u.no || '').trim();
+    if (no && !/\d/.test(title)) title = title + ' ' + no;
+    var uid = S.session.user.id;
+    var dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
+    var q = await sb.from('files').select('id', { count: 'exact', head: true }).eq('owner_id', uid).gte('created_at', dayStart.toISOString());
+    if (((q && q.count) || 0) >= UP_PER_DAY) { u.err = 'وصلت لحد ' + UP_PER_DAY + ' ملفات في اليوم. جرّب بكرة.'; render(); return; }
+    u.busy = true; render();
+    var path = uid + '/pending/' + crypto.randomUUID() + '.' + ext;
+    var up = await sb.storage.from('library').upload(path, file, { contentType: file.type, upsert: false });
+    if (up.error) { u.busy = false; u.err = up.error.message || 'مش قادر أرفع الملف.'; render(); return; }
+    var ins = await sb.from('files').insert({
+      title: title, subject: u.subject, category: CAT_OF_KIND[u.kind] || 'lecture',
+      academic_year: 1, owner_id: uid, storage_path: path, size_bytes: file.size
+    }).select('id').single();
+    if (ins.error) {
+      await sb.storage.from('library').remove([path]);
+      u.busy = false; u.err = ins.error.message || 'مش قادر أسجل الملف.'; render(); return;
+    }
+    u.busy = false; u.msg = 'اترفع، ومستني مراجعة.'; u.title = ''; u.no = '';
+    await loadAll(); render();
+  }
+
+  function normT(s) {
+    return String(s || '').toLowerCase().replace(/[\u064B-\u065F\u0670]/g, '')
+      .replace(/[^0-9a-z\u0621-\u064A ]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function toks(s) { return normT(s).split(' ').filter(function (w) { return w.length > 2; }); }
+  function dupesFor(f) {
+    var a = toks(f.title), out = [];
+    if (!a.length) return out;
+    (S.files || []).forEach(function (x) {
+      if (x.id === f.id || isPending(x)) return;
+      if (x.subject !== f.subject || kindOf(x) !== kindOf(f)) return;
+      var b = toks(x.title), hit = 0;
+      a.forEach(function (w) { if (b.indexOf(w) >= 0) hit++; });
+      var score = hit / a.length;
+      var sameSize = !!(f.size_bytes && x.size_bytes && f.size_bytes === x.size_bytes);
+      if (score >= 0.6 || sameSize) out.push({ f: x, why: sameSize ? 'نفس حجم الملف بالظبط' : 'عنوان قريب (' + Math.round(score * 100) + '%)' });
+    });
+    return out.slice(0, 3);
+  }
+
+  async function approveFile(id) {
+    var f = lectureById(id);
+    if (!f) return;
+    S.adm.err = ''; S.adm.msg = '';
+    var from = f.storage_path, to = from.replace(/\/pending\//, '/');
+    var mv = await sb.storage.from('library').move(from, to);
+    if (mv.error) { S.adm.err = mv.error.message || 'مش قادر أنقل الملف.'; render(); return; }
+    var r = await sb.from('files').update({ storage_path: to }).eq('id', id);
+    if (r.error) {
+      await sb.storage.from('library').move(to, from);
+      S.adm.err = r.error.message || 'مش قادر أنشر الملف.'; render(); return;
+    }
+    S.adm.msg = 'اتنشر: ' + f.title;
+    await loadAll(); render();
+  }
+
+  async function rejectFile(id) {
+    var f = lectureById(id);
+    if (!f) return;
+    S.adm.err = ''; S.adm.msg = '';
+    var rm = await sb.storage.from('library').remove([f.storage_path]);
+    if (rm.error) { S.adm.err = rm.error.message || 'مش قادر أمسح الملف من المخزن.'; render(); return; }
+    var r = await sb.from('files').delete().eq('id', id);
+    if (r.error) { S.adm.err = r.error.message || 'مش قادر أمسح السطر.'; render(); return; }
+    S.adm.msg = 'اترفض واتمسح: ' + f.title;
+    await loadAll(); render();
+  }
+
+  async function openPending(id) {
+    var f = lectureById(id);
+    if (!f) return;
+    try {
+      var u = await signed(f.storage_path);
+      window.open(u, '_blank', 'noopener');
+    } catch (e) { S.adm.err = 'مش قادر أفتح الملف.'; render(); }
+  }
+
+  async function loadUsage() {
+    S.usageBusy = true; render();
+    var since = new Date(Date.now() - 30 * 864e5).toISOString();
+    var r = await sb.from('ai_calls').select('provider,ok,created_at').gte('created_at', since).limit(5000);
+    S.usage = r.error ? { err: r.error.message || 'مش قادر أقرا العدّاد.' } : { rows: r.data || [] };
+    S.usageBusy = false; render();
   }
 
   /* ---------- views ---------- */
@@ -809,28 +954,70 @@
       '<p class="hint" style="margin-top:.9rem">مفيش عندنا عمود لآخر استخدام في قاعدة البيانات، فمش بيتعرض. لو عايزه، محتاج عمود last_seen يتكتب مع كل فتح للموقع.</p>' +
       '</section>';
   }
-  function pendingRows() {
-    return (S.files || []).filter(function (f) { return /(^|\/)pending\//.test(String(f.storage_path || '')); });
+  function pendingRows() { return (S.files || []).filter(isPending); }
+  function kindName(f) {
+    var k = kindOf(f);
+    for (var i = 0; i < KINDS.length; i++) if (KINDS[i][0] === k) return KINDS[i][1];
+    return '';
   }
   function reviewPaneHTML() {
     var p = pendingRows();
     return '<section class="adm-files">' +
       '<div class="lib-head"><h1>المراجعة</h1><span class="hint">' + p.length + ' ملف مستني</span></div>' +
-      (p.length ? '<div class="rows">' + p.map(function (f) {
-        return '<div class="row"><span class="tag">' + esc(CAT[f.category] || '') + '</span>' +
-          '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(subjLabel(f.subject)) + ' · ' + esc(S.names[f.owner_id] || '') + ' · ' + fmtDay(f.created_at) + '</small></span>' +
-          '<button class="btn primary sm" data-approve="' + f.id + '">انشر</button>' +
-          '<button class="btn ghost sm" data-reject="' + f.id + '">ارفض</button></div>';
-      }).join('') + '</div>'
-        : '<div class="empty"><p>مفيش ملفات مستنية مراجعة.</p>' +
-          '<p class="hint" style="margin-top:.5rem">الرفع من الطلبة لسه مش متاح: الملف بيترفع لمجلد الطالب، والأدمن مش قادر يقراه قبل الموافقة من غير صلاحية تخزين.</p></div>') +
+      (S.adm.err ? '<p class="err" style="margin-bottom:.8rem">' + esc(S.adm.err) + '</p>' : '') +
+      (S.adm.msg ? '<p class="hint" style="margin-bottom:.8rem;color:var(--acc)">' + esc(S.adm.msg) + '</p>' : '') +
+      (p.length ? p.map(function (f) {
+        var d = dupesFor(f);
+        return '<div class="pending">' +
+          '<div class="row"><span class="tag">' + esc(kindName(f)) + '</span>' +
+            '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(subjLabel(f.subject)) + ' · ' + esc(S.names[f.owner_id] || 'طالب') +
+              ' · ' + fmtDay(f.created_at) + ' · ' + Math.max(1, Math.round((f.size_bytes || 0) / 1024)) + ' كيلو</small></span>' +
+            '<button class="btn ghost sm" data-open="' + f.id + '">افتح</button>' +
+            '<button class="btn primary sm" data-approve="' + f.id + '">انشر</button>' +
+            '<button class="btn ghost sm" data-reject="' + f.id + '">ارفض</button></div>' +
+          (d.length ? '<div class="dupes"><p class="dupe-h">شبه ملف موجود في المكتبة:</p>' + d.map(function (x) {
+            return '<div class="row dup"><span class="tag">' + esc(kindName(x.f)) + '</span>' +
+              '<span class="t"><b>' + esc(x.f.title) + '</b><small>' + esc(subjLabel(x.f.subject)) + ' · ' + esc(x.why) + '</small></span>' +
+              '<button class="btn ghost sm" data-reject="' + f.id + '">ارفض الجديد</button></div>';
+          }).join('') + '</div>' : '') +
+        '</div>';
+      }).join('') : '<div class="empty"><p>مفيش ملفات مستنية مراجعة.</p>' +
+        '<p class="hint" style="margin-top:.5rem">أي ملف يرفعه طالب بيقف هنا لحد ما تنشره أو ترفضه.</p></div>') +
       '</section>';
   }
   function usagePaneHTML() {
-    return '<section class="adm-files">' +
-      '<div class="lib-head"><h1>الاستهلاك</h1><span class="hint">طلبات الذكاء الاصطناعي</span></div>' +
-      '<div class="empty"><p>العدّاد محتاج مكان يتسجل فيه كل نداء: جدول <code>ai_calls</code> في قاعدة البيانات.</p>' +
-      '<p class="hint" style="margin-top:.5rem">دالة الذكاء الاصطناعي شغالة على السيرفر، وتسجيل النداءات لازم يحصل جواها أو في جدول بإذن كتابة. الاتنين محتاجين خطوة منك: تشغيل SQL واحد، أو نشر الدالة من جديد بتوكن.</p></div>' +
+    var u = S.usage;
+    var head = '<div class="lib-head"><h1>الاستهلاك</h1><span class="hint">طلبات الذكاء الاصطناعي · آخر 30 يوم</span></div>';
+    if (S.usageBusy && !u) return '<section class="adm-files">' + head + '<div class="empty"><p>بقرا العدّاد…</p></div></section>';
+    if (!u || u.err) {
+      return '<section class="adm-files">' + head +
+        '<div class="empty"><p>' + esc((u && u.err) || 'العدّاد لسه ما اتقراش.') + '</p>' +
+        '<p style="margin-top:.8rem"><button class="btn primary sm" id="usage-load">اقرا الأرقام</button></p></div></section>';
+    }
+    var dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
+    var t0 = dayStart.getTime(), d7 = Date.now() - 7 * 864e5;
+    var by = {}, order = [], tot = { today: 0, d7: 0, d30: 0, fail: 0 };
+    u.rows.forEach(function (r) {
+      var t = Date.parse(r.created_at);
+      var k = r.provider || 'auto';
+      if (!by[k]) { by[k] = { today: 0, d7: 0, d30: 0, fail: 0 }; order.push(k); }
+      var o = by[k];
+      o.d30++; tot.d30++;
+      if (t >= d7) { o.d7++; tot.d7++; }
+      if (t >= t0) { o.today++; tot.today++; }
+      if (r.ok === false) { o.fail++; tot.fail++; }
+    });
+    order.sort(function (a, b) { return by[b].d30 - by[a].d30; });
+    return '<section class="adm-files">' + head +
+      (order.length ? '<div class="usage"><table class="use-t"><thead><tr><th>المزوّد</th><th>النهاردة</th><th>٧ أيام</th><th>٣٠ يوم</th><th>فشل</th></tr></thead><tbody>' +
+        order.map(function (k) {
+          return '<tr><td>' + esc(k) + '</td><td>' + by[k].today + '</td><td>' + by[k].d7 + '</td><td>' + by[k].d30 + '</td><td>' + by[k].fail + '</td></tr>';
+        }).join('') +
+        '<tr class="tot"><td>الإجمالي</td><td>' + tot.today + '</td><td>' + tot.d7 + '</td><td>' + tot.d30 + '</td><td>' + tot.fail + '</td></tr>' +
+        '</tbody></table></div>' +
+        '<p class="hint" style="margin-top:.8rem">' + u.rows.length + ' نداء مسجل. النداء اللي بيفشل بيتسجل باسم failed.</p>'
+        : '<div class="empty"><p>مفيش نداءات مسجلة في آخر 30 يوم.</p></div>') +
+      '<div class="actions" style="margin-top:.8rem"><button class="btn ghost sm" id="usage-load">حدّث الأرقام</button></div>' +
       '</section>';
   }
   function adminHTML() {
@@ -931,7 +1118,9 @@
     var shown = list.slice(0, S.limit);
     var more = list.length - shown.length;
     return '<main class="wrap">' +
-      '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + (q || S.subject ? list.length + ' نتيجة من ' + countsLabel(pool) : countsLabel(pool)) + '</span></div>' +
+      '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + (q || S.subject ? list.length + ' نتيجة من ' + countsLabel(pool) : countsLabel(pool)) + '</span>' +
+        '<button class="btn ghost sm" id="up-open">' + (S.upOpen ? 'اقفل الرفع' : 'ارفع ملف') + '</button></div>' +
+      (S.upOpen ? uploadHTML() : '') +
       '<div style="margin-bottom:.7rem">' + (q ? '<p class="hint" id="scope-note">بيدوّر في الترمين وفي الأنواع الأربعة — البحث مش متقيد بترم ولا بنوع ملف.</p>' : termBar()) + '</div>' +
       (q ? '' : (function () {
         var kp = visible().filter(function (f) { return !isVideo(f) && (!S.subject || f.subject === S.subject); });
@@ -1484,7 +1673,25 @@
     var lb = document.getElementById('lib-open');
     if (lb) lb.onclick = function () { S.libOpen = !S.libOpen; render(); };
     document.querySelectorAll('[data-admtab]').forEach(function (b) {
-      b.onclick = function () { S.admTab = b.getAttribute('data-admtab'); render(); };
+      b.onclick = function () {
+        S.admTab = b.getAttribute('data-admtab'); render();
+        if (S.admTab === 'usage' && !S.usage) loadUsage();
+      };
+    });
+    var uo = document.getElementById('up-open');
+    if (uo) uo.onclick = function () { S.upOpen = !S.upOpen; S.up.err = ''; S.up.msg = ''; render(); };
+    var ug = document.getElementById('up-go');
+    if (ug) ug.onclick = uploadGo;
+    var ul = document.getElementById('usage-load');
+    if (ul) ul.onclick = loadUsage;
+    document.querySelectorAll('[data-approve]').forEach(function (b) {
+      b.onclick = function () { b.disabled = true; approveFile(b.getAttribute('data-approve')); };
+    });
+    document.querySelectorAll('[data-reject]').forEach(function (b) {
+      b.onclick = function () { b.disabled = true; rejectFile(b.getAttribute('data-reject')); };
+    });
+    document.querySelectorAll('[data-open]').forEach(function (b) {
+      b.onclick = function () { openPending(b.getAttribute('data-open')); };
     });
     document.querySelectorAll('[data-block]').forEach(function (b) {
       b.onclick = async function () {
