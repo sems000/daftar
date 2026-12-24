@@ -2553,9 +2553,6 @@
     document.querySelectorAll('[data-exam-pick]').forEach(function (b) { b.onclick = function () { examPick(Number(b.getAttribute('data-exam-pick'))); }; });
     document.querySelectorAll('[data-exam-req]').forEach(function (b) { b.onclick = function () { examRequest(Number(b.getAttribute('data-exam-req'))); }; });
     document.querySelectorAll('[data-exam-open]').forEach(function (b) { b.onclick = function () { S.tab = 'video'; render(); }; });
-    if (ex6) ex6.onclick = function () {
-      if (navigator.clipboard && S.exam.reqText) navigator.clipboard.writeText(S.exam.reqText).then(function () { S.exam.copied = 'اتنسخ'; render(); }, function () { S.exam.copied = 'مقدرتش أنسخ'; render(); });
-    };
     document.querySelectorAll('[data-sec]').forEach(function (b) {
       b.onclick = function () {
         var el = document.getElementById('sec-' + b.getAttribute('data-sec'));
