@@ -415,8 +415,12 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 .vreq-btns{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;justify-content:flex-end}
 .rev-page .vid{max-width:900px}
 
-/* the suggestion send button: a round button at the end of the box */
-.sugg-actions{justify-content:flex-end;margin-top:.7rem}
-.sugg-go{width:56px;height:56px;min-width:56px;padding:0;border-radius:50%;display:grid;place-items:center}
-.sugg-go svg{width:22px;height:22px}
-.sugg-go .spin.sm{width:18px;height:18px;border-width:2px}
+/* the suggestion send button: a floating round button that stays put while the
+   page scrolls, clear of the form and of the content behind it */
+.sugg-actions{margin:0}
+.sugg-go{position:fixed;inset-inline-end:1.25rem;bottom:1.25rem;width:60px;height:60px;min-width:60px;padding:0;
+  border-radius:50%;display:grid;place-items:center;z-index:60;
+  box-shadow:0 10px 24px rgba(20,55,85,.28),0 2px 6px rgba(20,55,85,.18)}
+.sugg-go svg{width:24px;height:24px}
+.sugg-go .spin.sm{width:20px;height:20px;border-width:2px}
+.sugg-page{padding-bottom:7rem}

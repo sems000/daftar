@@ -84,7 +84,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798153200';
+  var BUILD = '1798153800';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1601,7 +1601,7 @@
   }
 
   function suggestionsHTML() {
-    return '<main class="wrap">' +
+    return '<main class="wrap sugg-page">' +
       '<div class="lib-head"><button class="btn ghost back-btn" id="back">→ رجوع</button><h1>اقتراحات</h1></div>' +
       '<section class="hero">' +
         '<p class="hint">اكتب اقتراحك وهيوصلنا.</p>' +
