@@ -65,7 +65,7 @@
 
   var S = {
     session: null, profile: null, files: [], names: {}, ready: false,
-    view: 'home', subject: '', kind: '', lectureId: '', term: '1', tab: 'teach', sel: [], selMode: false, selMsg: '', selCopied: '',
+    view: 'home', subject: '', kind: '', lectureId: '', term: '1', tab: 'teach', sel: [], selMode: false, selMsg: '', selSent: false, vreqBusy: false, selCopied: '',
     combo: [], comboLessons: [], comboBusy: false, comboStep: '', comboPlan: '', comboPlanBusy: false, comboPlanErr: '', comboErr: '',
     lesson: null, quiz: null, quizPool: null, quizWant: 0, quizTiming: 'each', quizReq: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '', exam: null, quizErr: '', sum: null, sumBusy: false, sumErr: '', sumNote: '',
     signin: { email: '', password: '', password2: '', mode: 'in', err: '', info: '', busy: false, year: '1' },
@@ -370,6 +370,15 @@
     var m = /part\s*(\d+)/i.exec(String((f && f.title) || ''));
     return m ? m[1] : '';
   }
+  /* what to call a file in a request: its lecture number when it has one,
+     otherwise its own title — never the 9999 fallback */
+  function lecLabel(f) {
+    var n = num(f);
+    var base = n < 9999 ? String(n) : String((f && f.title) || '').trim();
+    if (partOf(f)) base += ' جزء ' + partOf(f);
+    return base;
+  }
+
   /* One lecture is one number: files that belong to the same number (Lecture 5
      Part 1 and Part 2, a lecture plus its chapter file) are one chip that opens
      all of them, and the list is ordered by the number as a number. */
@@ -497,7 +506,7 @@
   }
 
   async function saveVideoRequest(sentence) {
-    var nums = selFiles().map(function (f) { return partOf(f) ? num(f) + ' جزء ' + partOf(f) : String(num(f)); });
+    var nums = selFiles().map(lecLabel).filter(function (v, i, a) { return v && a.indexOf(v) === i; });
     var row = {
       user_id: S.session.user.id,
       subject: S.subject || '',
@@ -509,11 +518,14 @@
     try {
       var r = await sb.from('video_requests').insert(row);
       if (r.error) throw r.error;
-      S.vreq.msg = 'تم تأكيد طلبك. جاري تنفيذ طلبك، وستجد رابط الفيديو على الميل.';
+      S.selSent = true; S.selMsg = ''; S.vreq.msg = ''; S.vreqBusy = false;
+      render();
       loadVideoRequests();
+      return;
     } catch (e) {
       S.vreq.msg = 'الطلب جاهز تحت زي ما هو، بس مش اتسجل في الموقع دلوقتي.';
     }
+    S.vreqBusy = false; render();
   }
 
   async function loadVideoRequests() {
@@ -569,9 +581,9 @@
   }
 
   function selRequestText() {
-    var nums = selFiles().map(function (f) { return partOf(f) ? num(f) + ' جزء ' + partOf(f) : String(num(f)); });
+    var nums = selFiles().map(lecLabel).filter(function (v, i, a) { return v && a.indexOf(v) === i; });
     var subj = S.subject ? subjLabel(S.subject) : '';
-    return 'عايز فيديو مراجعة للامتحان على محاضرات ' + subj + ' — ' + termName(S.term) + ': محاضرة ' + nums.join('، ') + '.';
+    return 'عايز فيديو مراجعة للامتحان على محاضرات ' + subj + ' — ' + termName(S.term) + ': ' + nums.join('، ') + '.';
   }
   /* a label a student can read: the title, else the filename, else nothing.
      A uuid or an internal key must never reach the screen. */
@@ -964,7 +976,7 @@
     else body = S.comboLessons.map(function (x) {
       var label = (x.files && x.files.length > 1)
         ? 'مراجعة مجمّعة — ' + x.files.map(function (f) { return num(f) < 9999 ? 'محاضرة ' + num(f) : f.title; }).join(' + ')
-        : 'محاضرة ' + (num(x.f) < 9999 ? num(x.f) : '') + (partOf(x.f) ? ' جزء ' + partOf(x.f) : '') + ' — ' + esc(x.f.title);
+        : (num(x.f) < 9999 ? 'محاضرة ' + lecLabel(x.f) : esc(x.f.title));
       var head = '<h3 class="combo-head">' + esc(label) + '</h3>';
       if (x.err) return '<section class="combo-sec">' + head + '<p class="hint">' + esc(x.err) + '</p></section>';
       var secs = (x.lesson && x.lesson.sections) || [];
@@ -1210,10 +1222,10 @@
           '<button class="btn sm" id="sel-video">اطلب فيديو</button>' +
           '</div>' : '') +
         (S.selMsg ? '<div class="selmsg"><p>' + esc(S.selMsg) + '</p>' +
-          (S.vreq.msg ? '<p class="hint">' + esc(S.vreq.msg) + '</p>' : '') + '<div class="actions">' +
-          '<button class="btn sm" id="req-copy">' + (S.selCopied || 'انسخ الكلام') + '</button>' +
-          '<button class="btn ghost sm" id="req-tg">ابعتها على تليجرام</button>' +
-          '</div></div>' : '') +
+          (S.vreq.msg ? '<p class="hint">' + esc(S.vreq.msg) + '</p>' : '') +
+          '<div class="actions"><button class="btn primary sm" id="req-send"' + (S.vreqBusy ? ' disabled' : '') + '>' +
+          (S.vreqBusy ? 'بيبعت…' : 'ابعت طلب') + '</button></div></div>' : '') +
+        (S.selSent ? '<div class="selmsg"><p>طلبك قيد التنفيذ وهتشوفه في المكتبة ← المراجعات</p></div>' : '') +
         '<div class="field f-lec">' +
           (S.subject ? '<div class="selrow">' +
             '<button class="btn ' + (S.selMode ? 'ghost' : 'primary') + ' exam-btn" id="sel-toggle">' + (S.selMode ? 'إلغاء الاختيار' : 'هل عندك امتحان؟') + '</button>' +
@@ -2184,9 +2196,7 @@
             '<p class="hint">المحاضرة دي عندها فيديو بالفعل، فمش محتاج تطلب واحد.</p>'
           : '<div class="actions" style="margin-top:.4rem"><button class="btn sm" data-exam-req="' + i + '">اطلب فيديو يشرح السؤال ده</button></div>');
         var req = (E.reqFor === i ? '<div class="selmsg">' + (E.reqMsg ? '<p>' + esc(E.reqMsg) + '</p>' : '') +
-          (E.reqText ? '<pre class="reqtext">' + esc(E.reqText) + '</pre><div class="actions">' +
-            '<button class="btn sm" id="exam-copy">' + (E.copied || 'انسخ الكلام') + '</button>' +
-            '<button class="btn ghost sm" id="exam-tg">ابعتها على تليجرام</button></div>' : '') + '</div>' : '');
+          (E.reqText ? '<pre class="reqtext">' + esc(E.reqText) + '</pre>' : '') + '</div>' : '');
         return '<div class="q" style="margin-bottom:1rem">' + head + your + examAnswerHTML(x) + act + req + '</div>';
       }).join('');
       return '<div class="exam">' +
@@ -2450,18 +2460,14 @@
     if (cp) cp.onclick = function () { comboPlan(); };
     var sv = document.getElementById('sel-video');
     if (sv) sv.onclick = function () {
-      S.selMsg = selRequestText(); S.selCopied = '';
+      S.selMsg = selRequestText(); S.selSent = false; S.vreqBusy = false;
       S.vreq.msg = ''; render();
+    };
+    var rs = document.getElementById('req-send');
+    if (rs) rs.onclick = function () {
+      if (S.vreqBusy) return;
+      S.vreqBusy = true; S.vreq.msg = ''; render();
       saveVideoRequest(S.selMsg);
-    };
-    var rc = document.getElementById('req-copy');
-    if (rc) rc.onclick = function () {
-      var txt = S.selMsg;
-      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { S.selCopied = 'اتنسخ'; render(); }, function () { S.selCopied = 'مقدرتش أنسخ'; render(); });
-    };
-    var rt = document.getElementById('req-tg');
-    if (rt) rt.onclick = function () {
-      window.open('https://t.me/share/url?url=' + encodeURIComponent(' ') + '&text=' + encodeURIComponent(S.selMsg), '_blank');
     };
     var cq = document.getElementById('clear-q');
     if (cq) cq.onclick = function () { S.q = ''; S.limit = 60; render(); };
@@ -2542,12 +2548,9 @@
     document.querySelectorAll('[data-exam-pick]').forEach(function (b) { b.onclick = function () { examPick(Number(b.getAttribute('data-exam-pick'))); }; });
     document.querySelectorAll('[data-exam-req]').forEach(function (b) { b.onclick = function () { examRequest(Number(b.getAttribute('data-exam-req'))); }; });
     document.querySelectorAll('[data-exam-open]').forEach(function (b) { b.onclick = function () { S.tab = 'video'; render(); }; });
-    var ex6 = document.getElementById('exam-copy');
     if (ex6) ex6.onclick = function () {
       if (navigator.clipboard && S.exam.reqText) navigator.clipboard.writeText(S.exam.reqText).then(function () { S.exam.copied = 'اتنسخ'; render(); }, function () { S.exam.copied = 'مقدرتش أنسخ'; render(); });
     };
-    var ex7 = document.getElementById('exam-tg');
-    if (ex7) ex7.onclick = function () { if (S.exam.reqText) window.open('https://t.me/share/url?url=' + encodeURIComponent(' ') + '&text=' + encodeURIComponent(S.exam.reqText), '_blank'); };
     document.querySelectorAll('[data-sec]').forEach(function (b) {
       b.onclick = function () {
         var el = document.getElementById('sec-' + b.getAttribute('data-sec'));
