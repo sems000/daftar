@@ -78,7 +78,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798142541';
+  var BUILD = '1798142970';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1370,7 +1370,7 @@
   }
   function usagePaneHTML() {
     var u = S.usage;
-    var head = '<div class="lib-head"><h1>الاستهلاك</h1><span class="hint">نداءات النهاردة لكل مزوّد</span></div>';
+    var head = '<div class="lib-head"><h1>الاستهلاك</h1><span class="hint" style="flex-basis:100%">محسوبة من نداءات الموقع، مش مقروءة من المزوّد</span></div>';
     if (S.usageBusy && !u) return '<section class="adm-files">' + head + '<div class="empty"><p>بقرا الأرقام…</p></div></section>';
     if (!u || u.err) {
       return '<section class="adm-files">' + head +
