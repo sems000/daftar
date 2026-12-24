@@ -515,6 +515,20 @@
       sentence: sentence,
       status: 'requested'
     };
+    /* one request per send: the same account cannot create the same request
+       twice while one is still open */
+    try {
+      var dup = await Promise.race([
+        sb.from('video_requests').select('id,status').eq('user_id', S.session.user.id)
+          .eq('sentence', sentence).in('status', ['requested', 'working']).limit(1),
+        new Promise(function (_, no) { setTimeout(function () { no(new Error('timeout')); }, 8000); })
+      ]);
+      if (dup && !dup.error && dup.data && dup.data.length) {
+        S.selSent = true; S.selMsg = ''; S.vreq.msg = ''; S.vreqBusy = false;
+        render();
+        return;
+      }
+    } catch (e0) {}
     /* the button must never stay on «بيبعت…»: the insert is raced against a
        timeout, and every path ends by clearing the busy flag */
     try {
