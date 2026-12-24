@@ -108,6 +108,7 @@
       S.profile = { display_name: 'محمد', role: 'student', academic_year: '1' };
       S.files = demoFiles();
       S.ready = true;
+      try { applyLoc(); } catch (e) {}
       S.subject = 'الفيزياء';
       render();
       return;
