@@ -60,11 +60,17 @@
   /* the model sometimes returns HTML entities and its own "A." / "B)" prefixes;
      undo both before they reach the page, otherwise a student sees "&#39;" and "B. B. …" */
   function deEnt(s) {
-    return String(s == null ? '' : s)
-      .replace(/&#x([0-9a-f]+);/gi, function (m, h) { return String.fromCharCode(parseInt(h, 16)); })
-      .replace(/&#(\d+);/g, function (m, d) { return String.fromCharCode(parseInt(d, 10)); })
-      .replace(/&nbsp;/gi, ' ').replace(/&quot;/gi, '"').replace(/&apos;/gi, "'")
-      .replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&amp;/gi, '&');
+    var x = String(s == null ? '' : s);
+    for (var k = 0; k < 3; k++) {           /* the model sometimes double-escapes: &amp;quot; */
+      var y = x
+        .replace(/&#x([0-9a-f]+);/gi, function (m, h) { return String.fromCharCode(parseInt(h, 16)); })
+        .replace(/&#(\d+);/g, function (m, d) { return String.fromCharCode(parseInt(d, 10)); })
+        .replace(/&nbsp;/gi, ' ').replace(/&quot;/gi, '"').replace(/&apos;/gi, "'")
+        .replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&amp;/gi, '&');
+      if (y === x) break;
+      x = y;
+    }
+    return x;
   }
   function optText(o) { return deEnt(o).replace(/^\s*[\(\[]?\s*[A-Da-d]\s*[\.\)\]:\-\u2013]\s*/, '').trim(); }
   function esc(s) { return deEnt(s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
