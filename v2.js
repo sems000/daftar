@@ -32,10 +32,11 @@
   var CAT = { lecture: 'Lecture', section: 'Section', reference: 'Reference', summary: 'Summary', past_exam: 'Past Exam', video: 'Video' };
   /* the library has three kinds: محاضرات، سكاشن، مراجع. Exams, summaries and books
      are all مراجع, so a file that is neither a lecture nor a section is never dropped. */
-  var KINDS = [['lec', 'محاضرات'], ['sec', 'سكاشن'], ['ref', 'مراجع']];
+  var KINDS = [['lec', 'محاضرات'], ['sec', 'سكاشن'], ['exam', 'امتحانات سابقة'], ['ref', 'مراجع']];
   function kindOf(f) {
     if (f.category === 'lecture') return 'lec';
     if (f.category === 'section') return 'sec';
+    if (f.category === 'past_exam') return 'exam';
     return 'ref';
   }
   var SUBJ_EN = {
@@ -785,7 +786,7 @@
       '<div style="margin-bottom:.7rem">' + (q ? '<p class="hint" id="scope-note">بيدوّر في الترمين وفي الأنواع التلاتة — البحث مش متقيد بترم ولا بنوع ملف.</p>' : termBar()) + '</div>' +
       (q ? '' : (function () {
         var kp = visible().filter(function (f) { return !isVideo(f) && (!S.subject || f.subject === S.subject); });
-        var kc = { lec: 0, sec: 0, ref: 0 };
+        var kc = { lec: 0, sec: 0, exam: 0, ref: 0 };
         kp.forEach(function (f) { kc[kindOf(f)]++; });
         return '<div class="filters kind-row" style="margin-bottom:.6rem">' +
           '<button class="chip kind-chip" data-kind="" aria-pressed="' + (!S.kind) + '">الكل <span class="cnt">' + kp.length + '</span></button>' +
