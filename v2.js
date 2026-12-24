@@ -48,7 +48,7 @@
     session: null, profile: null, files: [], names: {}, ready: false,
     view: 'home', subject: '', lectureId: '', term: '1', tab: 'teach', sel: [], selMode: false, selMsg: '', selCopied: '',
     combo: [], comboLessons: [], comboBusy: false, comboStep: '', comboPlan: '', comboPlanBusy: false, comboPlanErr: '', comboErr: '',
-    lesson: null, quiz: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '',
+    lesson: null, quiz: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '', exam: null,
     signin: { email: '', password: '', password2: '', mode: 'in', err: '', info: '', busy: false, year: '1' },
     limit: 60, acctOpen: false, answers: [],
     chat: [], chatBusy: false, recovery: false, recPass: '', recErr: '', recBusy: false, admin: false, pub: { url: '', lecture: '', busy: false, msg: '', err: '' },
@@ -849,13 +849,15 @@
       '<div id="chat">' + S.chat.map(function (c) {
         return '<div class="q"><p class="stem" style="direction:rtl;text-align:right">' + esc(c.q) + '</p><div class="why">' + esc(c.a) + '</div></div>';
       }).join('') + '</div>' +
+      '<div class="exam-cta"><button class="btn primary" id="exam-start">اختبرني</button>' +
+      '<p class="hint">امتحان من المحاضرة دي، والحل النموذجي خطوة بخطوة. في الآخر، أي سؤال تغلط فيه تقدر تطلب فيديو يشرحه.</p></div>' +
       '</div>';
   }
 
   function paneHTML(f, a) {
     if (S.loading && ((S.loading === 'teach' && S.tab === 'teach') || (S.loading === 'quiz' && S.tab === 'quiz'))) return loaderHTML(S.loading === 'teach' ? 2 : 1);
     if (S.error && (S.tab === 'teach' || S.tab === 'quiz')) return '<div class="empty">' + esc(S.error) + '</div>';
-    if (S.tab === 'teach') return lessonHTML();
+    if (S.tab === 'teach') return S.exam ? examHTML() : lessonHTML();
     if (S.tab === 'file') return '<div id="pdfhost" style="min-height:60vh"></div>';
     if (S.tab === 'video') {
       if (!a.videos.length) return '<div class="empty">مفيش فيديو للمحاضرة دي لسه.</div>';
@@ -914,6 +916,151 @@
         (picked !== null ? '<div class="actions" style="margin-top:.9rem"><button class="btn primary" id="quiz-next">' +
           (S.qi + 1 < S.quiz.length ? 'السؤال اللي بعده' : 'شوف النتيجة') + '</button></div>' : '') +
         '</div>';
+    }
+    return '';
+  }
+
+  /* ---------- the exam he asked for: size, then when the model answer shows ---------- */
+  function examStart() {
+    S.exam = { step: 'size', size: 10, timing: 'each', qs: [], i: 0, answers: [], busy: false, err: '', reqFor: -1, reqText: '', reqMsg: '', copied: '' };
+    render();
+  }
+  function examSize(n) { if (S.exam) { S.exam.size = n; render(); } }
+  function examTiming(t) { if (S.exam) { S.exam.timing = t; render(); } }
+  function examClose() { S.exam = null; render(); }
+
+  async function examRun() {
+    var E = S.exam; if (!E || E.busy) return;
+    var f = lectureById(S.lectureId); if (!f) return;
+    E.step = 'loading'; E.busy = true; E.err = ''; render();
+    try {
+      var u = await signed(f.storage_path);
+      var a = around(f);
+      var src = [u];
+      if (a.sections.length) src.push(await signed(a.sections[0].storage_path));
+      if (a.exams.length) src.push(await signed(a.exams[0].storage_path));
+      var data = await ai({ mode: 'exam', title: f.title, subject: f.subject, url: u, urls: src, count: E.size });
+      var qs = (data.questions || []).slice(0, E.size);
+      if (!qs.length) throw new Error('المساعد مرجّعش أسئلة من المحاضرة دي.');
+      E.qs = qs; E.i = 0; E.answers = []; E.step = 'run';
+    } catch (e) {
+      E.err = e.message || 'مش قادر أجهز الامتحان دلوقتي.'; E.step = 'error';
+    }
+    E.busy = false; render();
+  }
+
+  function examPick(oi) {
+    var E = S.exam; if (!E || E.step !== 'run') return;
+    var q = E.qs[E.i]; if (!q) return;
+    if (E.answers[E.i] != null) return;
+    E.answers[E.i] = oi;
+    render();
+  }
+  function examNext() {
+    var E = S.exam; if (!E) return;
+    if (E.i + 1 < E.qs.length) { E.i++; E.reqFor = -1; E.reqText = ''; E.reqMsg = ''; }
+    else E.step = 'done';
+    render();
+  }
+
+  function examAnswerHTML(q) {
+    var steps = (q.steps && q.steps.length) ? q.steps : (q.why ? [q.why] : []);
+    return '<div class="why"><b>الحل النموذجي:</b>' +
+      (steps.length
+        ? '<ol style="margin:.4rem 0 0;padding-inline-start:1.1rem">' + steps.map(function (x) { return '<li style="margin:.3rem 0">' + mathText(x) + '</li>'; }).join('') + '</ol>'
+        : '<div>' + mathText(q.why || '') + '</div>') +
+      '<div style="margin-top:.45rem;color:var(--acc)">الإجابة الصح: ' + String.fromCharCode(65 + q.answer) + '. ' + mathText(q.options[q.answer] || '') + '</div>' +
+      '</div>';
+  }
+
+  async function examRequest(qi) {
+    var E = S.exam, f = lectureById(S.lectureId);
+    if (!E || !f) return;
+    var q = E.qs[qi]; if (!q) return;
+    E.reqFor = qi; E.reqMsg = ''; E.copied = '';
+    E.reqText = 'عايز فيديو يشرح السؤال ده من ' + subjLabel(f.subject) + ' — ' + f.title + ':\n' + q.q +
+      '\nالإجابة الصح: ' + String.fromCharCode(65 + q.answer) + '. ' + (q.options[q.answer] || '');
+    render();
+    try {
+      var r = await sb.from('requested_videos').insert({
+        owner_id: S.session.user.id, file_id: f.id, title: q.q.slice(0, 180),
+        storage_path: 'request:' + f.id, published: false
+      });
+      if (!r.error) E.reqMsg = 'الطلب اتسجل، وهتلاقيه في «فيديوهاتي» — خاص بيك لحد ما ينشر.';
+      else E.reqMsg = 'الطلب جاهز تحت: انسخه أو ابعته على تليجرام.';
+    } catch (e) { E.reqMsg = 'الطلب جاهز تحت: انسخه أو ابعته على تليجرام.'; }
+    render();
+  }
+
+  function examHTML() {
+    var E = S.exam; if (!E) return '';
+    var f = lectureById(S.lectureId);
+    if (E.step === 'size') {
+      return '<div class="exam">' +
+        '<h3>الامتحان يكون كام سؤال؟</h3>' +
+        '<div class="chips">' + [5, 8, 10, 12, 15].map(function (n) {
+          return '<button class="chip' + (E.size === n ? ' picked' : '') + '" data-exam-size="' + n + '">' + n + ' أسئلة</button>';
+        }).join('') + '</div>' +
+        (E.err ? '<div class="empty">' + esc(E.err) + '</div>' : '') +
+        '<div class="actions"><button class="btn primary" id="exam-size-go">التالي</button>' +
+        '<button class="btn ghost" id="exam-close">إلغاء</button></div></div>';
+    }
+    if (E.step === 'timing') {
+      return '<div class="exam"><h3>الحل النموذجي يظهر إمتى؟</h3>' +
+        '<div class="actions" style="flex-direction:column;align-items:stretch;gap:.5rem">' +
+        '<button class="btn' + (E.timing === 'each' ? ' primary' : '') + '" data-exam-timing="each">بعد كل سؤال — أشوف الخطوات على طول</button>' +
+        '<button class="btn' + (E.timing === 'end' ? ' primary' : '') + '" data-exam-timing="end">في الآخر — بعد ما أخلص كل الأسئلة</button>' +
+        '</div>' +
+        '<div class="actions"><button class="btn primary" id="exam-timing-go">يلا نبدأ</button>' +
+        '<button class="btn ghost" id="exam-close">إلغاء</button></div></div>';
+    }
+    if (E.step === 'loading') return '<div class="exam"><div class="empty">بجهّز الامتحان من المحاضرة…</div></div>';
+    if (E.step === 'error') return '<div class="exam"><div class="empty">' + esc(E.err) + '</div>' +
+      '<div class="actions"><button class="btn primary" id="exam-retry">جرّب تاني</button>' +
+      '<button class="btn ghost" id="exam-close">إلغاء</button></div></div>';
+    if (E.step === 'run') {
+      var q = E.qs[E.i];
+      if (!q) return '<div class="exam"><div class="empty">مفيش أسئلة.</div></div>';
+      var picked = E.answers[E.i];
+      var shown = picked != null;
+      return '<div class="exam"><div class="q">' +
+        '<p class="hint" style="margin-bottom:.5rem">سؤال ' + (E.i + 1) + ' من ' + E.qs.length + ' · ' + subjLabel(f.subject) + '</p>' +
+        '<p class="stem">' + mathText(q.q) + '</p>' +
+        q.options.map(function (o, oi) {
+          var cls = 'opt';
+          if (shown) { if (oi === q.answer) cls += ' right'; else if (oi === picked) cls += ' wrong'; }
+          return '<div class="' + cls + '" data-exam-pick="' + oi + '"><span>' + String.fromCharCode(65 + oi) + '.</span><span>' + mathText(o) + '</span></div>';
+        }).join('') +
+        (shown && E.timing === 'each' ? examAnswerHTML(q) : '') +
+        '<div class="actions" style="margin-top:.9rem">' +
+        (shown || E.timing === 'end' ? '<button class="btn primary" id="exam-next">' + (E.i + 1 < E.qs.length ? 'السؤال اللي بعده' : 'شوف النتيجة') + '</button>' : '') +
+        '<button class="btn ghost" id="exam-close">اقفل الامتحان</button></div></div></div>';
+    }
+    if (E.step === 'done') {
+      var total = E.qs.length, right = 0;
+      E.qs.forEach(function (x, i) { if (E.answers[i] === x.answer) right++; });
+      var a = around(f);
+      var hasVideo = a.videos.length > 0;
+      var rows = E.qs.map(function (x, i) {
+        var picked = E.answers[i], ok = picked === x.answer;
+        var head = '<p class="stem" style="margin:.1rem 0 .4rem">' + (i + 1) + '. ' + mathText(x.q) + '</p>';
+        var your = '<div class="hint">' + (picked == null ? 'سِبتها من غير إجابة' : 'إجابتك: ' + String.fromCharCode(65 + picked) + (ok ? ' ✓' : ' ✗')) + '</div>';
+        var act = ok ? '' : (hasVideo
+          ? '<div class="actions" style="margin-top:.4rem"><button class="btn sm" data-exam-open="' + i + '">افتح فيديو المحاضرة</button></div>' +
+            '<p class="hint">المحاضرة دي عندها فيديو بالفعل، فمش محتاج تطلب واحد.</p>'
+          : '<div class="actions" style="margin-top:.4rem"><button class="btn sm" data-exam-req="' + i + '">اطلب فيديو يشرح السؤال ده</button></div>');
+        var req = (E.reqFor === i ? '<div class="selmsg">' + (E.reqMsg ? '<p>' + esc(E.reqMsg) + '</p>' : '') +
+          (E.reqText ? '<pre class="reqtext">' + esc(E.reqText) + '</pre><div class="actions">' +
+            '<button class="btn sm" id="exam-copy">' + (E.copied || 'انسخ الكلام') + '</button>' +
+            '<button class="btn ghost sm" id="exam-tg">ابعتها على تليجرام</button></div>' : '') + '</div>' : '');
+        return '<div class="q" style="margin-bottom:1rem">' + head + your + examAnswerHTML(x) + act + req + '</div>';
+      }).join('');
+      return '<div class="exam">' +
+        '<h3>خلصت · ' + right + ' من ' + total + '</h3>' +
+        '<p class="hint">' + (right === total ? 'كل الإجابات صح.' : 'كل سؤال غلط تحته الحل النموذجي خطوة بخطوة.') + '</p>' +
+        rows +
+        '<div class="actions"><button class="btn primary" id="exam-again">امتحان تاني</button>' +
+        '<button class="btn ghost" id="exam-close">رجوع للشرح</button></div></div>';
     }
     return '';
   }
@@ -1075,6 +1222,30 @@
     if (qa) qa.onclick = function () { runQuiz(); };
     var qs = document.getElementById('quiz-start');
     if (qs) qs.onclick = function () { runQuiz(); };
+    var ex0 = document.getElementById('exam-start');
+    if (ex0) ex0.onclick = examStart;
+    var ex1 = document.getElementById('exam-size-go');
+    if (ex1) ex1.onclick = function () { S.exam.step = 'timing'; render(); };
+    var ex2 = document.getElementById('exam-timing-go');
+    if (ex2) ex2.onclick = examRun;
+    var ex3 = document.getElementById('exam-retry');
+    if (ex3) ex3.onclick = examRun;
+    var ex4 = document.getElementById('exam-next');
+    if (ex4) ex4.onclick = examNext;
+    var ex5 = document.getElementById('exam-again');
+    if (ex5) ex5.onclick = function () { S.exam.step = 'size'; S.exam.qs = []; S.exam.answers = []; S.exam.reqFor = -1; render(); };
+    document.querySelectorAll('#exam-close').forEach(function (b) { b.onclick = examClose; });
+    document.querySelectorAll('[data-exam-size]').forEach(function (b) { b.onclick = function () { examSize(Number(b.getAttribute('data-exam-size'))); }; });
+    document.querySelectorAll('[data-exam-timing]').forEach(function (b) { b.onclick = function () { examTiming(b.getAttribute('data-exam-timing')); }; });
+    document.querySelectorAll('[data-exam-pick]').forEach(function (b) { b.onclick = function () { examPick(Number(b.getAttribute('data-exam-pick'))); }; });
+    document.querySelectorAll('[data-exam-req]').forEach(function (b) { b.onclick = function () { examRequest(Number(b.getAttribute('data-exam-req'))); }; });
+    document.querySelectorAll('[data-exam-open]').forEach(function (b) { b.onclick = function () { S.tab = 'video'; render(); }; });
+    var ex6 = document.getElementById('exam-copy');
+    if (ex6) ex6.onclick = function () {
+      if (navigator.clipboard && S.exam.reqText) navigator.clipboard.writeText(S.exam.reqText).then(function () { S.exam.copied = 'اتنسخ'; render(); }, function () { S.exam.copied = 'مقدرتش أنسخ'; render(); });
+    };
+    var ex7 = document.getElementById('exam-tg');
+    if (ex7) ex7.onclick = function () { if (S.exam.reqText) window.open('https://t.me/share/url?url=' + encodeURIComponent(' ') + '&text=' + encodeURIComponent(S.exam.reqText), '_blank'); };
     document.querySelectorAll('[data-sec]').forEach(function (b) {
       b.onclick = function () {
         var el = document.getElementById('sec-' + b.getAttribute('data-sec'));
@@ -1161,7 +1332,7 @@
     if (lf) { S.term = termOf(lf.subject); S.subject = lf.subject; }
     // a lecture that is only a video has no document to read, so open on the video
     var pdf = !!(lf && !externalUrl(lf.storage_path));
-    S.lectureId = id; S.view = 'session'; S.tab = pdf ? 'teach' : 'video'; S.lesson = null; S.quiz = null; S.error = ''; S.chat = [];
+    S.lectureId = id; S.view = 'session'; S.tab = pdf ? 'teach' : 'video'; S.lesson = null; S.quiz = null; S.exam = null; S.error = ''; S.chat = [];
     try { history.pushState({ lecture: id }, '', '?lecture=' + id); } catch (e) {}
     render();
     if (pdf) teach();

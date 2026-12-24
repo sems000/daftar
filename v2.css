@@ -263,3 +263,10 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 /* signup year */
 .year-chips{margin:.35rem 0 .2rem}
 .year-chip{font-size:.85rem;padding:.3rem .8rem}
+
+/* the exam: a panel that replaces the lesson while it runs */
+.exam{padding:.2rem 0}
+.exam h3{font-size:1.05rem;margin:.2rem 0 .9rem}
+.exam-cta{margin-top:1.6rem;padding-top:1.2rem;border-top:1px solid var(--line);text-align:center}
+.exam-cta .hint{margin:.5rem auto 0;max-width:34rem;line-height:1.7}
+.reqtext{white-space:pre-wrap;direction:rtl;text-align:right;font-family:inherit;font-size:.85rem;line-height:1.7;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:.7rem;margin:.5rem 0}
