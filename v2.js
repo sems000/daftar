@@ -448,15 +448,46 @@
       '<div class="hint">المحاضرات الكبيرة بتاخد شوية…</div></div>';
   }
 
+  function mdToHtml(src) {
+    function inline(t) {
+      var x = esc(t);
+      x = x.replace(/`([^`]+)`/g, '<code>$1</code>');
+      x = x.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+      x = x.replace(/(^|[\s(])\*([^*\n]+)\*/g, '$1<i>$2</i>');
+      return x;
+    }
+    var lines = String(src == null ? '' : src).replace(/\r/g, '').split('\n');
+    var out = [], list = null, para = [];
+    function flushPara() { if (para.length) { out.push('<p>' + inline(para.join(' ')) + '</p>'); para = []; } }
+    function flushList() {
+      if (list) {
+        out.push('<' + list.tag + '>' + list.items.map(function (i) { return '<li>' + inline(i) + '</li>'; }).join('') + '</' + list.tag + '>');
+        list = null;
+      }
+    }
+    for (var i = 0; i < lines.length; i++) {
+      var L = lines[i].replace(/\s+$/, ''), m;
+      if (!L.trim()) { flushPara(); flushList(); continue; }
+      if ((m = L.match(/^\s*#{1,6}\s*(.+)$/))) { flushPara(); flushList(); out.push('<h4>' + inline(m[1]) + '</h4>'); continue; }
+      if (/^\s*(?:---+|\*\*\*+)\s*$/.test(L)) { flushPara(); flushList(); out.push('<hr>'); continue; }
+      if ((m = L.match(/^\s*[-*•]\s+(.+)$/))) { flushPara(); if (!list || list.tag !== 'ul') { flushList(); list = { tag: 'ul', items: [] }; } list.items.push(m[1]); continue; }
+      if ((m = L.match(/^\s*\d+[\.\)]\s+(.+)$/))) { flushPara(); if (!list || list.tag !== 'ol') { flushList(); list = { tag: 'ol', items: [] }; } list.items.push(m[1]); continue; }
+      flushList();
+      para.push(L.trim());
+    }
+    flushPara(); flushList();
+    return out.join('');
+  }
+
   function lessonHTML() {
     var L = S.lesson;
     if (!L) return '<div class="empty">اضغط «اشرحلي المحاضرة» والمساعد يشرحلك من الملف نفسه.</div>';
     return '<div class="lesson">' +
       (L.title ? '<h2>' + esc(L.title) + '</h2>' : '') +
       L.sections.map(function (s, i) {
-        return '<div class="sec" id="sec-' + i + '"><h4>' + esc(s.heading) + '</h4><p>' + esc(s.body) + '</p></div>';
+        return '<div class="sec" id="sec-' + i + '"><h4>' + esc(s.heading) + '</h4><div class="prose">' + mdToHtml(s.body) + '</div></div>';
       }).join('') +
-      (L.takeaway ? '<div class="takeaway"><b>الخلاصة:</b> ' + esc(L.takeaway) + '</div>' : '') +
+      (L.takeaway ? '<div class="takeaway"><b>الخلاصة:</b> <span class="prose inline">' + mdToHtml(L.takeaway) + '</span></div>' : '') +
       '<div class="ask"><input id="askq" placeholder="اسأل عن أي حاجة في المحاضرة…"><button class="btn" id="askgo">اسأل</button></div>' +
       '<div id="chat">' + S.chat.map(function (c) {
         return '<div class="q"><p class="stem" style="direction:rtl;text-align:right">' + esc(c.q) + '</p><div class="why">' + esc(c.a) + '</div></div>';
