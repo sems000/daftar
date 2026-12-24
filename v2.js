@@ -33,9 +33,20 @@
   };
   function subjLabel(n) { return SUBJ_EN[n] || n; }
 
+  /* Second term. The files table has no term column and we cannot add one, so the
+     term lives here: a subject on this list is term 2, anything else is term 1.
+     No subject name appears in both terms, so no file can land in both lists and
+     the two terms never mix in one screen. If a term column ever exists, it
+     replaces this list and the data does not change. */
+  var TERM2_SUBJECTS = ['Physics 2', 'Programming II', 'Digital Logic and Design', 'Math 2',
+    'Computing Economics', 'Thinking Skills and Problem Solving', 'Report Writing', 'English 2'];
+  function termOf(subject) { return TERM2_SUBJECTS.indexOf(subject) >= 0 ? '2' : '1'; }
+  function termName(t) { return t === '2' ? 'الترم التاني' : 'الترم الأول'; }
+  var TERM_LIST = [['1', 'الترم الأول'], ['2', 'الترم التاني']];
+
   var S = {
     session: null, profile: null, files: [], names: {}, ready: false,
-    view: 'home', subject: '', lectureId: '', tab: 'teach',
+    view: 'home', subject: '', lectureId: '', term: '1', tab: 'teach',
     lesson: null, quiz: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '',
     signin: { email: '', password: '', mode: 'in', err: '', info: '', busy: false },
     limit: 60, acctOpen: false, answers: [],
@@ -160,17 +171,25 @@
   function isAdmin() { return !!(S.profile && S.profile.role === 'admin'); }
 
   // the student only ever sees his own year; an admin sees everything
-  function visible() {
+  function yearFiles() {
     return S.files.filter(function (f) {
       if (isAdmin()) return true;
       return String(f.academic_year) === myYear();
     });
   }
+  function visible() {
+    return yearFiles().filter(function (f) { return termOf(f.subject) === S.term; });
+  }
   function subjectList() {
     var seen = {}, out = [];
     visible().forEach(function (f) { if (!seen[f.subject]) { seen[f.subject] = 1; out.push(f.subject); } });
-    return SUBJECTS.filter(function (s) { return seen[s.name]; }).map(function (s) { return s.name; })
+    var known = SUBJECTS.filter(function (s) { return seen[s.name]; }).map(function (s) { return s.name; })
       .concat(out.filter(function (n) { return !SUBJECTS.some(function (s) { return s.name === n; }); }));
+    if (S.term === '2') {
+      // his own second-term subjects show even before a file lands in one
+      return TERM2_SUBJECTS.concat(known.filter(function (n) { return TERM2_SUBJECTS.indexOf(n) < 0; }));
+    }
+    return known;
   }
   function num(f) {
     var t = String(f.title || '');
@@ -193,13 +212,13 @@
     return p.indexOf('external:') === 0 ? p.slice(9) : null;
   }
   function isVideo(f) { return !!f && (f.category === 'video' || !!externalUrl(f)); }
-  function counts() {
-    var all = visible();
+  function counts(list) {
+    var all = list || visible();
     var vids = all.filter(isVideo).length;
     return { total: all.length, files: all.length - vids, videos: vids };
   }
-  function countsLabel() {
-    var c = counts();
+  function countsLabel(list) {
+    var c = counts(list);
     return c.files + ' ملف · ' + c.videos + ' فيديو';
   }
   function isDrive(u) { return !!u && /(^|\/\/)drive\.google\.com\//i.test(u); }
@@ -312,6 +331,12 @@
       '</div></div>';
   }
 
+  function termBar() {
+    return '<div class="chips term-bar">' + TERM_LIST.map(function (t) {
+      return '<button class="chip term-chip" data-term="' + t[0] + '" aria-pressed="' + (S.term === t[0]) + '">' + t[1] + '</button>';
+    }).join('') + '</div>';
+  }
+
   function homeHTML() {
     var subs = subjectList();
     var lects = S.subject ? lecturesOf(S.subject) : [];
@@ -320,6 +345,7 @@
         '<p class="eyebrow">جلسة مذاكرة · المساعد</p>' +
         '<h1>نذاكر إيه النهاردة؟</h1>' +
         '<p class="lede">اختار المادة والمحاضرة، والمساعد يشرحلك هي بنفسه، وبعدها يفتحلك الملف والفيديو والأسئلة في نفس المكان.</p>' +
+        '<div class="field"><span class="label">السنة الأولى</span>' + termBar() + '</div>' +
         '<div class="field"><span class="label">المادة</span><div class="chips">' +
           subs.map(function (n) { return '<button class="chip sub-chip" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' +
             (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="34" height="34">' : '') +
@@ -341,7 +367,7 @@
         '</div>' +
       '</section>' +
       '<section style="margin-top:1.6rem">' +
-        '<div class="lib-head"><h1>أحدث الملفات</h1><div class="hint">' + countsLabel() + ' في سنتك</div></div>' +
+        '<div class="lib-head"><h1>أحدث الملفات</h1><div class="hint">' + countsLabel() + ' في ' + termName(S.term) + '</div></div>' +
         rowsHTML(visible().filter(function (f) { return !isVideo(f); }).slice(0, 8)) +
       '</section>' +
       '</main>';
@@ -432,7 +458,9 @@
 
   function libraryHTML() {
     var q = S.q.trim().toLowerCase();
-    var list = visible().filter(function (f) {
+    // a search looks through both terms of his year; browsing stays inside one term
+    var pool = q ? yearFiles() : visible();
+    var list = pool.filter(function (f) {
       if (S.subject && f.subject !== S.subject) return false;
       if (isVideo(f)) return false;
       if (!q) return true;
@@ -442,7 +470,8 @@
     var shown = list.slice(0, S.limit);
     var more = list.length - shown.length;
     return '<main class="wrap">' +
-      '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + (q || S.subject ? list.length + ' نتيجة من ' + countsLabel() : countsLabel()) + '</span></div>' +
+      '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + (q || S.subject ? list.length + ' نتيجة من ' + countsLabel(pool) : countsLabel(pool)) + '</span></div>' +
+      '<div style="margin-bottom:.7rem">' + termBar() + '</div>' +
       '<div class="filters" style="margin-bottom:1rem">' +
         '<button class="chip" data-sub="" aria-pressed="' + (!S.subject) + '">كل المواد</button>' +
         subs.map(function (n) { return '<button class="chip sub-chip sm" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' +
@@ -669,6 +698,9 @@
     if (q) {
       q.oninput = function () { S.q = q.value; S.limit = 60; if (S.view !== 'library') { S.view = 'library'; render(); var n = document.getElementById('q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } } else { refreshList(); } };
     }
+    document.querySelectorAll('[data-term]').forEach(function (b) {
+      b.onclick = function () { S.term = b.getAttribute('data-term'); S.subject = ''; S.lectureId = ''; S.limit = 60; render(); };
+    });
     document.querySelectorAll('[data-sub]').forEach(function (b) {
       b.onclick = function () { S.subject = b.getAttribute('data-sub'); S.lectureId = ''; S.limit = 60; render(); };
     });
@@ -829,6 +861,12 @@
     'الرياضيات': 'math', 'أساسيات الحاسب': 'computerbasics', 'اللغة الإنجليزية': 'english',
     'الذكاء الاصطناعي': 'ai'
   };
+  // second-term subjects: same question-bank route, slug + 't' + year
+  var SUBJ_BASE = {
+    'Physics 2': 'physics2', 'Programming II': 'programming2', 'Digital Logic and Design': 'dld',
+    'Math 2': 'math2', 'Computing Economics': 'econ', 'Thinking Skills and Problem Solving': 'thinking',
+    'Report Writing': 'reportwriting', 'English 2': 'english2'
+  };
 
   function bankSlug(f) {
     if (!f) return null;
@@ -837,6 +875,7 @@
     if (/physics\s*2/i.test(t)) base = 'physics2';
     else if (/physics\s*1/i.test(t)) base = 'physics1';
     else if (SUBJ_SLUG[f.subject]) base = SUBJ_SLUG[f.subject] + String(f.academic_year || '1');
+    else if (SUBJ_BASE[f.subject]) base = SUBJ_BASE[f.subject] + 't' + String(f.academic_year || '1');
     if (!base) return null;
     var n = num(f);
     if (!(n < 9999)) return null;
