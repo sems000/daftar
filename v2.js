@@ -865,6 +865,7 @@
     groups.forEach(function (g) {
       if (g.files.some(function (f) { return f.id === S.lectureId; })) cur = g;
     });
+    groups = groups.filter(function (g) { return g.files && g.files.length; });
     var chips = groups.length ? groups.map(function (g) {
       var f = g.files[0];
       var picked = S.sel.indexOf(f.id) >= 0;
@@ -876,7 +877,6 @@
     }).join('') : '<span class="hint">مفيش محاضرات مرفوعة للمادة دي لسه.</span>';
     return '<button class="lec-open" id="lec-open" type="button" aria-expanded="false">' +
         '<span class="lo-l">' + (cur ? esc(chipLabel(cur)) : 'اختار محاضرة') + '</span>' +
-        '<span class="lo-n">' + groups.length + ' محاضرة</span>' +
         '<span class="lo-i" aria-hidden="true">▾</span>' +
       '</button>' +
       '<div class="lec-list"><div class="lectures">' + chips + '</div></div>';
@@ -885,6 +885,10 @@
   function homeHTML() {
     var subs = subjectList();
     var groups = S.subject ? lectureGroups(S.subject) : [];
+    // the choice is made for him: the first real lecture of the subject, and an id
+    // that points at nothing is dropped rather than carried into the lesson
+    var has = groups.some(function (g) { return g.files.some(function (f) { return f.id === S.lectureId; }); });
+    if (!has) S.lectureId = groups.length ? groups[0].files[0].id : '';
     return '<main class="wrap">' +
       '<section class="hero">' +
         '<div class="hero-intro">' +
@@ -900,7 +904,6 @@
         '</div></div>' +
         (S.subject ? '<div class="selrow">' +
           '<button class="btn ghost sm" id="sel-toggle">' + (S.selMode ? 'إلغاء الاختيار' : 'اختار كذا محاضرة') + '</button>' +
-          (S.selMode ? '<span class="hint">دوس على المحاضرات اللي عايز تذاكرها مع بعض</span>' : '') +
           '</div>' : '') +
         (S.selMode && S.sel.length ? '<div class="selbar">' +
           '<span class="selcount">' + S.sel.length + ' محاضرة مختارة</span>' +
@@ -912,15 +915,16 @@
           '<button class="btn sm" id="req-copy">' + (S.selCopied || 'انسخ الكلام') + '</button>' +
           '<button class="btn ghost sm" id="req-tg">ابعتها على تليجرام</button>' +
           '</div></div>' : '') +
-        '<div class="field f-lec"><span class="label">المحاضرة' + (S.subject ? ' · ' + groups.length + ' محاضرة' : '') + '</span>' +
+        '<div class="field f-lec">' +
           (S.subject
-            ? lecPickerHTML(groups)
+            ? (groups.length ? lecPickerHTML(groups) : '<p class="empty-line">المادة دي مالهاش محاضرات مرفوعة لسه، فمفيش حاجة أشرحها. الملفات اللي فيها بتظهر في «المكتبة كلها».</p>')
             : '<span class="hint">اختار مادة الأول وتظهر لك كل محاضراتها.</span>') +
         '</div>' +
         '<div class="actions">' +
           '<button class="btn primary" id="start-teach"' + (S.lectureId ? '' : ' disabled') + '>' + icon('spark') + ' اشرحلي المحاضرة</button>' +
           '<button class="btn ghost" id="open-library">المكتبة كلها</button>' +
         '</div>' +
+        (S.subject && !groups.length ? '<p class="hint" style="margin-top:.6rem">مفيش محاضرة تتشرح في المادة دي لسه — المحاضرات بس هي اللي بتتشرح، والسكاشن والامتحانات بتنزل في المكتبة.</p>' : '') +
       '</section>' +
       '<section style="margin-top:1.6rem">' +
         '<div class="lib-head"><h1>أحدث الملفات</h1><div class="hint">' + countsLabel() + ' في ' + termName(S.term) + '</div></div>' +
