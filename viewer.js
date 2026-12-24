@@ -53,6 +53,23 @@
     var zoomOut = el('button', 'icon-btn', '−');
     var zoomIn = el('button', 'icon-btn', '+');
     var fit = el('button', 'link-btn', 'ملء العرض');
+    var full = el('button', 'link-btn', 'ملء الصفحة');
+    full.setAttribute('title', 'الملف على قد الشاشة');
+    full.onclick = function () {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        (document.exitFullscreen || document.webkitExitFullscreen || function () {}).call(document);
+        return;
+      }
+      var t = host;
+      var req = t.requestFullscreen || t.webkitRequestFullscreen;
+      if (req) {
+        try { var r = req.call(t); if (r && r.catch) r.catch(function () { window.open(opts0.url, '_blank', 'noopener'); }); }
+        catch (e) { window.open(opts0.url, '_blank', 'noopener'); }
+      } else {
+        /* iOS Safari has no fullscreen for a div: the raw file in a new tab */
+        window.open(opts0.url, '_blank', 'noopener');
+      }
+    };
     var prev = el('button', 'icon-btn', '‹');
     var next = el('button', 'icon-btn', '›');
     var pageInput = el('input', 'pdfv-page');
@@ -78,6 +95,7 @@
     bar.appendChild(zoomLabel);
     bar.appendChild(zoomIn);
     bar.appendChild(fit);
+    bar.appendChild(full);
     bar.appendChild(el('span', 'pdfv-gap'));
     bar.appendChild(prev);
     bar.appendChild(count);
