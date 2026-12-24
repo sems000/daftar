@@ -1800,10 +1800,19 @@
       x = x.replace(/`([^`]+)`/g, '<code>$1</code>');
       x = x.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
       x = x.replace(/(^|[\s(])\*([^*\n]+)\*/g, '$1<i>$2</i>');
-      return x;
+      return '<span dir="auto">' + x + '</span>';
     }
-    var lines = String(src == null ? '' : src).replace(/\r/g, '').split('\n');
-    var out = [], list = null, para = [];
+    var text0 = String(src == null ? '' : src).replace(/\r/g, '')
+      .replace(/<br\s*\/?>/gi, '\n').replace(/&lt;br\s*\/?&gt;/gi, '\n');
+    var lines = text0.split('\n');
+    var out = [], list = null, para = [], table = null;
+    function flushTable() {
+      if (!table) return;
+      var head = table.head, rows = table.rows; table = null;
+      var h = head.length ? '<thead><tr>' + head.map(function (c) { return '<th>' + inline(c) + '</th>'; }).join('') + '</tr></thead>' : '';
+      var b = rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + inline(c) + '</td>'; }).join('') + '</tr>'; }).join('');
+      out.push('<div class="md-table"><table>' + h + '<tbody>' + b + '</tbody></table></div>');
+    }
     function flushPara() { if (para.length) { out.push('<p>' + inline(para.join(' ')) + '</p>'); para = []; } }
     function flushList() {
       if (list) {
@@ -1813,7 +1822,18 @@
     }
     for (var i = 0; i < lines.length; i++) {
       var L = lines[i].replace(/\s+$/, ''), m;
-      if (!L.trim()) { flushPara(); flushList(); continue; }
+      if (!L.trim()) { flushPara(); flushList(); flushTable(); continue; }
+      if (/^\s*\|/.test(L)) {
+        flushPara(); flushList();
+        var cells = L.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map(function (c) { return c.trim(); });
+        var sep = cells.every(function (c) { return /^:?-{2,}:?$/.test(c) || c === ''; });
+        if (!table) table = { head: [], rows: [] };
+        if (sep) { /* the |---|---| divider: never printed */ }
+        else if (!table.head.length && !table.rows.length) table.head = cells;
+        else table.rows.push(cells);
+        continue;
+      }
+      flushTable();
       if ((m = L.match(/^\s*#{1,6}\s*(.+)$/))) { flushPara(); flushList(); out.push('<h4>' + inline(m[1]) + '</h4>'); continue; }
       if (/^\s*(?:---+|\*\*\*+)\s*$/.test(L)) { flushPara(); flushList(); out.push('<hr>'); continue; }
       if ((m = L.match(/^\s*[-*•]\s+(.+)$/))) { flushPara(); if (!list || list.tag !== 'ul') { flushList(); list = { tag: 'ul', items: [] }; } list.items.push(m[1]); continue; }
@@ -1821,7 +1841,7 @@
       flushList();
       para.push(L.trim());
     }
-    flushPara(); flushList();
+    flushPara(); flushList(); flushTable();
     return out.join('');
   }
 
@@ -1836,7 +1856,9 @@
 
   function lessonHTML() {
     var L = S.lesson;
-    if (!L) return '<div class="lesson">' + langBar() + '<div class="empty">اضغط «اشرحلي المحاضرة» والمساعد يشرحلك من الملف نفسه.</div></div>';
+    if (!L) return '<div class="lesson">' + langBar() + '<div class="empty">لسه مفيش شرح للمحاضرة دي.' +
+      '<div class="actions" style="margin-top:.9rem;justify-content:center"><button class="btn primary" id="teach-go"' + (S.loading === 'teach' ? ' disabled' : '') + '>' +
+      (S.loading === 'teach' ? 'بجهّز الشرح…' : 'اشرحلي المحاضرة') + '</button></div></div></div>';
     return '<div class="lesson">' + langBar() +
       (L.title ? '<h2>' + esc(L.title) + '</h2>' : '') +
       L.sections.map(function (s, i) {
@@ -2511,6 +2533,8 @@
         if (S.tab === 'quiz' && S.quiz === null) runQuiz();
       };
     });
+    var tgo = document.getElementById('teach-go');
+    if (tgo) tgo.onclick = function () { teach(); };
     var sumGo = document.getElementById('sum-go');
     if (sumGo) sumGo.onclick = function () { genSummary(lectureById(S.lectureId)); };
     document.querySelectorAll('[data-sum-file]').forEach(function (el) {
