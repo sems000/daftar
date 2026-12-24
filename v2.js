@@ -281,6 +281,10 @@
         return String(a.title).localeCompare(String(b.title), 'ar');
       });
       return { n: n, files: files, secOnly: !!secOnly[n] };
+    }).filter(function (g) {
+      if (chipLabel(g)) return true;
+      try { console.warn('picker: dropped a file with no usable title or filename', g.files.map(function (f) { return f.id; })); } catch (e) {}
+      return false;
     });
   }
   function lecturesOf(subject) {
@@ -306,8 +310,26 @@
     var subj = S.subject ? subjLabel(S.subject) : '';
     return 'عايز فيديو شرح لمحاضرات ' + subj + ' — ' + termName(S.term) + ': محاضرة ' + nums.join('، ') + '.';
   }
+  /* a label a student can read: the title, else the filename, else nothing.
+     A uuid or an internal key must never reach the screen. */
+  function looksLikeId(t) {
+    return /^x?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(t || '').trim());
+  }
+  function fileLabel(f) {
+    var t = String((f && f.title) || '').trim();
+    if (t && !looksLikeId(t)) return t;
+    var p = String((f && f.storage_path) || '').split('?')[0];
+    var base = p.split('/').pop() || '';
+    base = base.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_-]+/g, ' ').trim();
+    if (base && !looksLikeId(base)) return base;
+    return '';
+  }
   function chipLabel(g) {
-    if (g.n >= 9999) return g.files.length === 1 ? String(g.files[0].title) : g.files.length + ' ملف';
+    var first = g.files[0] || {};
+    if (typeof g.n !== 'number' || g.n >= 9999) {
+      if (g.files.length > 1) return g.files.length + ' ملف';
+      return fileLabel(first);
+    }
     // a file that covers two lectures keeps both numbers on its chip
     var m = /(?:lecture|chapter|ch)\s*(\d+)\s*(?:[&,\-\u2013]|and)\s*(\d+)/i.exec(String(g.files[0].title || ''));
     if (m) return 'Lecture ' + m[1] + '&' + m[2];
