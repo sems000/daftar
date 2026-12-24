@@ -1013,30 +1013,32 @@
     if (!usable.length) { S.comboBusy = false; S.comboErr = 'الملفات دي أكبر من 15 ميجا، فالمساعد مش هيقدر يقراها. افتحها من تاب الملف.'; render(); return; }
     var nums = usable.map(function (f) { return num(f) < 9999 ? String(num(f)) : f.title; });
     var subj = subjLabel(usable[0].subject);
-    var REVIEW_Q = 'اعمل مراجعة للمحاضرات دي، مش شرح. المراجعة تكون: النقاط الأساسية مرتبة، التعريفات المهمة، ' +
+    var REVIEW_Q = 'المصطلحات التقنية تفضل بالإنجليزي جوه الكلام العربي زي ما الطالب بيدرسها (CPU, RAM, input/output devices). ' +
+      'غطي كل اللي في المحاضرة من غير ما تسيب حاجة مهمة، وخليها مراجعة مركزة مش ملخص سطحي. ' +
+      'اعمل مراجعة للمحاضرات دي، مش شرح. المراجعة تكون: النقاط الأساسية مرتبة، التعريفات المهمة، ' +
       'أي مقارنة أو فرق بين حاجتين، والأخطاء الشائعة، وفي الآخر 5 أسئلة متوقعة في الامتحان بإجاباتها المختصرة. ' +
       'حط رقم المحاضرة جنب كل نقطة، ولو حاجة اتكررت في أكتر من محاضرة اذكرها مرة واحدة وحدد إنها متكررة.';
     try {
-      var chunks = [];
-      for (var i = 0; i < usable.length; i += 4) chunks.push(usable.slice(i, i + 4));
+      /* one lecture per AI call, so the counter is the number of lectures he picked
+         and no single request carries the whole selection */
       var parts = [];
-      for (var k = 0; k < chunks.length; k++) {
-        S.comboStep = chunks.length > 1 ? ('بذاكر ' + (k + 1) + ' من ' + chunks.length + '…') : 'بحمّل المحاضرات…';
+      for (var k = 0; k < usable.length; k++) {
+        S.comboStep = usable.length > 1 ? ('بذاكر ' + (k + 1) + ' من ' + usable.length + '…') : 'بحمّل المحاضرة…';
         render();
-        var urls = [];
-        for (var j = 0; j < chunks[k].length; j++) urls.push(await signed(chunks[k][j].storage_path));
-        var cn = chunks[k].map(function (f) { return num(f) < 9999 ? String(num(f)) : f.title; });
+        var one = usable[k];
+        var urls = [await signed(one.storage_path)];
+        var cn = [num(one) < 9999 ? String(num(one)) : one.title];
         var d = await ai({
           mode: 'chat',
-          title: 'مراجعة محاضرات ' + cn.join(' و'),
+          title: 'مراجعة محاضرة ' + cn.join(' و'),
           subject: usable[0].subject,
           urls: urls,
-          question: 'المحاضرات المرفقة هي محاضرة ' + cn.join(' ومحاضرة ') + ' في مادة ' + subj + '.\n' + REVIEW_Q
+          question: 'المحاضرة المرفقة هي محاضرة ' + cn.join(' ومحاضرة ') + ' في مادة ' + subj + '.\n' + REVIEW_Q
         });
-        parts.push(String(d.text || ''));
+        parts.push('## محاضرة ' + cn.join(' و') + '\n' + String(d.text || ''));
       }
       var text = parts.join('\n\n');
-      if (chunks.length > 1) {
+      if (usable.length > 1) {
         S.comboStep = 'بلم المراجعة في حاجة واحدة…'; render();
         var first = await signed(usable[0].storage_path);
         var merged = await ai({
