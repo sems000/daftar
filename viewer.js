@@ -291,7 +291,7 @@
         // Progressive loading over byte ranges. Storage serves 206s, but its CORS
         // does not expose Content-Range, so pdf.js cannot work out the file length
         // on its own; we hand it the length and fetch the chunks ourselves.
-        if (lib.PDFDataRangeTransport && opts0.size) {
+        if (false && lib.PDFDataRangeTransport && opts0.size) { // range transport rendered blank pages against these signed URLs; kept for a later retry
           var CHUNK = 65536;
           var transport = new lib.PDFDataRangeTransport(opts0.size, new Uint8Array(0));
           transport.requestDataRange = function (begin, end) {
