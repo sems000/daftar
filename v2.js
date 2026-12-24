@@ -199,6 +199,11 @@
     if (all && all.length) return parseInt(all[all.length - 1], 10);
     return 9999;
   }
+  // "Lecture 5 Part 2" and "Lecture 5 Part 1" share a number; the part keeps them apart
+  function partOf(f) {
+    var m = /part\s*(\d+)/i.exec(String((f && f.title) || ''));
+    return m ? m[1] : '';
+  }
   function lecturesOf(subject) {
     return visible().filter(function (f) { return f.category === 'lecture' && f.subject === subject && !isVideo(f); })
       .sort(function (a, b) { var d = num(a) - num(b); return d || String(a.title).localeCompare(String(b.title), 'ar'); });
@@ -356,7 +361,7 @@
             ? '<div class="lectures">' + (lects.length ? lects.map(function (f) {
                 return '<button class="chip lecture-pick" data-lec="' + f.id + '" aria-pressed="' + (S.lectureId === f.id) + '" title="' + esc(f.title) + '">' +
                   '<span class="num">' + (num(f) < 9999 ? num(f) : '•') + '</span>' +
-                  '<span class="lt">' + esc(CAT[f.category] || 'Lecture') + (num(f) < 9999 ? ' ' + num(f) : '') + '</span></button>';
+                  '<span class="lt">' + esc(CAT[f.category] || 'Lecture') + (num(f) < 9999 ? ' ' + num(f) : '') + (partOf(f) ? ' · ' + partOf(f) : '') + '</span></button>';
               }).join('') : '<span class="hint">مفيش محاضرات مرفوعة للمادة دي لسه.</span>') + '</div>'
             : '<span class="hint">اختار مادة الأول وتظهر لك كل محاضراتها.</span>') +
         '</div>' +
