@@ -902,10 +902,7 @@
             (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="34" height="34">' : '') +
             '<span>' + esc(subjLabel(n)) + '</span></button>'; }).join('') +
         '</div></div>' +
-        (S.subject ? '<div class="selrow">' +
-          '<button class="btn ghost sm" id="sel-toggle">' + (S.selMode ? 'إلغاء الاختيار' : 'هل عندك امتحان؟') + '</button>' +
-          (S.selMode ? '<button class="btn ghost sm" id="sel-all">اختار الكل</button>' : '') +
-          '</div>' : '') +
+
         (S.selMode && S.sel.length ? '<div class="selbar">' +
           '<span class="selcount">' + S.sel.length + ' محاضرة مختارة</span>' +
           '<button class="btn ghost sm" id="sel-clear">مسح</button>' +
@@ -917,6 +914,10 @@
           '<button class="btn ghost sm" id="req-tg">ابعتها على تليجرام</button>' +
           '</div></div>' : '') +
         '<div class="field f-lec">' +
+          (S.subject ? '<div class="selrow">' +
+            '<button class="btn ghost sm" id="sel-toggle">' + (S.selMode ? 'إلغاء الاختيار' : 'هل عندك امتحان؟') + '</button>' +
+            (S.selMode ? '<button class="btn ghost sm" id="sel-all">اختار الكل</button>' : '') +
+            '</div>' : '') +
           (S.subject
             ? (groups.length ? lecPickerHTML(groups) : '<p class="empty-line">المادة دي مالهاش محاضرات مرفوعة لسه، فمفيش حاجة أشرحها. الملفات اللي فيها بتظهر في «المكتبة كلها».</p>')
             : '<span class="hint">اختار مادة الأول وتظهر لك كل محاضراتها.</span>') +
