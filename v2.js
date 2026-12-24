@@ -75,7 +75,8 @@
     admTab: 'files', users: [], libOpen: false, upOpen: false,
     up: { kind: 'lec', subject: '', no: '', title: '', busy: false, err: '', msg: '' },
     usage: null, usageBusy: false, favs: {}, myOpens: [], myUploads: [], acctBusy: false,
-    rejectFor: '', rejectWhy: '', outAsk: false, vreq: { mine: [], all: [], err: '', msg: '', busy: false }
+    rejectFor: '', rejectWhy: '', outAsk: false, vreq: { mine: [], all: [], err: '', msg: '', busy: false },
+    teachLang: 'ar', suggBusy: false, suggErr: '', suggMsg: ''
   };
   /* Drive read directly from the folder, so a file he drops in shows up on load.
      The key is restricted to this origin and to the Drive API. */
@@ -83,7 +84,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798152000';
+  var BUILD = '1798152600';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1227,6 +1228,7 @@
         '<div class="lib-head"><h1>أحدث الملفات</h1><div class="hint">' + countsLabel() + ' في ' + termName(S.term) + '</div></div>' +
         rowsHTML(newestFirst(visible().filter(function (f) { return !isVideo(f); })).slice(0, 8)) +
       '</section>' +
+      '<footer class="site-foot"><button class="btn ghost sm" id="sugg-open">اقتراحات</button></footer>' +
       '</main>';
   }
 
@@ -1598,6 +1600,33 @@
       '<div class="rev-page">' + videoHTML(f) + '</div></main>';
   }
 
+  function suggestionsHTML() {
+    return '<main class="wrap">' +
+      '<div class="lib-head"><button class="btn ghost back-btn" id="back">→ رجوع</button><h1>اقتراحات</h1></div>' +
+      '<section class="hero">' +
+        '<p class="hint">اكتب اقتراحك وهيوصلنا.</p>' +
+        '<div class="field"><span class="label">اقتراحك</span>' +
+          '<textarea id="sugg-body" rows="5" placeholder="اكتب هنا…" style="width:100%;background:var(--panel);border:1px solid var(--line-2);border-radius:12px;padding:.65rem .9rem;color:var(--ink);font-family:var(--sans);font-size:.95rem;outline:0"></textarea>' +
+        '</div>' +
+        '<div class="actions"><button class="btn primary" id="sugg-go"' + (S.suggBusy ? ' disabled' : '') + '>' + (S.suggBusy ? 'بنرسل…' : 'ابعت الاقتراح') + '</button></div>' +
+        (S.suggErr ? '<p class="err" style="margin-top:.8rem">' + esc(S.suggErr) + '</p>' : '') +
+        (S.suggMsg ? '<p class="hint" style="margin-top:.8rem;color:var(--acc)">' + esc(S.suggMsg) + '</p>' : '') +
+      '</section></main>';
+  }
+
+  async function sendSuggestion() {
+    var el = document.getElementById('sugg-body');
+    var body = el ? String(el.value || '').trim() : '';
+    S.suggErr = ''; S.suggMsg = '';
+    if (body.length < 3) { S.suggErr = 'اكتب اقتراحك الأول.'; render(); return; }
+    S.suggBusy = true; render();
+    var r = await sb.from('suggestions').insert({ user_id: S.session.user.id, body: body });
+    S.suggBusy = false;
+    if (r.error) { S.suggErr = r.error.message || 'مش قادر أبعت الاقتراح.'; render(); return; }
+    S.suggMsg = 'وصلنا اقتراحك، شكرًا.';
+    render();
+  }
+
   function sessionHTML() {
     var f = lectureById(S.lectureId);
     if (!f) return '<main class="wrap"><div class="empty">اختار محاضرة الأول.</div></main>';
@@ -1713,10 +1742,19 @@
     return out.join('');
   }
 
+  /* how the explanation is written: Arabic with the technical terms in English, or all
+     English. The choice sits on the explanation, where it is generated and read. */
+  function langBar() {
+    return '<div class="filters lang-row" style="margin-bottom:.8rem">' +
+      '<button class="chip" data-lang="ar" aria-pressed="' + (S.teachLang !== 'en') + '">عربي + مصطلحات إنجليزية</button>' +
+      '<button class="chip" data-lang="en" aria-pressed="' + (S.teachLang === 'en') + '">English</button>' +
+      '</div>';
+  }
+
   function lessonHTML() {
     var L = S.lesson;
-    if (!L) return '<div class="empty">اضغط «اشرحلي المحاضرة» والمساعد يشرحلك من الملف نفسه.</div>';
-    return '<div class="lesson">' +
+    if (!L) return '<div class="lesson">' + langBar() + '<div class="empty">اضغط «اشرحلي المحاضرة» والمساعد يشرحلك من الملف نفسه.</div></div>';
+    return '<div class="lesson">' + langBar() +
       (L.title ? '<h2>' + esc(L.title) + '</h2>' : '') +
       L.sections.map(function (s, i) {
         return '<div class="sec" id="sec-' + i + '"><h4>' + esc(s.heading) + '</h4><div class="prose">' + mdToHtml(s.body) + '</div></div>';
@@ -2040,7 +2078,7 @@
     if (!S.ready) { root.innerHTML = '<div class="loader" style="min-height:70vh"><div class="spin"></div></div>'; return; }
     if (S.recovery) { root.innerHTML = '' + recoveryHTML(); wireRecovery(); return; }
     if (!S.session) { root.innerHTML = '' + gateHTML(); wireGate(); return; }
-    var body = S.view === 'admin' ? adminHTML() : S.view === 'account' ? accountHTML() : S.view === 'library' ? libraryHTML() : S.view === 'combo' ? comboHTML() : S.view === 'session' ? sessionHTML() : homeHTML();
+    var body = S.view === 'admin' ? adminHTML() : S.view === 'account' ? accountHTML() : S.view === 'library' ? libraryHTML() : S.view === 'combo' ? comboHTML() : S.view === 'sugg' ? suggestionsHTML() : S.view === 'session' ? sessionHTML() : homeHTML();
     root.innerHTML = '' + header() + body;
     wire();
     if (S.view === 'session' && S.lectureId) setTimeout(warmPdfLib, 1500);
@@ -2199,6 +2237,18 @@
     document.querySelectorAll('[data-kind]').forEach(function (b) {
       b.onclick = function () { S.kind = b.getAttribute('data-kind'); S.limit = 60; render(); };
     });
+    document.querySelectorAll('[data-lang]').forEach(function (b) {
+      b.onclick = function () {
+        var to = b.getAttribute('data-lang');
+        if (to === S.teachLang) return;
+        S.teachLang = to; S.lesson = null; S.chat = []; S.error = '';
+        teach();
+      };
+    });
+    var so = document.getElementById('sugg-open');
+    if (so) so.onclick = function () { S.suggErr = ''; S.suggMsg = ''; S.view = 'sugg'; render(); };
+    var sg = document.getElementById('sugg-go');
+    if (sg) sg.onclick = sendSuggestion;
     document.querySelectorAll('[data-sub]').forEach(function (b) {
       b.onclick = function () { S.subject = b.getAttribute('data-sub'); S.lectureId = ''; S.limit = 60; render(); };
     });
@@ -2444,6 +2494,15 @@
 
   /* The deployed function has no teach mode, so teaching goes through chat with
      this instruction: a lesson with sections, not a summary of the slides. */
+  /* English mode: the whole explanation in English, same structure as the Arabic one. */
+  var TEACH_PROMPT_EN = 'Explain this lecture to me like a sharp teaching assistant, not a summary of the slides.\n' +
+    '- Start with the big idea: what this lecture wants me to learn, in one sentence.\n' +
+    '- Break the explanation into sections, each with a clear heading, and say why it works the way it does.\n' +
+    '- In any formula or problem, go step by step with numbers, and say why each step is there.\n' +
+    '- Name the mistakes students usually make and the most common confusion in this lecture.\n' +
+    '- Close with three points that, if I forget them, mean I lost the lecture.\n' +
+    'Write everything in English. Do not just list slide titles.';
+
   var TEACH_PROMPT = 'اشرحلي المحاضرة دي زي مدرس مساعد شاطر، مش تلخيص للسلايدات.\n' +
     '- ابدأ بالفكرة الكبيرة: إيه اللي المحاضرة دي عايزة تعلمهولي في جملة.\n' +
     '- قسّم الشرح لأقسام، كل قسم عنوانه واضح، واشرح فيه ليه الحاجة كده وإزاي تشتغل.\n' +
@@ -2476,6 +2535,13 @@
     S.loading = 'teach'; S.error = ''; render();
     try {
       var u = await signed(f.storage_path);
+      // English is asked for through the chat prompt; the structured lesson stays Arabic
+      if (S.teachLang === 'en') {
+        var en = await ai({ mode: 'chat', title: f.title, subject: f.subject, url: u, question: TEACH_PROMPT_EN });
+        if (en.text) S.lesson = { title: f.title, sections: mdSections(en.text), takeaway: '' };
+        else S.error = 'The assistant did not return an explanation. Try again.';
+        S.loading = ''; render(); return;
+      }
       // the structured lesson first: one call, sections and a takeaway from the model
       var data = null;
       try { data = await ai({ mode: 'teach', title: f.title, subject: f.subject, url: u }); } catch (e) { data = null; }
