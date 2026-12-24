@@ -852,7 +852,7 @@
   function mathText(t) {
     /* wrap the latin runs first and escape each piece: escaping first and then running a
        regex over the result used to split "&gt;" into "&<span>gt</span>;" and show it raw */
-    var s = supify(deTex(t == null ? '' : t));
+    var s = supify(deEnt(deTex(t == null ? '' : t)));
     return String(s).split(/([A-Za-z0-9][A-Za-z0-9 .,%\/+\-=()\u00b2\u00b3\u2074-\u2079\u207b]*)/).map(function (part, i) {
       return (i % 2 === 1) ? '<span dir="ltr">' + esc(part) + '</span>' : esc(part);
     }).join('');
