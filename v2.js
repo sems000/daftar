@@ -86,7 +86,19 @@
     return /(^|[#&])type=recovery/.test(h) || /(^|[#&])type=invite/.test(h);
   }
 
+  function applyLoc() {
+    var p = new URLSearchParams(location.search);
+    var lid = p.get('lecture'), v = p.get('view');
+    if (lid && lectureById(lid)) { S.lectureId = lid; S.view = 'session'; }
+    else if (v === 'library') { S.view = 'library'; S.lectureId = ''; }
+    else { S.view = 'home'; S.lectureId = ''; }
+  }
+
   async function boot() {
+    window.addEventListener('popstate', function () {
+      if (!S.ready) return;
+      applyLoc(); S.error = ''; render();
+    });
     if (isRecoveryLink()) S.recovery = true;
     sb.auth.onAuthStateChange(function (evt) {
       if (evt === 'PASSWORD_RECOVERY') { S.recovery = true; render(); }
