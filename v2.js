@@ -1459,7 +1459,8 @@
           // is a black box until it plays; the poster layer keeps that from looking broken
           inner = '<div class="vid-frame vid-drive" data-src="' + esc(src) + '">' +
             '<img class="vid-poster" alt="" src="https://lh3.googleusercontent.com/d/' + esc(did) + '=w1000" onerror="this.classList.add(\'none\')">' +
-            '<button class="vid-play" type="button">▶ شغّل الفيديو</button></div>';
+            '<button class="vid-play" type="button">▶ شغّل الفيديو</button>' +
+            '<span class="vid-cap">' + esc(v.title) + '</span></div>';
         } else {
           inner = '<video controls preload="metadata" playsinline' + (ext ? ' src="' + esc(ext) + '"' : '') + '></video>';
         }
