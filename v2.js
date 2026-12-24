@@ -490,7 +490,8 @@
       }).join('');
     }
     if (S.tab === 'quiz') {
-      if (S.quiz === null) return '<div class="empty">اضغط «امتحنّي» وأجهزلك أسئلة من المحاضرة والسكاشن والامتحانات السابقة.</div>';
+      if (S.quiz === null) return '<div class="empty">جاهز؟ هجيبلك أسئلة من المحاضرة والسكاشن والامتحانات السابقة، سؤال ورا سؤال، وفي الآخر نتيجتك.' +
+        '<div class="actions" style="margin-top:.9rem;justify-content:center"><button class="btn primary" id="quiz-start">ابدأ الامتحان</button></div></div>';
       if (!S.quiz.length) return '<div class="empty">' + esc(S.error || 'مفيش أسئلة اختيار من متعدد في الملف ده.') + '</div>';
       if (S.quizDone) {
         var total = S.quiz.length;
@@ -601,6 +602,8 @@
     if (qn) qn.onclick = nextQuestion;
     var qa = document.getElementById('quiz-again');
     if (qa) qa.onclick = function () { runQuiz(); };
+    var qs = document.getElementById('quiz-start');
+    if (qs) qs.onclick = function () { runQuiz(); };
     document.querySelectorAll('[data-sec]').forEach(function (b) {
       b.onclick = function () {
         var el = document.getElementById('sec-' + b.getAttribute('data-sec'));
