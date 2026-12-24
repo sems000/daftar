@@ -78,7 +78,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798141461';
+  var BUILD = '1798141526';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -567,7 +567,7 @@
     return c.files + ' ملف · ' + c.videos + ' فيديو';
   }
   function isDrive(u) { return !!u && /(^|\/\/)drive\.google\.com\//i.test(u); }
-  function isYouTube(u) { return /(^|\/\/)(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(String(u || '')); }
+  function isYouTube(u) { return /(^|\/\/)(www\.|m\.)?(youtube\.com|youtube-nocookie\.com|youtu\.be)\//i.test(String(u || '')); }
   function ytId(u) {
     var s = String(u || '');
     if (!isYouTube(s)) return '';
