@@ -69,7 +69,8 @@
     adm: { q: '', url: '', lecture: '', busy: false, msg: '', err: '', limit: 30, confirmDel: '' },
     admTab: 'files', users: [], libOpen: false, upOpen: false,
     up: { kind: 'lec', subject: '', no: '', title: '', busy: false, err: '', msg: '' },
-    usage: null, usageBusy: false, favs: {}, myOpens: [], myUploads: [], acctBusy: false
+    usage: null, usageBusy: false, favs: {}, myOpens: [], myUploads: [], acctBusy: false,
+    rejectFor: '', rejectWhy: '', outAsk: false
   };
   var urls = {};
   var root = document.getElementById('app');
@@ -607,11 +608,10 @@
     await loadAll(); render();
   }
 
-  async function rejectFile(id) {
+  async function rejectFile(id, why) {
     var f = lectureById(id);
     if (!f) return;
-    var why = window.prompt('سبب الرفض (هيظهر للطالب في «رفعاتي»):', 'الملف مش تابع للمادة أو مكرر');
-    if (why === null) return;
+    S.rejectFor = ''; S.rejectWhy = '';
     S.adm.err = ''; S.adm.msg = '';
     if (f.storage_path) {
       var rm = await sb.storage.from('library').remove([f.storage_path]);
@@ -1049,7 +1049,10 @@
         '<p class="hint">' + esc((S.session && S.session.user && S.session.user.email) || '') + ' · سنة ' + esc(myYear()) + '</p>' +
         '<div class="actions" style="margin-top:.8rem">' +
           '<button class="btn primary sm" id="acct-up">ارفع ملف</button>' +
-          '<button class="btn ghost sm" id="acct-out">تسجيل الخروج</button></div>' +
+          (S.outAsk
+            ? '<button class="btn primary sm" id="acct-out-yes">متأكد؟ سجّل الخروج</button>' +
+              '<button class="btn ghost sm" id="acct-out-no">إلغاء</button>'
+            : '<button class="btn ghost sm" id="acct-out">تسجيل الخروج</button>') + '</div>' +
         (S.upOpen ? uploadHTML() : '') +
       '</section>' +
       '<section class="acct-sec"><div class="lib-head"><h1>ملفاتي</h1><span class="hint">آخر ' + opens.length + '</span></div>' +
@@ -1124,7 +1127,12 @@
               ' · ' + fmtDay(f.created_at) + ' · ' + Math.max(1, Math.round((f.size_bytes || 0) / 1024)) + ' كيلو</small></span>' +
             '<button class="btn ghost sm" data-open="' + f.id + '">افتح</button>' +
             '<button class="btn primary sm" data-approve="' + f.id + '">انشر</button>' +
-            '<button class="btn ghost sm" data-reject="' + f.id + '">ارفض</button></div>' +
+            (S.rejectFor === f.id ? '' : '<button class="btn ghost sm" data-reject="' + f.id + '">ارفض</button>') + '</div>' +
+          (S.rejectFor === f.id ? '<div class="rej"><label class="rej-l">سبب الرفض (هيظهر للطالب في «رفعاتي»)</label>' +
+            '<input id="rej-why" value="' + esc(S.rejectWhy) + '" placeholder="مثال: الملف مكرر في المكتبة">' +
+            '<div class="actions" style="margin-top:.5rem">' +
+              '<button class="btn primary sm" data-reject-go="' + f.id + '">ارفض الملف</button>' +
+              '<button class="btn ghost sm" data-reject-cancel="1">إلغاء</button></div></div>' : '') +
           (d.length ? '<div class="dupes"><p class="dupe-h">شبه ملف موجود في المكتبة:</p>' + d.map(function (x) {
             return '<div class="row dup"><span class="tag">' + esc(kindName(x.f)) + '</span>' +
               '<span class="t"><b>' + esc(x.f.title) + '</b><small>' + esc(subjLabel(x.f.subject)) + ' · ' + esc(x.why) + '</small></span>' +
@@ -1838,11 +1846,15 @@
     var au = document.getElementById('acct-up');
     if (au) au.onclick = function () { S.upOpen = !S.upOpen; S.up.err = ''; S.up.msg = ''; render(); };
     var ao = document.getElementById('acct-out');
-    if (ao) ao.onclick = async function () {
-      if (!window.confirm('تسجيل الخروج من حسابك؟')) return;
+    if (ao) ao.onclick = function () { S.outAsk = true; render(); };
+    var aok = document.getElementById('acct-out-yes');
+    if (aok) aok.onclick = async function () {
+      S.outAsk = false;
       await sb.auth.signOut();
       S.session = null; S.view = 'home'; S.lectureId = ''; render();
     };
+    var aon = document.getElementById('acct-out-no');
+    if (aon) aon.onclick = function () { S.outAsk = false; render(); };
     var uo = document.getElementById('up-open');
     if (uo) uo.onclick = function () { S.upOpen = !S.upOpen; S.up.err = ''; S.up.msg = ''; render(); };
     var ug = document.getElementById('up-go');
@@ -1853,8 +1865,15 @@
       b.onclick = function () { b.disabled = true; approveFile(b.getAttribute('data-approve')); };
     });
     document.querySelectorAll('[data-reject]').forEach(function (b) {
-      b.onclick = function () { b.disabled = true; rejectFile(b.getAttribute('data-reject')); };
+      b.onclick = function () { S.rejectFor = b.getAttribute('data-reject'); S.rejectWhy = ''; render(); };
     });
+    var rg = document.querySelector('[data-reject-go]');
+    if (rg) rg.onclick = function () {
+      var inp = document.getElementById('rej-why');
+      rejectFile(rg.getAttribute('data-reject-go'), inp ? inp.value : '');
+    };
+    var rc = document.querySelector('[data-reject-cancel]');
+    if (rc) rc.onclick = function () { S.rejectFor = ''; S.rejectWhy = ''; render(); };
     document.querySelectorAll('[data-open]').forEach(function (b) {
       b.onclick = function () { openPending(b.getAttribute('data-open')); };
     });
@@ -1863,7 +1882,7 @@
         var to = b.getAttribute('data-to') === '1';
         b.disabled = true;
         var r = await sb.from('profiles').update({ blocked: to }).eq('id', b.getAttribute('data-block'));
-        if (r.error) { b.disabled = false; alert(r.error.message); return; }
+        if (r.error) { b.disabled = false; S.adm.err = r.error.message || 'مش قادر أغيّر حالة الحساب.'; render(); return; }
         await loadAll(); render();
       };
     });
@@ -2020,7 +2039,6 @@
     if (who) who.onclick = function () { S.view = 'account'; S.acctOpen = false; S.upOpen = false; render(); };
     var so = document.getElementById('signout');
     if (so) so.onclick = async function () {
-      if (!window.confirm('تسجيل الخروج من حسابك؟')) return;
       await sb.auth.signOut();
       S.session = null; S.acctOpen = false; S.view = 'home'; S.lectureId = ''; render();
     };
@@ -2376,7 +2394,7 @@
       // prefer the server endpoint: it streams and never holds the video in memory
       var r = await fetch(SB_URL + '/functions/v1/publish-video', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: CFG.key, Authorization: 'Bearer ' + S.session.access_token },
+        headers: { 'Content-Type': 'application/json', apikey: CFG.key, Authorization: 'Bearer ' + (await freshToken()) },
         body: JSON.stringify({ url: p.url, lecture_id: p.lecture })
       });
       if (r.status === 404) {

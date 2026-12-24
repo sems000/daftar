@@ -384,3 +384,7 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
   padding:.65rem 1.15rem;font:inherit;font-size:.95rem;cursor:pointer;backdrop-filter:blur(2px)}
 .vid-play:hover{background:rgba(0,0,0,.7)}
 .vid-cap{position:absolute;left:0;right:0;bottom:.9rem;text-align:center;color:rgba(255,255,255,.8);font-size:.85rem;padding:0 .8rem}
+/* inline reject reason, no browser dialog */
+.rej{margin:.2rem .6rem .7rem;padding:.7rem .8rem;border-radius:12px;background:var(--soft,#f3f6f9);border:1px dashed var(--line-2)}
+.rej-l{display:block;font-size:.8rem;color:var(--muted);margin-bottom:.35rem}
+.rej input{width:100%;background:var(--panel);border:1px solid var(--line-2);border-radius:10px;padding:.55rem .8rem;color:var(--ink);font-size:.9rem;outline:0}
