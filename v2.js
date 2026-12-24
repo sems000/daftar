@@ -515,9 +515,14 @@
       sentence: sentence,
       status: 'requested'
     };
+    /* the button must never stay on «بيبعت…»: the insert is raced against a
+       timeout, and every path ends by clearing the busy flag */
     try {
-      var r = await sb.from('video_requests').insert(row);
-      if (r.error) throw r.error;
+      var r = await Promise.race([
+        sb.from('video_requests').insert(row),
+        new Promise(function (_, no) { setTimeout(function () { no(new Error('timeout')); }, 12000); })
+      ]);
+      if (r && r.error) throw r.error;
       S.selSent = true; S.selMsg = ''; S.vreq.msg = ''; S.vreqBusy = false;
       render();
       loadVideoRequests();
