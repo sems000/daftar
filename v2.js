@@ -475,6 +475,85 @@
     S.comboPlanBusy = false; render();
   }
 
+  /* ---------- search that understands what he means ---------- */
+  function normAr(v) {
+    return String(v == null ? '' : v).toLowerCase()
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+      .replace(/[^0-9a-z\u0600-\u06FF]+/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+  // rough words people type mapped to the words the library actually uses
+  var SYN = {
+    'فيزيا': 'physics فيزياء', 'فيزياء': 'physics', 'فيزيكس': 'physics',
+    'رياضه': 'mathematics math رياضيات', 'رياضيات': 'mathematics math', 'ماث': 'math mathematics',
+    'برمجه': 'programming برمجة', 'بروجرامينج': 'programming', 'كود': 'programming code',
+    'الكترونيات': 'electronics الكترونيات', 'الكترونيك': 'electronics', 'الكتروني': 'electronics',
+    'انجليزي': 'english انجليزي', 'انجلش': 'english', 'انجليزيه': 'english',
+    'حاسب': 'computer حاسب', 'كمبيوتر': 'computer', 'كمبيوترات': 'computer',
+    'ذكاء': 'ai intelligence ذكاء', 'اصطناعي': 'artificial ai',
+    'محاضره': 'lecture محاضره', 'محاضرات': 'lecture lectures محاضرات', 'لكتشر': 'lecture', 'لكشر': 'lecture',
+    'سكشن': 'section سكشن', 'سكاشن': 'section sections', 'شيت': 'section sheet', 'شيتات': 'section sheets',
+    'امتحان': 'exam امتحان', 'امتحانات': 'exam exams', 'فاينل': 'final exam', 'ميدتيرم': 'midterm exam',
+    'ملخص': 'summary ملخص', 'ملخصات': 'summary summaries', 'سمرى': 'summary', 'مراجعه': 'revision summary',
+    'كتاب': 'book', 'كتب': 'book', 'مسائل': 'problems', 'مسال': 'problems',
+    'كهربا': 'electric electricity', 'مجال': 'field', 'طاقه': 'energy', 'حركه': 'motion',
+    'تفاضل': 'calculus', 'تكامل': 'integration', 'مصفوفات': 'matrices', 'دوال': 'functions',
+    'لوجيك': 'logic', 'منطق': 'logic', 'دوائر': 'circuits', 'دائره': 'circuit'
+  };
+  function edit1(a, b) {
+    if (a === b) return true;
+    if (Math.abs(a.length - b.length) > 1) return false;
+    var i = 0, j = 0, diff = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      if (++diff > 1) return false;
+      if (a.length > b.length) i++;
+      else if (a.length < b.length) j++;
+      else { i++; j++; }
+    }
+    return true;
+  }
+  function fileTokens(f) {
+    if (f.__toks) return f.__toks;
+    var bits = [f.title, f.subject, subjLabel(f.subject), CAT[f.category] || '', termName(termOf(f.subject))];
+    var p = String(f.storage_path || '');
+    if (p.indexOf('external:') !== 0) bits.push(p.split('/').pop().replace(/\.pdf$/i, ''));
+    var toks = {};
+    normAr(bits.join(' ')).split(' ').forEach(function (t) {
+      if (!t) return;
+      toks[t] = 1;
+      (SYN[t] || '').split(' ').forEach(function (x) { if (x) toks[x] = 1; });
+    });
+    f.__toks = toks;
+    return toks;
+  }
+  function matchFiles(list, query) {
+    var q = normAr(query);
+    if (!q) return list;
+    var qt = q.split(' ').filter(Boolean);
+    var scored = [];
+    list.forEach(function (f) {
+      var toks = fileTokens(f), keys = Object.keys(toks), score = 0, all = true;
+      for (var i = 0; i < qt.length; i++) {
+        var t = qt[i], hit = 0;
+        if (toks[t]) hit = 3;
+        else if (t.length >= 4) {
+          for (var k = 0; k < keys.length; k++) {
+            var kk = keys[k];
+            if (kk.indexOf(t) === 0 || (t.length >= 5 && edit1(t, kk))) { hit = 2; break; }
+          }
+        }
+        if (!hit) { all = false; break; }
+        score += hit;
+      }
+      if (all) scored.push({ f: f, s: score });
+    });
+    scored.sort(function (a, b) { return b.s - a.s; });
+    return scored.map(function (x) { return x.f; });
+  }
+
   function termBar() {
     return '<div class="chips term-bar">' + TERM_LIST.map(function (t) {
       return '<button class="chip term-chip" data-term="' + t[0] + '" aria-pressed="' + (S.term === t[0]) + '">' + t[1] + '</button>';
@@ -550,7 +629,7 @@
     var q = String(ad.q || '').trim().toLowerCase();
     var all = visible().filter(function (f) {
       if (!q) return true;
-      return (f.title + ' ' + f.subject + ' ' + (CAT[f.category] || '')).toLowerCase().indexOf(q) >= 0;
+      return matchFiles([f], q).length > 0;
     });
     var shown = all.slice(0, ad.limit || 30);
     var moreFiles = all.length - shown.length;
@@ -625,7 +704,7 @@
       if (S.subject && f.subject !== S.subject) return false;
       if (isVideo(f)) return false;
       if (!q) return true;
-      return (f.title + ' ' + f.subject + ' ' + (CAT[f.category] || '')).toLowerCase().indexOf(q) >= 0;
+      return matchFiles([f], q).length > 0;
     });
     var subs = subjectList();
     var shown = list.slice(0, S.limit);
@@ -1002,7 +1081,7 @@
       if (S.subject && f.subject !== S.subject) return false;
       if (isVideo(f)) return false;
       if (!q) return true;
-      return (f.title + ' ' + f.subject + ' ' + (CAT[f.category] || '')).toLowerCase().indexOf(q) >= 0;
+      return matchFiles([f], q).length > 0;
     });
     var h = document.querySelector('.lib-head .hint');
     if (h) h.textContent = (q || S.subject ? list.length + ' نتيجة من ' + countsLabel() : countsLabel());
