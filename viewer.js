@@ -329,8 +329,10 @@
         zoom = 1;
         zoomLabel.textContent = '100%';
         count.textContent = '1 / ' + doc.numPages;
-        setLoading(false);
         setControls(true);
+        /* a determinate line beats "big files take a while": we know how many pages
+           there are before the first one is painted */
+        loaderPct.textContent = 'بجهّز صفحة 1 من ' + doc.numPages;
         return doc.getPage(1).then(function (pg) {
           var vp = pg.getViewport({ scale: 1 });
           defaultAspect = vp.height / vp.width;

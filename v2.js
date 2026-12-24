@@ -1216,6 +1216,7 @@
     var body = S.view === 'admin' ? adminHTML() : S.view === 'library' ? libraryHTML() : S.view === 'combo' ? comboHTML() : S.view === 'session' ? sessionHTML() : homeHTML();
     root.innerHTML = '' + header() + body;
     wire();
+    if (S.view === 'session' && S.lectureId) setTimeout(warmPdfLib, 1500);
     if (S.view === 'session' && S.tab === 'file') mountPdf();
     if (S.view === 'session' && S.tab === 'video') mountVideos();
   }
@@ -1861,10 +1862,24 @@
     }
   }
 
+  /* the reader library is 375 KB and used to start downloading on the click that
+     opens the file. Warming it as soon as a lecture with a document is on screen
+     takes that off the first page's critical path. */
+  function warmPdfLib() {
+    if (window.__pdfLibWarm) return;
+    window.__pdfLibWarm = true;
+    [['script', './pdfjs/pdf.min.js'], ['script', './pdfjs/pdf.worker.min.js']].forEach(function (x) {
+      var l = document.createElement('link');
+      l.rel = 'prefetch'; l.as = x[0]; l.href = x[1];
+      document.head.appendChild(l);
+    });
+  }
+
   async function mountPdf() {
     var host = document.getElementById('pdfhost');
     var f = lectureById(S.lectureId);
     if (!host || !f || !window.mountPdfViewer) return;
+    warmPdfLib();
     try {
       var u = await signed(f.storage_path);
       window.mountPdfViewer({ container: host, url: u, title: f.title, size: f.size_bytes || 0, onNeedUrl: function () { return signed(f.storage_path); } });
