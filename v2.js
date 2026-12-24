@@ -1506,16 +1506,21 @@
     /* the results are the whole year while a query is typed, so the term chips must not
        sit above them claiming a term that is not being applied */
     var tb = document.querySelector('.term-bar'), note = document.getElementById('scope-note');
+    var kr = document.querySelector('.kind-row');
     if (q) {
       if (tb) tb.style.display = 'none';
+      /* the kind chips claim a filter the query does not apply, so they go too */
+      if (kr) kr.style.display = 'none';
       if (!note) {
         note = document.createElement('p');
         note.id = 'scope-note'; note.className = 'hint';
-        note.textContent = 'بيدوّر في الترمين — البحث مش متقيد بالترم.';
-        if (tb && tb.parentElement) tb.parentElement.insertBefore(note, tb);
+        note.textContent = 'بيدوّر في الترمين وفي الأنواع التلاتة — البحث مش متقيد بترم ولا بنوع ملف.';
+        var anchor = tb || kr;
+        if (anchor && anchor.parentElement) anchor.parentElement.insertBefore(note, anchor);
       }
     } else {
       if (tb) tb.style.display = '';
+      if (kr) kr.style.display = '';
       if (note) note.remove();
     }
     var shown = list.slice(0, S.limit);
