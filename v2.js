@@ -879,11 +879,7 @@
         (g.secOnly ? '<span class="vbadge sec">سكشن</span>' : '') +
         (groupHasVideo(S.subject, g.n) ? '<span class="vbadge">فيديو</span>' : '') + '</button>';
     }).join('') : '<span class="hint">مفيش محاضرات مرفوعة للمادة دي لسه.</span>';
-    return '<button class="lec-open" id="lec-open" type="button" aria-expanded="false">' +
-        '<span class="lo-l">' + (cur ? esc(chipLabel(cur)) : 'اختار محاضرة') + '</span>' +
-        '<span class="lo-i" aria-hidden="true">▾</span>' +
-      '</button>' +
-      '<div class="lec-list"><div class="lectures">' + chips + '</div></div>';
+    return '<div class="lec-list open"><div class="lectures">' + chips + '</div></div>';
   }
 
   function homeHTML() {
@@ -908,6 +904,7 @@
         '</div></div>' +
         (S.subject ? '<div class="selrow">' +
           '<button class="btn ghost sm" id="sel-toggle">' + (S.selMode ? 'إلغاء الاختيار' : 'هل عندك امتحان؟') + '</button>' +
+          (S.selMode ? '<button class="btn ghost sm" id="sel-all">اختار الكل</button>' : '') +
           '</div>' : '') +
         (S.selMode && S.sel.length ? '<div class="selbar">' +
           '<span class="selcount">' + S.sel.length + ' محاضرة مختارة</span>' +
@@ -1808,6 +1805,12 @@
     document.querySelectorAll('[data-sub]').forEach(function (b) {
       b.onclick = function () { S.subject = b.getAttribute('data-sub'); S.lectureId = ''; S.limit = 60; render(); };
     });
+    var sa = document.getElementById('sel-all');
+    if (sa) sa.onclick = function () {
+      var ids = [];
+      lectureGroups(S.subject).forEach(function (g) { if (g.files && g.files.length) ids.push(g.files[0].id); });
+      S.sel = ids; S.selMsg = ''; render();
+    };
     var stg = document.getElementById('sel-toggle');
     if (stg) stg.onclick = function () { S.selMode = !S.selMode; S.sel = []; S.selMsg = ''; render(); };
     var scl = document.getElementById('sel-clear');
