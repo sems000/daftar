@@ -915,7 +915,7 @@
           '</div></div>' : '') +
         '<div class="field f-lec">' +
           (S.subject ? '<div class="selrow">' +
-            '<button class="btn ghost sm" id="sel-toggle">' + (S.selMode ? 'إلغاء الاختيار' : 'هل عندك امتحان؟') + '</button>' +
+            '<button class="btn ' + (S.selMode ? 'ghost' : 'primary') + ' exam-btn" id="sel-toggle">' + (S.selMode ? 'إلغاء الاختيار' : 'هل عندك امتحان؟') + '</button>' +
             (S.selMode ? '<button class="btn ghost sm" id="sel-all">اختار الكل</button>' : '') +
             '</div>' : '') +
           (S.subject
