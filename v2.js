@@ -78,7 +78,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798141449';
+  var BUILD = '1798141461';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -567,6 +567,19 @@
     return c.files + ' ملف · ' + c.videos + ' فيديو';
   }
   function isDrive(u) { return !!u && /(^|\/\/)drive\.google\.com\//i.test(u); }
+  function isYouTube(u) { return /(^|\/\/)(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(String(u || '')); }
+  function ytId(u) {
+    var s = String(u || '');
+    if (!isYouTube(s)) return '';
+    var m = /[?&]v=([A-Za-z0-9_-]{6,})/.exec(s);
+    if (m) return m[1];
+    m = /youtu\.be\/([A-Za-z0-9_-]{6,})/i.exec(s);
+    if (m) return m[1];
+    m = /\/(?:shorts|embed|live|v)\/([A-Za-z0-9_-]{6,})/i.exec(s);
+    if (m) return m[1];
+    return '';
+  }
+  function ytEmbed(id) { return 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0'; }
   /* an external video can carry its own fallback and poster:
      external:https://host/x.mp4#drive=<drive id>&poster=<image url> */
   function extParts(ext) {
@@ -1414,14 +1427,14 @@
 
       '<section class="hero">' +
         '<p class="eyebrow">فيديو من لينك خارجي</p>' +
-        '<h1 style="font-size:clamp(1.2rem,1rem + .8vw,1.7rem)">لينك Google Drive أو mp4، من غير رفع</h1>' +
+        '<h1 style="font-size:clamp(1.2rem,1rem + .8vw,1.7rem)">لينك يوتيوب أو Drive أو mp4، من غير رفع</h1>' +
         '<div class="field"><span class="label">لينك الفيديو</span>' +
-          '<input id="adm-url" value="' + esc(ad.url) + '" placeholder="https://drive.google.com/file/d/FILE_ID/view" ' +
+          '<input id="adm-url" value="' + esc(ad.url) + '" placeholder="https://www.youtube.com/watch?v=… أو https://drive.google.com/file/d/…" ' +
           'style="width:100%;background:var(--panel);border:1px solid var(--line-2);border-radius:12px;padding:.65rem .9rem;color:var(--ink);font-family:var(--mono);font-size:.85rem;outline:0">' +
         '</div>' +
         '<div class="field"><span class="label">المحاضرة</span>' + sel2 + '</div>' +
         '<div class="actions"><button class="btn primary" id="adm-vid-go"' + (ad.busy ? ' disabled' : '') + '>' + (ad.busy ? 'بيضيف…' : 'ضيف الفيديو') + '</button>' +
-          '<span class="hint">الفيديو بيفضل مكانه على Drive، والصفحة بتعرضه من هناك.</span></div>' +
+          '<span class="hint">لينك يوتيوب أو Google Drive أو ملف فيديو مباشر — الفيديو بيفضل مكانه والصفحة بتعرضه من هناك.</span></div>' +
         (ad.err ? '<p class="err" style="margin-top:.8rem">' + esc(ad.err) + '</p>' : '') +
         (ad.msg ? '<p class="hint" style="margin-top:.8rem;color:var(--acc)">' + esc(ad.msg) + '</p>' : '') +
       '</section>' +
@@ -1661,6 +1674,11 @@
           inner = '<video controls playsinline preload="metadata" src="' + esc(ep.src) + '"' +
             (ep.poster ? ' poster="' + esc(ep.poster) + '"' : '') +
             (ep.drive ? ' data-drive="' + esc(ep.drive) + '"' : '') + '></video>';
+        } else if (isYouTube(ext)) {
+          var yid = ytId(ext);
+          inner = '<div class="vid-frame vid-yt"><iframe src="' + esc(ytEmbed(yid)) + '" title="' + esc(v.title) + '" ' +
+            'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" ' +
+            'allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
         } else if (isDrive(ext)) {
           var src = ext.replace('/view', '/preview').replace('/edit', '/preview');
           if (!/\/preview/.test(src)) src = 'https://drive.google.com/file/d/' + (src.match(/[-\w]{20,}/) || [''])[0] + '/preview';
@@ -2554,10 +2572,23 @@
     if (!ad.lecture) { ad.err = 'اختار المحاضرة الأول.'; render(); return; }
     var lec = lectureById(ad.lecture);
     if (!lec) { ad.err = 'المحاضرة مش موجودة.'; render(); return; }
+    var extUrl = '';
+    if (isYouTube(u)) {
+      var yid = ytId(u);
+      if (!yid) { ad.err = 'اللينك ده مش فيديو يوتيوب مفهوم.'; render(); return; }
+      extUrl = ytEmbed(yid);
+    } else if (isDrive(u)) {
+      extUrl = drivePreview(u);
+    } else if (/\.(mp4|webm|m4v)(\?|$)/i.test(u)) {
+      extUrl = u;
+    } else {
+      ad.err = 'اللينك لازم يكون يوتيوب أو Google Drive أو ملف فيديو مباشر.';
+      render(); return;
+    }
     ad.busy = true; render();
     var row = {
       title: lec.title, subject: lec.subject, category: 'video', academic_year: lec.academic_year,
-      owner_id: S.session.user.id, storage_path: 'external:' + drivePreview(u), size_bytes: 0
+      owner_id: S.session.user.id, storage_path: 'external:' + extUrl, size_bytes: 0
     };
     var r = await sb.from('files').insert([row]).select();
     if (r.error && /23514|category_check/.test(String(r.error.message || '') + String(r.error.code || ''))) {
