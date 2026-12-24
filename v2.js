@@ -39,7 +39,8 @@
     lesson: null, quiz: null, loading: '', error: '', q: '',
     signin: { email: '', password: '', mode: 'in', err: '', info: '', busy: false },
     limit: 60,
-    chat: [], chatBusy: false, recovery: false, recPass: '', recErr: '', recBusy: false, admin: false, pub: { url: '', lecture: '', busy: false, msg: '', err: '' }
+    chat: [], chatBusy: false, recovery: false, recPass: '', recErr: '', recBusy: false, admin: false, pub: { url: '', lecture: '', busy: false, msg: '', err: '' },
+    adm: { q: '', url: '', lecture: '', busy: false, msg: '', err: '' }
   };
   var urls = {};
   var root = document.getElementById('app');
@@ -323,9 +324,26 @@
 
   function adminHTML() {
     var lects = visible().filter(function (f) { return f.category === 'lecture' && !isVideo(f); });
-    var p = S.pub;
+    var p = S.pub, ad = S.adm;
+    var q = String(ad.q || '').trim().toLowerCase();
+    var all = visible().filter(function (f) {
+      if (!q) return true;
+      return (f.title + ' ' + f.subject + ' ' + (CAT[f.category] || '')).toLowerCase().indexOf(q) >= 0;
+    });
+    var shown = all.slice(0, 30);
+    var sel = '<span class="select"><select id="pub-lec" style="background:rgba(6,11,14,.9);border:1px solid var(--line-2);border-radius:12px;padding:.6rem .8rem;color:var(--ink);font-family:var(--mono);font-size:.85rem">' +
+      '<option value="">اختار محاضرة…</option>' +
+      lects.map(function (f) {
+        return '<option value="' + f.id + '">' + esc(subjLabel(f.subject)) + ' · ' + esc(f.title) + '</option>';
+      }).join('') + '</select></span>';
+    var sel2 = '<span class="select"><select id="adm-lec" style="background:rgba(6,11,14,.9);border:1px solid var(--line-2);border-radius:12px;padding:.6rem .8rem;color:var(--ink);font-family:var(--mono);font-size:.85rem">' +
+      '<option value="">اختار محاضرة…</option>' +
+      lects.map(function (f) {
+        return '<option value="' + f.id + '"' + (ad.lecture === f.id ? ' selected' : '') + '>' + esc(subjLabel(f.subject)) + ' · ' + esc(f.title) + '</option>';
+      }).join('') + '</select></span>';
     return '<main class="wrap">' +
-      '<div class="lib-head"><h1>إدارة</h1><span class="hint">' + lects.length + ' محاضرة في سنتك</span></div>' +
+      '<div class="lib-head"><h1>إدارة</h1><span class="hint">' + lects.length + ' محاضرة · ' + visible().length + ' ملف في سنتك</span></div>' +
+
       '<section class="hero" style="max-width:820px">' +
         '<p class="eyebrow">نشر فيديو من لينك</p>' +
         '<h1 style="font-size:clamp(1.2rem,1rem + .8vw,1.7rem)">حط اللينك، اختار المحاضرة، انشر</h1>' +
@@ -333,19 +351,39 @@
           '<input id="pub-url" value="' + esc(p.url) + '" placeholder="https://…/lecture.mp4" ' +
           'style="width:100%;background:rgba(6,11,14,.9);border:1px solid var(--line-2);border-radius:12px;padding:.65rem .9rem;color:var(--ink);font-family:var(--mono);font-size:.85rem;outline:0">' +
         '</div>' +
-        '<div class="field"><span class="label">المحاضرة</span>' +
-          '<span class="select"><select id="pub-lec" style="background:rgba(6,11,14,.9);border:1px solid var(--line-2);border-radius:12px;padding:.6rem .8rem;color:var(--ink);font-family:var(--mono);font-size:.85rem">' +
-            '<option value="">اختار محاضرة…</option>' +
-            lects.map(function (f) {
-              return '<option value="' + f.id + '"' + (p.lecture === f.id ? ' selected' : '') + '>' +
-                esc(subjLabel(f.subject)) + ' · ' + esc(f.title) + '</option>';
-            }).join('') +
-          '</select></span>' +
-        '</div>' +
+        '<div class="field"><span class="label">المحاضرة</span>' + sel + '</div>' +
         '<div class="actions"><button class="btn primary" id="pub-go"' + (p.busy ? ' disabled' : '') + '>' + (p.busy ? 'بنشر…' : 'انشر الفيديو') + '</button>' +
           '<span class="hint">بينزل الفيديو على السيرفر وبيضيفه للمحاضرة كفيديو.</span></div>' +
         (p.err ? '<p class="err" style="margin-top:.8rem">' + esc(p.err) + '</p>' : '') +
         (p.msg ? '<p class="hint" style="margin-top:.8rem;color:var(--acc)">' + esc(p.msg) + '</p>' : '') +
+      '</section>' +
+
+      '<section class="hero" style="max-width:820px;margin-top:1rem">' +
+        '<p class="eyebrow">فيديو من لينك خارجي</p>' +
+        '<h1 style="font-size:clamp(1.2rem,1rem + .8vw,1.7rem)">لينك Google Drive أو mp4، من غير رفع</h1>' +
+        '<div class="field"><span class="label">لينك الفيديو</span>' +
+          '<input id="adm-url" value="' + esc(ad.url) + '" placeholder="https://drive.google.com/file/d/FILE_ID/view" ' +
+          'style="width:100%;background:rgba(6,11,14,.9);border:1px solid var(--line-2);border-radius:12px;padding:.65rem .9rem;color:var(--ink);font-family:var(--mono);font-size:.85rem;outline:0">' +
+        '</div>' +
+        '<div class="field"><span class="label">المحاضرة</span>' + sel2 + '</div>' +
+        '<div class="actions"><button class="btn primary" id="adm-vid-go"' + (ad.busy ? ' disabled' : '') + '>' + (ad.busy ? 'بيضيف…' : 'ضيف الفيديو') + '</button>' +
+          '<span class="hint">الفيديو بيفضل مكانه على Drive، والصفحة بتعرضه من هناك.</span></div>' +
+        (ad.err ? '<p class="err" style="margin-top:.8rem">' + esc(ad.err) + '</p>' : '') +
+        (ad.msg ? '<p class="hint" style="margin-top:.8rem;color:var(--acc)">' + esc(ad.msg) + '</p>' : '') +
+      '</section>' +
+
+      '<section style="margin-top:1.6rem">' +
+        '<div class="lib-head"><h1>الملفات</h1><span class="hint">' + all.length + ' نتيجة' + (all.length > shown.length ? ' · بيظهر ' + shown.length : '') + '</span></div>' +
+        '<div class="field" style="max-width:520px"><span class="label">دوّر على ملف</span>' +
+          '<input id="adm-q" value="' + esc(ad.q) + '" placeholder="اسم الملف أو المادة" ' +
+          'style="width:100%;background:rgba(6,11,14,.9);border:1px solid var(--line-2);border-radius:12px;padding:.6rem .9rem;color:var(--ink);font-family:var(--mono);font-size:.85rem;outline:0">' +
+        '</div>' +
+        '<div class="rows">' + shown.map(function (f) {
+          return '<div class="row">' +
+            '<span class="tag">' + esc(CAT[f.category] || '') + (isVideo(f) ? ' · لينك' : '') + '</span>' +
+            '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(subjLabel(f.subject)) + ' · ' + esc(S.names[f.owner_id] || '') + '</small></span>' +
+            '<button class="btn ghost adm-del" data-del="' + f.id + '">امسح</button></div>';
+        }).join('') + '</div>' +
       '</section>' +
       '</main>';
   }
@@ -562,6 +600,19 @@
     if (pl) pl.onchange = function () { S.pub.lecture = pl.value; };
     var pg = document.getElementById('pub-go');
     if (pg) pg.onclick = publishVideo;
+    var au = document.getElementById('adm-url');
+    if (au) au.oninput = function () { S.adm.url = au.value; };
+    var al = document.getElementById('adm-lec');
+    if (al) al.onchange = function () { S.adm.lecture = al.value; };
+    var ag2 = document.getElementById('adm-vid-go');
+    if (ag2) ag2.onclick = addExternalVideo;
+    var aq2 = document.getElementById('adm-q');
+    if (aq2) aq2.oninput = function () {
+      S.adm.q = aq2.value; render();
+      var n = document.getElementById('adm-q');
+      if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
+    };
+    document.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { deleteFile(b.getAttribute('data-del')); }; });
     var who = document.getElementById('who');
     if (who) who.onclick = async function () { await sb.auth.signOut(); S.session = null; S.view = 'home'; render(); };
     document.addEventListener('keydown', function (e) {
@@ -670,6 +721,51 @@
     });
     var why = box.querySelector('.why');
     if (why) { why.hidden = false; why.textContent = q.why || ''; }
+  }
+
+  function drivePreview(u) {
+    var m = String(u).match(/[-\w]{20,}/);
+    if (/drive\.google\.com/.test(u) && m) return 'https://drive.google.com/file/d/' + m[0] + '/preview';
+    return u;
+  }
+
+  async function addExternalVideo() {
+    var ad = S.adm;
+    ad.err = ''; ad.msg = '';
+    var u = String(ad.url || '').trim();
+    if (!/^https?:\/\//i.test(u)) { ad.err = 'حط لينك http أو https سليم.'; render(); return; }
+    if (!ad.lecture) { ad.err = 'اختار المحاضرة الأول.'; render(); return; }
+    var lec = lectureById(ad.lecture);
+    if (!lec) { ad.err = 'المحاضرة مش موجودة.'; render(); return; }
+    ad.busy = true; render();
+    var row = {
+      title: lec.title, subject: lec.subject, category: 'video', academic_year: lec.academic_year,
+      owner_id: S.session.user.id, storage_path: 'external:' + drivePreview(u), size_bytes: 0
+    };
+    var r = await sb.from('files').insert([row]).select();
+    if (r.error && /23514|category_check/.test(String(r.error.message || '') + String(r.error.code || ''))) {
+      row.category = 'lecture';
+      r = await sb.from('files').insert([row]).select();
+    }
+    ad.busy = false;
+    if (r.error) { ad.err = r.error.message || 'مش قادر أضيف الفيديو.'; render(); return; }
+    ad.msg = 'اتضاف الفيديو على «' + lec.title + '»';
+    ad.url = '';
+    await loadAll();
+    render();
+  }
+
+  async function deleteFile(id) {
+    var f = lectureById(id);
+    if (!f) return;
+    if (!window.confirm('تمسح «' + f.title + '» نهائي؟')) return;
+    S.adm.err = ''; S.adm.msg = '';
+    var r = await sb.from('files').delete().eq('id', id);
+    if (r.error) { S.adm.err = r.error.message || 'مش قادر أمسح الملف.'; render(); return; }
+    if (!isVideo(f)) { try { await sb.storage.from('library').remove([f.storage_path]); } catch (e) {} }
+    S.adm.msg = 'اتمسح: ' + f.title;
+    await loadAll();
+    render();
   }
 
   async function publishVideo() {
