@@ -48,7 +48,7 @@
     session: null, profile: null, files: [], names: {}, ready: false,
     view: 'home', subject: '', lectureId: '', term: '1', tab: 'teach', sel: [], selMode: false, selMsg: '', selCopied: '',
     combo: [], comboLessons: [], comboBusy: false, comboStep: '', comboPlan: '', comboPlanBusy: false, comboPlanErr: '', comboErr: '',
-    lesson: null, quiz: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '', exam: null, sum: null, sumBusy: false, sumErr: '', sumNote: '',
+    lesson: null, quiz: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '', exam: null, quizErr: '', sum: null, sumBusy: false, sumErr: '', sumNote: '',
     signin: { email: '', password: '', password2: '', mode: 'in', err: '', info: '', busy: false, year: '1' },
     limit: 60, acctOpen: false, answers: [],
     chat: [], chatBusy: false, recovery: false, recPass: '', recErr: '', recBusy: false, admin: false, pub: { url: '', lecture: '', busy: false, msg: '', err: '' },
@@ -208,6 +208,12 @@
     }
     return known;
   }
+  /* the number only when the title actually says lecture/section/chapter/part; the old
+     fallback to "the last number in the name" filed unrelated files into a lecture */
+  function numStrict(f) {
+    var m = /(?:lecture|lab|section|sec|exam|chapter|ch|part)\s*[-#:]?\s*(\d+)/i.exec(String((f && f.title) || ''));
+    return m ? parseInt(m[1], 10) : null;
+  }
   function num(f) {
     var t = String(f.title || '');
     var m = /(?:lecture|lab|section|sec|exam|chapter|ch|part)\s*[-#:]?\s*(\d+)/i.exec(t);
@@ -228,7 +234,8 @@
     var map = {}, order = [], vids = {};
     visible().forEach(function (f) {
       if (f.category !== 'lecture' || f.subject !== subject) return;
-      var n = num(f);
+      var n = numStrict(f);
+      if (n === null) { n = 'x' + f.id; }
       if (isVideo(f)) { if (!vids[n]) vids[n] = []; vids[n].push(f); return; }
       if (!map[n]) { map[n] = []; order.push(n); }
       map[n].push(f);
@@ -259,7 +266,8 @@
   }
   function groupOf(f) {
     if (!f) return null;
-    var gs = lectureGroups(f.subject), n = num(f);
+    var gs = lectureGroups(f.subject), n = numStrict(f);
+    if (n === null) return null;
     for (var i = 0; i < gs.length; i++) if (gs[i].n === n) return gs[i];
     return null;
   }
@@ -900,7 +908,8 @@
 
   function paneHTML(f, a) {
     if (S.loading && ((S.loading === 'teach' && S.tab === 'teach') || (S.loading === 'quiz' && S.tab === 'quiz'))) return loaderHTML(S.loading === 'teach' ? 2 : 1);
-    if (S.error && (S.tab === 'teach' || S.tab === 'quiz')) return '<div class="empty">' + esc(S.error) + '</div>';
+    if (S.error && S.tab === 'teach') return '<div class="empty">' + esc(S.error) + '</div>';
+    if (S.quizErr && S.tab === 'quiz' && !(S.quiz && S.quiz.length)) return '<div class="empty">' + esc(S.quizErr) + '</div>';
     if (S.tab === 'teach') return S.exam ? examHTML() : lessonHTML();
     if (S.tab === 'summaries') {
       var ai;
@@ -948,7 +957,7 @@
     if (S.tab === 'quiz') {
       if (S.quiz === null) return '<div class="empty">جاهز؟ هجيبلك أسئلة من المحاضرة والسكاشن والامتحانات السابقة، سؤال ورا سؤال، وفي الآخر نتيجتك.' +
         '<div class="actions" style="margin-top:.9rem;justify-content:center"><button class="btn primary" id="quiz-start">ابدأ الامتحان</button></div></div>';
-      if (!S.quiz.length) return '<div class="empty">' + esc(S.error || 'مفيش أسئلة اختيار من متعدد في الملف ده.') + '</div>';
+      if (!S.quiz.length) return '<div class="empty">' + esc(S.quizErr || 'مفيش أسئلة اختيار من متعدد في الملف ده.') + '</div>';
       if (S.quizDone) {
         var total = S.quiz.length;
         var wrong = S.quiz.map(function (q, i) { return { q: q, picked: S.answers[i] }; })
@@ -1452,6 +1461,21 @@
     });
     var h = document.querySelector('.lib-head .hint');
     if (h) h.textContent = (q || S.subject ? list.length + ' نتيجة من ' + countsLabel(pool) : countsLabel(pool));
+    /* the results are the whole year while a query is typed, so the term chips must not
+       sit above them claiming a term that is not being applied */
+    var tb = document.querySelector('.term-bar'), note = document.getElementById('scope-note');
+    if (q) {
+      if (tb) tb.style.display = 'none';
+      if (!note) {
+        note = document.createElement('p');
+        note.id = 'scope-note'; note.className = 'hint';
+        note.textContent = 'بيدوّر في الترمين — البحث مش متقيد بالترم.';
+        if (tb && tb.parentElement) tb.parentElement.insertBefore(note, tb);
+      }
+    } else {
+      if (tb) tb.style.display = '';
+      if (note) note.remove();
+    }
     var shown = list.slice(0, S.limit);
     var more = list.length - shown.length;
     var stale = document.getElementById('more-files');
@@ -1472,7 +1496,7 @@
     if (lf) { S.term = termOf(lf.subject); S.subject = lf.subject; }
     // a lecture that is only a video has no document to read, so open on the video
     var pdf = !!(lf && !externalUrl(lf.storage_path));
-    S.lectureId = id; S.view = 'session'; S.tab = pdf ? 'teach' : 'video'; S.lesson = null; S.quiz = null; S.exam = null; S.sum = null; S.sumErr = ''; S.sumNote = ''; S.error = ''; S.chat = [];
+    S.lectureId = id; S.view = 'session'; S.tab = pdf ? 'teach' : 'video'; S.lesson = null; S.quiz = null; S.exam = null; S.sum = null; S.sumErr = ''; S.sumNote = ''; S.error = ''; S.quizErr = ''; S.chat = [];
     try { history.pushState({ lecture: id }, '', '?lecture=' + id); } catch (e) {}
     render();
     if (pdf) teach();
@@ -1643,7 +1667,7 @@
   async function runQuiz() {
     var f = lectureById(S.lectureId);
     if (!f || S.loading === 'quiz') return;
-    S.loading = 'quiz'; S.error = ''; S.quiz = null; S.qi = 0; S.picked = null; S.score = 0; S.quizDone = false; render();
+    S.loading = 'quiz'; S.quizErr = ''; S.quiz = null; S.qi = 0; S.picked = null; S.score = 0; S.quizDone = false; render();
     try {
       var bank = await loadBank(f);
       if (bank) {
@@ -1661,10 +1685,15 @@
       for (var i = 0; i < sources.length; i++) {
         S.quizSteps = 'بجيب أسئلة من ' + sources[i].label + '…';
         render();
-        try {
-          var d = await ai({ mode: 'questions', title: f.title, subject: f.subject, url: sources[i].u, count: 6 });
-          got = got.concat(parseQuiz(d.text || ''));
-        } catch (e) {}
+        /* the structured quiz mode returns parsed questions; the old "questions" mode
+           returned free prose, which is why this used to fail two times in three */
+        for (var attempt = 0; attempt < 2 && got.length < 12; attempt++) {
+          try {
+            var d = await ai({ mode: 'quiz', title: f.title, subject: f.subject, url: sources[i].u, count: 10 });
+            var qs = Array.isArray(d.questions) ? d.questions : parseQuiz(d.text || '');
+            if (qs && qs.length) { got = got.concat(qs); break; }
+          } catch (e) {}
+        }
         if (got.length >= 12) break;
       }
       var seen = {}, uniq = [];
@@ -1674,8 +1703,8 @@
       });
       S.quiz = shuffle(uniq).slice(0, 12).map(shuffleOptions);
       S.answers = [];
-      if (!S.quiz.length) S.error = 'المساعد رجّع الأسئلة كنص مش منظّم، فمش قادر أعرضها كاختيار من متعدد. جرّب تاني.';
-    } catch (e) { S.error = e.message || 'مش قادر أجهز الأسئلة.'; S.quiz = []; }
+      if (!S.quiz.length) S.quizErr = 'المساعد مرجّعش أسئلة منظّمة المرة دي. جرّب تاني — عادةً بتنجح من أول محاولة تانية.';
+    } catch (e) { S.quizErr = e.message || 'مش قادر أجهز الأسئلة.'; S.quiz = []; }
     S.loading = ''; S.quizSteps = ''; render();
   }
 
