@@ -443,7 +443,9 @@
           continue;
         }
         var u = await signed(f.storage_path);
-        var data = await ai({ mode: 'teach', title: f.title, subject: f.subject, url: u });
+        var data;
+        try { data = await ai({ mode: 'teach', title: f.title, subject: f.subject, url: u }); }
+        catch (e) { data = await ai({ mode: 'summary', title: f.title, subject: f.subject, url: u }); }
         var lesson = data.lesson || (data.text ? { sections: [{ heading: 'الشرح', body: data.text }] } : null);
         S.comboLessons.push({ f: f, lesson: lesson, err: lesson ? '' : 'المساعد مرجّعش شرح للمحاضرة دي.' });
       } catch (e) {
