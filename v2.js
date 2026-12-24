@@ -166,6 +166,10 @@
     return visible().filter(function (f) { return f.category === 'lecture' && f.subject === subject; })
       .sort(function (a, b) { var d = num(a) - num(b); return d || String(a.title).localeCompare(String(b.title), 'ar'); });
   }
+  function externalUrl(path) {
+    var p = String(path || '');
+    return p.indexOf('external:') === 0 ? p.slice(9) : null;
+  }
   function lectureById(id) { for (var i = 0; i < S.files.length; i++) if (S.files[i].id === id) return S.files[i]; return null; }
   function around(f) {
     if (!f) return { sections: [], exams: [], videos: [], summaries: [], lecture: null };
@@ -412,7 +416,15 @@
     if (S.tab === 'file') return '<div id="pdfhost" style="min-height:60vh"></div>';
     if (S.tab === 'video') {
       if (!a.videos.length) return '<div class="empty">مفيش فيديو للمحاضرة دي لسه.</div>';
-      return a.videos.map(function (v) { return '<div class="q"><b>' + esc(v.title) + '</b><div class="why">' + esc(v.size_bytes ? Math.round(v.size_bytes / 1048576) + ' MB' : '') + '</div></div>'; }).join('');
+      return a.videos.map(function (v) {
+        var ext = externalUrl(v.storage_path);
+        return '<div class="vid" data-vid="' + v.id + '">' +
+          '<video controls preload="metadata" playsinline' + (ext ? ' src="' + esc(ext) + '"' : '') + '></video>' +
+          '<div class="vid-meta"><b>' + esc(v.title) + '</b>' +
+          '<small>' + esc(CAT[v.category] || '') + (num(v) < 9999 ? ' ' + num(v) : '') +
+          (v.size_bytes ? ' · ' + Math.round(v.size_bytes / 1048576) + ' MB' : '') + '</small></div>' +
+          '</div>';
+      }).join('');
     }
     if (S.tab === 'quiz') {
       if (S.quiz === null) return '<div class="empty">اضغط «امتحنّي» وأجهزلك أسئلة من المحاضرة والسكاشن والامتحانات السابقة.</div>';
@@ -435,6 +447,7 @@
     root.innerHTML = '<div class="bg"><div class="grid"></div><div class="glow"></div><div class="scan"></div></div>' + header() + body;
     wire();
     if (S.view === 'session' && S.tab === 'file') mountPdf();
+    if (S.view === 'session' && S.tab === 'video') mountVideos();
   }
 
   /* ---------- actions ---------- */
@@ -675,6 +688,23 @@
     if (ins.error) { await sb.storage.from('library').remove([path]); throw ins.error; }
     p.msg = 'اتنشر: ' + lec.title + ' · ' + Math.round(blob.size / 1048576) + ' ميجا';
     await loadAll();
+  }
+
+  async function mountVideos() {
+    var nodes = document.querySelectorAll('.vid');
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      var id = node.getAttribute('data-vid');
+      var f = lectureById(id);
+      var el = node.querySelector('video');
+      if (!f || !el || el.getAttribute('src')) continue;
+      try {
+        var u = await signed(f.storage_path);
+        el.src = u;
+      } catch (e) {
+        node.querySelector('.vid-meta').insertAdjacentHTML('beforeend', '<small> · مش قادر أفتح الفيديو</small>');
+      }
+    }
   }
 
   async function mountPdf() {
