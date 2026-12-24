@@ -66,7 +66,7 @@
   var S = {
     session: null, profile: null, files: [], names: {}, ready: false,
     view: 'home', subject: '', kind: '', lectureId: '', term: '1', tab: 'teach', sel: [], selMode: false, selMsg: '', selSent: false, vreqBusy: false, selCopied: '',
-    combo: [], comboLessons: [], comboBusy: false, comboStep: '', comboPlan: '', comboPlanBusy: false, comboPlanErr: '', comboErr: '',
+    combo: [], comboLessons: [], comboBusy: false, comboStep: '', comboPlan: '', comboPlanBusy: false, comboPlanErr: '', comboErr: '', comboLang: 'ar', comboAr: '', comboEn: '', comboFiles: [], comboEnBusy: false,
     lesson: null, quiz: null, quizPool: null, quizWant: 0, quizTiming: 'each', quizReq: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '', exam: null, quizErr: '', sum: null, sumBusy: false, sumErr: '', sumNote: '',
     signin: { email: '', password: '', password2: '', mode: 'in', err: '', info: '', busy: false, year: '1' },
     limit: 60, acctOpen: false, answers: [],
@@ -993,8 +993,12 @@
       (S.comboPlan ? mdToHtml(S.comboPlan) : (S.comboPlanErr ? '<p class="hint">' + esc(S.comboPlanErr) + '</p>' : '')) +
       '<div class="actions"><button class="btn primary sm" id="combo-plan"' + (S.comboPlanBusy || S.comboBusy ? ' disabled' : '') + '>' +
       (S.comboPlanBusy ? 'بجهزها…' : (S.comboPlan ? 'اعملها تاني' : 'اعملي خطة للمتحان')) + '</button></div></section>';
+    var langBtn = (S.comboLessons.length && !S.comboBusy)
+      ? '<button class="btn ghost sm" id="combo-lang"' + (S.comboEnBusy ? ' disabled' : '') + '>' +
+        (S.comboEnBusy ? 'بجهز النسخة الإنجليزية…' : (S.comboLang === 'en' ? 'العربية' : 'English')) + '</button>'
+      : '';
     return '<main class="wrap">' +
-      '<div class="lib-head"><button class="btn ghost back-btn" id="combo-back">→ رجوع</button><h1>' + files.length + ' محاضرات مع بعض</h1><span class="hint">' + esc(subj) + ' · ' + termName(S.term) + '</span></div>' +
+      '<div class="lib-head"><button class="btn ghost back-btn" id="combo-back">→ رجوع</button><h1>' + files.length + ' محاضرات مع بعض</h1>' + langBtn + '<span class="hint">' + esc(subj) + ' · ' + termName(S.term) + '</span></div>' +
       '<div class="chips" style="margin-bottom:.9rem">' + files.map(function (f) {
         return '<span class="chip sm">' + esc(num(f) < 9999 ? 'Lecture ' + num(f) : f.title) + (partOf(f) ? ' · ' + partOf(f) : '') + '</span>';
       }).join('') + '</div>' +
@@ -1053,6 +1057,7 @@
         if (merged.text) text = merged.text;
       }
       var lesson = { sections: mdSections(text) };
+      S.comboAr = text; S.comboEn = ''; S.comboLang = 'ar'; S.comboFiles = usable;
       if (!text || !lesson.sections.length) {
         S.comboLessons = [{ f: usable[0], files: usable, err: 'المساعد مرجّعش مراجعة للمحاضرات دي.' }];
       } else {
@@ -1063,6 +1068,41 @@
       S.comboLessons = [{ f: usable[0], files: usable, err: e.message || 'مشكلة في المراجعة.' }];
     }
     S.comboBusy = false; S.comboStep = ''; render();
+  }
+
+  /* the whole review in English: the same per-lecture pass with an English prompt,
+     cached so switching back and forth costs nothing */
+  async function comboEnglish() {
+    var files = S.comboFiles && S.comboFiles.length ? S.comboFiles : S.combo.map(function (id) { return lectureById(id); }).filter(Boolean);
+    if (!files.length) return;
+    if (S.comboEn) { S.comboLang = 'en'; S.comboLessons = [{ f: files[0], files: files, lesson: { sections: mdSections(S.comboEn) }, err: '' }]; render(); return; }
+    S.comboEnBusy = true; render();
+    var subjEn = subjLabel(files[0].subject);
+    var Q = 'Write this as a study review, not a lesson. Cover every important point of the attached lecture: key points in order, ' +
+      'definitions, formulas, comparisons, common mistakes, and end with 5 expected exam questions with short answers. ' +
+      'Keep technical terms in English. Do not drop anything important and do not give a shallow overview. Answer in English only.';
+    try {
+      var parts = [];
+      for (var k = 0; k < files.length; k++) {
+        S.comboStep = 'English ' + (k + 1) + ' of ' + files.length + '…'; render();
+        var u = await signed(files[k].storage_path);
+        var n = num(files[k]) < 9999 ? String(num(files[k])) : files[k].title;
+        var d = await ai({ mode: 'chat', title: 'Review of lecture ' + n, subject: files[k].subject, urls: [u], question: 'The attached file is lecture ' + n + ' of ' + subjEn + '.\n' + Q });
+        parts.push('## Lecture ' + n + '\n' + String(d.text || ''));
+      }
+      var text = parts.join('\n\n');
+      S.comboEn = text;
+      S.comboLang = 'en';
+      S.comboLessons = [{ f: files[0], files: files, lesson: { sections: mdSections(text) }, err: '' }];
+    } catch (e) {
+      S.comboErr = e.message || 'مش قادر أجيب النسخة الإنجليزية دلوقتي.';
+    }
+    S.comboEnBusy = false; S.comboStep = ''; render();
+  }
+  function comboArabic() {
+    S.comboLang = 'ar';
+    if (S.comboAr) S.comboLessons = [{ f: S.comboFiles[0], files: S.comboFiles, lesson: { sections: mdSections(S.comboAr) }, err: '' }];
+    render();
   }
 
   async function comboPlan() {
@@ -2498,6 +2538,8 @@
       S.vreqBusy = true; S.vreq.msg = ''; render();
       saveVideoRequest(S.selMsg);
     };
+    var cl = document.getElementById('combo-lang');
+    if (cl) cl.onclick = function () { if (S.comboLang === 'en') comboArabic(); else comboEnglish(); };
     var cq = document.getElementById('clear-q');
     if (cq) cq.onclick = function () { S.q = ''; S.limit = 60; render(); };
     document.querySelectorAll('[data-part]').forEach(function (b) {
