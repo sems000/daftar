@@ -281,3 +281,8 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 .ai-sum li{margin:.25rem 0}
 .ai-sum p{margin:.5rem 0}
 .ai-sum code{font-family:var(--mono);font-size:.85em}
+
+/* five tabs at 390 must scroll, not spill */
+.tabs{display:flex;gap:.4rem;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs [role="tab"]{flex:0 0 auto}
