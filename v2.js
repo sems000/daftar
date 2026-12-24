@@ -78,7 +78,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798141738';
+  var BUILD = '1798141882';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1685,6 +1685,7 @@
           var src = ext.replace('/view', '/preview').replace('/edit', '/preview');
           if (!/\/preview/.test(src)) src = 'https://drive.google.com/file/d/' + (src.match(/[-\w]{20,}/) || [''])[0] + '/preview';
           var did = (src.match(/d\/([-\w]{20,})/) || [])[1] || (src.match(/[-\w]{20,}/) || [''])[0];
+          if (ep.poster) did = ep.poster;
           // a fresh Drive file has no thumbnail for a few minutes, and the bare player
           // is a black box until it plays; the poster layer keeps that from looking broken
           inner = '<div class="vid-frame vid-drive" data-src="' + esc(src) + '">' +
