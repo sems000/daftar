@@ -1950,7 +1950,12 @@
     if (!L) return '<div class="lesson">' + langBar() + '<div class="empty">لسه مفيش شرح للمحاضرة دي.' +
       '<div class="actions" style="margin-top:.9rem;justify-content:center"><button class="btn primary" id="teach-go"' + (S.loading === 'teach' ? ' disabled' : '') + '>' +
       (S.loading === 'teach' ? 'بجهّز الشرح…' : 'اشرحلي المحاضرة') + '</button></div></div></div>';
-    return '<div class="lesson">' + langBar() +
+    var lf = lectureById(S.lectureId);
+    /* the AI function cuts the extracted text at 80k characters, so a big book is
+       only partly read. Say so instead of quietly explaining half of it. */
+    var bigNote = (lf && lf.size_bytes && lf.size_bytes > 10 * 1024 * 1024)
+      ? '<p class="hint big-note">الملف كبير، والمساعد بيقرا أول جزء منه بس — الشرح ممكن ميغطيش آخر الملف.</p>' : '';
+    return '<div class="lesson">' + langBar() + bigNote +
       (L.title ? '<h2>' + esc(L.title) + '</h2>' : '') +
       L.sections.map(function (s, i) {
         return '<div class="sec" id="sec-' + i + '"><h4>' + esc(s.heading) + '</h4><div class="prose">' + mdToHtml(s.body) + '</div></div>';
