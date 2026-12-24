@@ -389,3 +389,7 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 .rej-l{display:block;font-size:.8rem;color:var(--muted);margin-bottom:.35rem}
 .rej input{width:100%;background:var(--panel);border:1px solid var(--line-2);border-radius:10px;padding:.55rem .8rem;color:var(--ink);font-size:.9rem;outline:0}
 .vreq-btns{display:flex;gap:.3rem;flex-wrap:wrap}
+.vprog{display:flex;align-items:center;gap:.6rem;margin-top:.35rem}
+.vbar{flex:1;max-width:220px;height:6px;border-radius:99px;background:var(--line-2);overflow:hidden;display:inline-block}
+.vbar i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .2s}
+.vprog small{color:var(--muted);font-size:.75rem}

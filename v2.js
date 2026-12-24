@@ -78,7 +78,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798140555';
+  var BUILD = '1798140666';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -460,6 +460,21 @@
   }
   var VREQ_STATUS = { requested: 'مطلوب', working: 'بيتعمل', done: 'خلص' };
   function vreqStatus(s) { return VREQ_STATUS[String(s || 'requested')] || 'مطلوب'; }
+  function vreqAgo(iso) {
+    var t = Date.parse(iso);
+    if (!t) return '';
+    var m = Math.floor((Date.now() - t) / 60000);
+    if (m < 1) return 'دلوقتي';
+    if (m < 60) return 'من ' + m + ' دقيقة';
+    var h = Math.floor(m / 60);
+    if (h < 24) return 'من ' + h + ' ساعة';
+    return 'من ' + Math.floor(h / 24) + ' يوم';
+  }
+  function vreqBar(r) {
+    var pct = r.status === 'done' ? 100 : r.status === 'working' ? 66 : 33;
+    return '<div class="vprog"><span class="vbar"><i style="width:' + pct + '%"></i></span>' +
+      '<small>' + esc(vreqStatus(r.status)) + ' · اترفع ' + fmtDay(r.created_at) + (vreqAgo(r.created_at) ? ' · ' + esc(vreqAgo(r.created_at)) : '') + '</small></div>';
+  }
 
   async function saveVideoRequest(sentence) {
     var nums = selFiles().map(function (f) { return partOf(f) ? num(f) + ' جزء ' + partOf(f) : String(num(f)); });
@@ -1212,7 +1227,7 @@
       '<section class="acct-sec"><div class="lib-head"><h1>طلبات الفيديو</h1><span class="hint">' + (S.vreq.mine || []).length + '</span></div>' +
         ((S.vreq.mine || []).length ? '<div class="rows">' + S.vreq.mine.map(function (r) {
           return '<div class="row"><span class="tag st-' + (r.status === 'done' ? 'approved' : r.status === 'working' ? 'pending' : 'rejected') + '">' +
-            esc(vreqStatus(r.status)) + '</span><span class="t"><b>' + esc(r.sentence) + '</b><small>' + fmtDay(r.created_at) + '</small></span></div>';
+            esc(vreqStatus(r.status)) + '</span><span class="t"><b>' + esc(r.sentence) + '</b>' + vreqBar(r) + '</span></div>';
         }).join('') + '</div>' : '<div class="empty"><p>مفيش طلبات. من «هل عندك امتحان؟» اختار محاضرات ودوس «اطلب فيديو».</p></div>') + '</section>' +
       '<section class="acct-sec"><div class="lib-head"><h1>رفعاتي</h1><span class="hint">' + ups.length + '</span></div>' +
         (ups.length ? '<div class="rows">' + ups.map(function (f) {
@@ -1304,7 +1319,7 @@
       (list.length ? '<div class="rows">' + list.map(function (r) {
         return '<div class="row vreq-row"><span class="tag st-' + (r.status === 'done' ? 'approved' : r.status === 'working' ? 'pending' : 'rejected') + '">' +
             esc(vreqStatus(r.status)) + '</span>' +
-          '<span class="t"><b>' + esc(r.sentence) + '</b><small>' + esc(S.names[r.user_id] || 'طالب') + ' · ' + fmtDay(r.created_at) + '</small></span>' +
+          '<span class="t"><b>' + esc(r.sentence) + '</b><small>' + esc(S.names[r.user_id] || 'طالب') + ' · ' + fmtDay(r.created_at) + '</small>' + vreqBar(r) + '</span>' +
           '<span class="vreq-btns">' +
             ['requested', 'working', 'done'].map(function (s) {
               return '<button class="btn sm' + (r.status === s ? ' primary' : ' ghost') + '" data-vreq="' + r.id + '" data-to="' + s + '">' + VREQ_STATUS[s] + '</button>';
