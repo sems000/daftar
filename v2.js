@@ -76,7 +76,8 @@
     up: { kind: 'lec', subject: '', no: '', title: '', busy: false, err: '', msg: '' },
     usage: null, usageBusy: false, act: null, views: {}, favs: {}, myOpens: [], myUploads: [], acctBusy: false,
     rejectFor: '', rejectWhy: '', outAsk: false, vreq: { mine: [], all: [], err: '', msg: '', busy: false },
-    teachLang: 'ar', suggBusy: false, suggErr: '', suggMsg: ''
+    teachLang: 'ar', suggBusy: false, suggErr: '', suggMsg: '',
+    nights: null, nightsErr: '', nightSubject: '', nightNotice: false
   };
   /* Drive read directly from the folder, so a file he drops in shows up on load.
      The key is restricted to this origin and to the Drive API. */
@@ -287,6 +288,9 @@
     S.profile = p.data || null;
     var f = await sb.from('files').select('id,title,subject,category,academic_year,owner_id,storage_path,size_bytes,created_at,status,reject_reason').order('created_at', { ascending: false });
     S.files = f.data || [];
+    /* ليالي الامتحان: كل اللينكات في جدول exam_nights، فتتعدل من غير نشر */
+    S.nights = null; S.nightsErr = '';
+    loadNights();
     var ids = [];
     S.files.forEach(function (x) { if (x.owner_id && ids.indexOf(x.owner_id) < 0) ids.push(x.owner_id); });
     if (isAdmin()) {
@@ -1736,7 +1740,11 @@
       (S.upOpen ? uploadHTML() : '') +
       '<div style="margin-bottom:.7rem">' + (q ? '<p class="hint" id="scope-note">بيدوّر في الترمين وفي الأنواع الأربعة — البحث مش متقيد بترم ولا بنوع ملف.</p>' : termBar()) + '</div>' +
       (q ? '' : (function () {
-        var kp = visible().filter(function (f) { return !isVideo(f) && (!S.subject || f.subject === S.subject); });
+        /* a review is stored as a video, so it has to count as its own kind:
+           the video exclusion applies to every kind except Review */
+        var kp = visible().filter(function (f) {
+          return (!isVideo(f) || reviewRow(f)) && (!S.subject || f.subject === S.subject);
+        });
         var kc = { lec: 0, sec: 0, sum: 0, rev: 0, exam: 0, ref: 0 };
         kp.forEach(function (f) { kc[kindOf(f)]++; });
         return '<div class="filters kind-row" style="margin-bottom:.6rem">' +
@@ -1796,6 +1804,106 @@
     if (r.error) { S.suggErr = r.error.message || 'مش قادر أبعت الاقتراح.'; render(); return; }
     S.suggMsg = 'وصلنا اقتراحك، شكرًا.';
     render();
+  }
+
+  /* ---------- ليالي الامتحان ----------
+     كل اللينكات بتتقرا من جدول exam_nights: مادة، فولدر الدرايف، الملخص، بنك الأسئلة،
+     فيديو المراجعة، NotebookLM، وفيديو الحل. يتضاف أو يتصلح من غير نشر. */
+  function nightSeen() { try { return localStorage.getItem('nights_notice_v1') === '1'; } catch (e) { return true; } }
+  function nightMarkSeen() { try { localStorage.setItem('nights_notice_v1', '1'); } catch (e) {} }
+
+  async function loadNights() {
+    /* الجدول هو المصدر: يتعدل من غير نشر. ولو الجدول لسه مش موجود، الصفحة بتقرا
+       nights.json بدل ما تبقى فاضية. */
+    try {
+      var r = await sb.from('exam_nights').select('*').order('sort', { ascending: true });
+      if (r.error) { S.nights = []; S.nightsErr = r.error.message || 'error'; }
+      else { S.nights = r.data || []; S.nightsErr = ''; }
+    } catch (e) { S.nights = []; S.nightsErr = String((e && e.message) || e); }
+    if (!S.nights.length) {
+      try {
+        var j = await fetch('./nights.json?v=' + BUILD, { cache: 'no-store' });
+        if (j.ok) { var d = await j.json(); if (d && d.length) { S.nights = d; S.nightsErr = ''; } }
+      } catch (e2) {}
+    }
+    if (!nightSeen()) S.nightNotice = true;
+    if (S.view === 'nights' || S.nightNotice) render();
+  }
+
+  function nightCard(label, url, note, cta) {
+    var ok = !!String(url || '').trim();
+    return '<div class="night-card"><b>' + esc(label) + '</b>' +
+      (ok ? '<a class="btn ghost sm" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(cta || 'افتح') + '</a>'
+          : '<p class="hint">' + esc(note || 'لسه مش متاح.') + '</p>') + '</div>';
+  }
+
+  function nightsHTML() {
+    var head = '<div class="lib-head"><button class="btn ghost back-btn" id="nights-back">→ رجوع</button><h1>ليالي الامتحان</h1></div>';
+    if (S.nights === null) return '<main class="wrap nights-page">' + head + '<div class="loader" style="min-height:40vh"><div class="spin"></div></div></main>';
+    var rows = S.nights;
+    if (!rows.length) {
+      return '<main class="wrap nights-page">' + head + '<div class="empty"><p>' +
+        (S.nightsErr ? 'مش قادر أجيب بيانات الصفحة دلوقتي.' : 'الصفحة لسه بتتجهز.') + '</p></div></main>';
+    }
+    var key = S.nightSubject || rows[0].subject_key;
+    var cur = rows.filter(function (r) { return r.subject_key === key; })[0] || rows[0];
+    var yid = ytId(cur.youtube_url);
+    var name = cur.subject_ar || cur.subject_key;
+    return '<main class="wrap nights-page">' + head +
+      '<p class="hint" style="margin:0 0 .7rem">مراجعة الفيديو والملخص وبنك الأسئلة وفيديو الحل لكل مادة، في مكان واحد.</p>' +
+      '<div class="chips subj-grid" style="margin-bottom:.9rem">' + rows.map(function (r) {
+        return '<button class="chip sub-chip" data-nsub="' + esc(r.subject_key) + '" aria-pressed="' + (r.subject_key === cur.subject_key) + '">' +
+          '<span>' + esc(r.subject_ar || r.subject_key) + '</span></button>';
+      }).join('') + '</div>' +
+      '<section class="night-set">' +
+        '<div class="night-head"><h2>' + esc(name) + '</h2>' +
+          (cur.folder_url ? '<a class="btn ghost sm" href="' + esc(cur.folder_url) + '" target="_blank" rel="noopener">افتح الفولدر</a>' : '') + '</div>' +
+        '<div class="night-video">' +
+          (yid ? '<div class="night-ratio"><iframe src="' + ytEmbed(yid) + '" title="' + esc('مراجعة ' + name) + '" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>'
+               : '<div class="night-slot"><p class="hint" style="margin:0">فيديو المراجعة لسه مش متاح.</p></div>') +
+        '</div>' +
+        '<div class="night-grid">' +
+          nightCard('الملخص', cur.summary_url, 'ملف الملخص لسه مش متاح.', 'افتح الملخص') +
+          nightCard('بنك الأسئلة', cur.questions_url, 'ملف الأسئلة لسه مش متاح.', 'افتح الأسئلة') +
+          nightCard('NotebookLM', cur.notebooklm_url, 'لينك NotebookLM لسه مش متاح.', 'افتح') +
+          nightCard('فيديو حل الأسئلة', cur.solution_url, 'فيديو الحل لسه مش متاح.', 'افتح') +
+        '</div>' +
+      '</section></main>';
+  }
+
+  function nightNoticeHTML() {
+    return '<div class="night-notice" role="dialog" aria-modal="true" aria-label="مراجعات ليالي الامتحان">' +
+      '<div class="card"><p class="eyebrow">يلا نذاكر</p>' +
+      '<h2 style="margin:.2rem 0 .5rem">مراجعات ليالي الامتحان نزلت</h2>' +
+      '<p class="hint">مراجعة فيديو وملخص وبنك أسئلة وفيديو حل لكل مادة، مجمّعين في صفحة واحدة.</p>' +
+      '<div class="actions"><button class="btn primary" id="night-go">افتح ليالي الامتحان</button>' +
+      '<button class="btn ghost" id="night-skip">بعدين</button></div></div></div>';
+  }
+
+  /* التابات: المكتبة، ليالي الامتحان، الاقتراحات — في نفس الصف في كل صفحة */
+  function navBar() {
+    var items = [['library', 'المكتبة'], ['nights', 'ليالي الامتحان'], ['sugg', 'الاقتراحات']];
+    return '<div class="wrap sitenav" role="tablist">' + items.map(function (it) {
+      var on = S.view === it[0];
+      return '<button class="chip nav-chip" data-nav="' + it[0] + '" role="tab" aria-selected="' + on + '" aria-pressed="' + on + '">' + esc(it[1]) + '</button>';
+    }).join('') + '</div>';
+  }
+
+  function wireNights() {
+    document.querySelectorAll('[data-nav]').forEach(function (b) {
+      b.onclick = function () { S.view = b.getAttribute('data-nav'); render(); };
+    });
+    var nb = document.getElementById('nights-back');
+    if (nb) nb.onclick = function () { S.view = 'home'; render(); };
+    var on = document.getElementById('open-nights');
+    if (on) on.onclick = function () { S.view = 'nights'; render(); };
+    document.querySelectorAll('[data-nsub]').forEach(function (b) {
+      b.onclick = function () { S.nightSubject = b.getAttribute('data-nsub'); render(); };
+    });
+    var ng = document.getElementById('night-go');
+    if (ng) ng.onclick = function () { nightMarkSeen(); S.nightNotice = false; S.view = 'nights'; render(); };
+    var ns = document.getElementById('night-skip');
+    if (ns) ns.onclick = function () { nightMarkSeen(); S.nightNotice = false; render(); };
   }
 
   function sessionHTML() {
@@ -2381,13 +2489,14 @@
     if (!S.ready) { root.innerHTML = '<div class="loader" style="min-height:70vh"><div class="spin"></div></div>'; return; }
     if (S.recovery) { root.innerHTML = '' + recoveryHTML(); wireRecovery(); return; }
     if (!S.session) { root.innerHTML = '' + gateHTML(); wireGate(); return; }
-    var body = S.view === 'admin' ? adminHTML() : S.view === 'account' ? accountHTML() : S.view === 'library' ? libraryHTML() : S.view === 'combo' ? comboHTML() : S.view === 'sugg' ? suggestionsHTML() : S.view === 'session' ? sessionHTML() : homeHTML();
-    root.innerHTML = '' + header() + body;
+    var body = S.view === 'admin' ? adminHTML() : S.view === 'account' ? accountHTML() : S.view === 'library' ? libraryHTML() : S.view === 'combo' ? comboHTML() : S.view === 'sugg' ? suggestionsHTML() : S.view === 'nights' ? nightsHTML() : S.view === 'session' ? sessionHTML() : homeHTML();
+    root.innerHTML = '' + header() + (S.session ? navBar() : '') + body;
     /* the round floating way into «اقتراحات» — on every page he can be on, not just
        the footer of the library, and out of the way of the content */
     if (S.session && S.view !== 'sugg') {
       root.insertAdjacentHTML('beforeend', '<button class="btn primary sugg-fab" id="sugg-fab" aria-label="اقتراحات" title="اقتراحات">اقتراح</button>');
     }
+    if (S.nightNotice && S.session && S.view !== 'nights') root.insertAdjacentHTML('beforeend', nightNoticeHTML());
     wire();
     if (S.view === 'session' && S.lectureId) setTimeout(warmPdfLib, 1500);
     if (S.view === 'session' && S.tab === 'file') mountPdf();
@@ -2621,6 +2730,7 @@
     };
     var bk = document.getElementById('back');
     if (bk) bk.onclick = function () { if (history.length > 1) history.back(); else { S.view = 'home'; render(); } };
+    wireNights();
     var mf = document.getElementById('more-files');
     if (mf) mf.onclick = function () { S.limit += 60; render(); };
     document.querySelectorAll('[data-tab]').forEach(function (b) {

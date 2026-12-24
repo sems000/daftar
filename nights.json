@@ -1,0 +1,79 @@
+[
+ {
+  "subject_key": "physics1",
+  "subject_ar": "الفيزياء",
+  "sort": 1,
+  "folder_url": "https://drive.google.com/drive/folders/1JTl2c0QfV-8auUrB9exAWgsKQ-bhMyvy",
+  "summary_url": "https://drive.google.com/file/d/1W5s2i5G7HL7lFv5_VemZn6Nnfk4c0BNh/view",
+  "questions_url": "https://drive.google.com/file/d/1jVXoUPaQfizIGhxXev4Lz3-gv59HNKmB/view",
+  "youtube_url": null,
+  "notebooklm_url": null,
+  "solution_url": null
+ },
+ {
+  "subject_key": "programming1",
+  "subject_ar": "البرمجة",
+  "sort": 2,
+  "folder_url": "https://drive.google.com/drive/folders/1bps9OeIqQ8c-eHstQZxVU2dJ3Bu-b7cA",
+  "summary_url": "https://drive.google.com/file/d/1rpSFTFrZjpm-hzEgV4kA5K9HJUCTqSh0/view",
+  "questions_url": "https://drive.google.com/file/d/1FYEncyHzmTvTyQCyhamngDKovru_gNul/view",
+  "youtube_url": null,
+  "notebooklm_url": null,
+  "solution_url": null
+ },
+ {
+  "subject_key": "math1",
+  "subject_ar": "الرياضيات",
+  "sort": 3,
+  "folder_url": "https://drive.google.com/drive/folders/1dUV1wuYNIdNbkRV10x9vPPzLutt7G-lv",
+  "summary_url": "https://drive.google.com/file/d/1JPio6Bqk4nVZBnRMCH75txMKlAUKdH0K/view",
+  "questions_url": "https://drive.google.com/file/d/1bFh1Vp2HE9SQMd7i2jvh88F1bHA0Qz3z/view",
+  "youtube_url": null,
+  "notebooklm_url": null,
+  "solution_url": null
+ },
+ {
+  "subject_key": "english1",
+  "subject_ar": "اللغة الإنجليزية",
+  "sort": 4,
+  "folder_url": "https://drive.google.com/drive/folders/1b1YKnanBO_E2fnitNHtLrNv7wOCsl1xj",
+  "summary_url": "https://drive.google.com/file/d/16FyndFdzhhlZDT-x8VXLJcqBAMtmVvIp/view",
+  "questions_url": "https://drive.google.com/file/d/11MOPo_c6hwwtRpfaHJ_H6s_Wqpl4vTiy/view",
+  "youtube_url": null,
+  "notebooklm_url": null,
+  "solution_url": null
+ },
+ {
+  "subject_key": "basics_cs",
+  "subject_ar": "أساسيات الحاسب",
+  "sort": 5,
+  "folder_url": "https://drive.google.com/drive/folders/1UPJBZyASY1yJvKzflpIEc0hGrwShGJvr",
+  "summary_url": "https://drive.google.com/file/d/1eXz0clJ5-Mf_QymhKoaNQdLL56odrZv-/view",
+  "questions_url": "https://drive.google.com/file/d/12p_ZRXW_uRQIo6hGObpNbhmrei115vjs/view",
+  "youtube_url": null,
+  "notebooklm_url": null,
+  "solution_url": null
+ },
+ {
+  "subject_key": "ai",
+  "subject_ar": "الذكاء الاصطناعي",
+  "sort": 6,
+  "folder_url": "https://drive.google.com/drive/folders/1EZKv5XZrWpUqqMMjbe3CWuZw1D10I5D8",
+  "summary_url": "https://drive.google.com/file/d/1SOchVeGHdV3z0cv9MkI5C9NLDwYdR9Vv/view",
+  "questions_url": "https://drive.google.com/file/d/1vRATFEiyZ18KbQlWd3QuScr46B-XIUVL/view",
+  "youtube_url": null,
+  "notebooklm_url": null,
+  "solution_url": null
+ },
+ {
+  "subject_key": "electronics",
+  "subject_ar": "الإلكترونيات",
+  "sort": 7,
+  "folder_url": "https://drive.google.com/drive/folders/1tSoZNT0vivalnBWWFhkoIxRpyMuQeFqk",
+  "summary_url": null,
+  "questions_url": null,
+  "youtube_url": null,
+  "notebooklm_url": null,
+  "solution_url": null
+ }
+]
