@@ -38,7 +38,7 @@
     view: 'home', subject: '', lectureId: '', tab: 'teach',
     lesson: null, quiz: null, loading: '', error: '', q: '',
     signin: { email: '', password: '', mode: 'in', err: '', info: '', busy: false },
-    chat: [], chatBusy: false, recovery: false, recPass: '', recErr: '', recBusy: false
+    chat: [], chatBusy: false, recovery: false, recPass: '', recErr: '', recBusy: false, admin: false, pub: { url: '', lecture: '', busy: false, msg: '', err: '' }
   };
   var urls = {};
   var root = document.getElementById('app');
@@ -208,6 +208,7 @@
         '<input id="q" type="search" placeholder="دوّر على محاضرة، سكشن، امتحان…" value="' + esc(S.q) + '" autocomplete="off">' +
         '<kbd>/</kbd></label>' +
       '<span class="pill">' + icon('book') + 'سنة ' + esc(myYear()) + '</span>' +
+      (isAdmin() ? '<button class="btn ghost" id="admin-open" style="padding:.35rem .7rem;font-size:.8rem">إدارة</button>' : '') +
       '<button class="avatar" id="who" title="' + esc(S.profile ? S.profile.display_name : '') + '">' + esc(initials) + '</button>' +
       '</div></header>';
   }
@@ -306,6 +307,35 @@
     }).join('') + '</div>';
   }
 
+  function adminHTML() {
+    var lects = visible().filter(function (f) { return f.category === 'lecture'; });
+    var p = S.pub;
+    return '<main class="wrap">' +
+      '<div class="lib-head"><h1>إدارة</h1><span class="hint">' + lects.length + ' محاضرة في سنتك</span></div>' +
+      '<section class="hero" style="max-width:820px">' +
+        '<p class="eyebrow">نشر فيديو من لينك</p>' +
+        '<h1 style="font-size:clamp(1.2rem,1rem + .8vw,1.7rem)">حط اللينك، اختار المحاضرة، انشر</h1>' +
+        '<div class="field"><span class="label">لينك الفيديو (mp4)</span>' +
+          '<input id="pub-url" value="' + esc(p.url) + '" placeholder="https://…/lecture.mp4" ' +
+          'style="width:100%;background:rgba(6,11,14,.9);border:1px solid var(--line-2);border-radius:12px;padding:.65rem .9rem;color:var(--ink);font-family:var(--mono);font-size:.85rem;outline:0">' +
+        '</div>' +
+        '<div class="field"><span class="label">المحاضرة</span>' +
+          '<span class="select"><select id="pub-lec" style="background:rgba(6,11,14,.9);border:1px solid var(--line-2);border-radius:12px;padding:.6rem .8rem;color:var(--ink);font-family:var(--mono);font-size:.85rem">' +
+            '<option value="">اختار محاضرة…</option>' +
+            lects.map(function (f) {
+              return '<option value="' + f.id + '"' + (p.lecture === f.id ? ' selected' : '') + '>' +
+                esc(subjLabel(f.subject)) + ' · ' + esc(f.title) + '</option>';
+            }).join('') +
+          '</select></span>' +
+        '</div>' +
+        '<div class="actions"><button class="btn primary" id="pub-go"' + (p.busy ? ' disabled' : '') + '>' + (p.busy ? 'بنشر…' : 'انشر الفيديو') + '</button>' +
+          '<span class="hint">بينزل الفيديو على السيرفر وبيضيفه للمحاضرة كفيديو.</span></div>' +
+        (p.err ? '<p class="err" style="margin-top:.8rem">' + esc(p.err) + '</p>' : '') +
+        (p.msg ? '<p class="hint" style="margin-top:.8rem;color:var(--acc)">' + esc(p.msg) + '</p>' : '') +
+      '</section>' +
+      '</main>';
+  }
+
   function libraryHTML() {
     var q = S.q.trim().toLowerCase();
     var list = visible().filter(function (f) {
@@ -401,7 +431,7 @@
     if (!S.ready) { root.innerHTML = '<div class="loader" style="min-height:70vh"><div class="spin"></div></div>'; return; }
     if (S.recovery) { root.innerHTML = '<div class="bg"><div class="grid"></div><div class="glow"></div><div class="scan"></div></div>' + recoveryHTML(); wireRecovery(); return; }
     if (!S.session) { root.innerHTML = '<div class="bg"><div class="grid"></div><div class="glow"></div><div class="scan"></div></div>' + gateHTML(); wireGate(); return; }
-    var body = S.view === 'library' ? libraryHTML() : S.view === 'session' ? sessionHTML() : homeHTML();
+    var body = S.view === 'admin' ? adminHTML() : S.view === 'library' ? libraryHTML() : S.view === 'session' ? sessionHTML() : homeHTML();
     root.innerHTML = '<div class="bg"><div class="grid"></div><div class="glow"></div><div class="scan"></div></div>' + header() + body;
     wire();
     if (S.view === 'session' && S.tab === 'file') mountPdf();
@@ -486,6 +516,14 @@
     document.querySelectorAll('.opt').forEach(function (o) {
       o.onclick = function () { answer(o); };
     });
+    var ao = document.getElementById('admin-open');
+    if (ao) ao.onclick = function () { S.view = 'admin'; render(); };
+    var pu = document.getElementById('pub-url');
+    if (pu) pu.oninput = function () { S.pub.url = pu.value; };
+    var pl = document.getElementById('pub-lec');
+    if (pl) pl.onchange = function () { S.pub.lecture = pl.value; };
+    var pg = document.getElementById('pub-go');
+    if (pg) pg.onclick = publishVideo;
     var who = document.getElementById('who');
     if (who) who.onclick = async function () { await sb.auth.signOut(); S.session = null; S.view = 'home'; render(); };
     document.addEventListener('keydown', function (e) {
@@ -586,6 +624,54 @@
     });
     var why = box.querySelector('.why');
     if (why) { why.hidden = false; why.textContent = q.why || ''; }
+  }
+
+  async function publishVideo() {
+    var p = S.pub;
+    p.err = ''; p.msg = '';
+    if (!p.url || !/^https?:\/\//i.test(p.url)) { p.err = 'حط لينك http أو https سليم.'; render(); return; }
+    if (!p.lecture) { p.err = 'اختار المحاضرة الأول.'; render(); return; }
+    p.busy = true; render();
+    try {
+      // prefer the server endpoint: it streams and never holds the video in memory
+      var r = await fetch(SB_URL + '/functions/v1/publish-video', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: CFG.key, Authorization: 'Bearer ' + S.session.access_token },
+        body: JSON.stringify({ url: p.url, lecture_id: p.lecture })
+      });
+      if (r.status === 404) {
+        await publishVideoClientSide(p);
+        return;
+      }
+      var d = await r.json().catch(function () { return {}; });
+      if (!r.ok) throw new Error(d.message || ('فشل: ' + r.status));
+      p.msg = 'اتنشر: ' + (d.title || '') + ' · ' + Math.round((d.size || 0) / 1048576) + ' ميجا';
+      await loadAll();
+    } catch (e) {
+      p.err = e.message || 'مش قادر أنشر الفيديو.';
+    }
+    p.busy = false; render();
+  }
+
+  async function publishVideoClientSide(p) {
+    var lec = lectureById(p.lecture);
+    var res = await fetch(p.url);
+    if (!res.ok) throw new Error('مش قادر أنزّل اللينك (' + res.status + ')');
+    var ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (ct && ct.indexOf('video') < 0 && ct.indexOf('mp4') < 0) throw new Error('ده مش فيديو');
+    var blob = await res.blob();
+    if (blob.size > 500 * 1024 * 1024) throw new Error('الفيديو أكبر من 500 ميجا');
+    var path = S.session.user.id + '/' + crypto.randomUUID() + '.mp4';
+    var up = await sb.storage.from('library').upload(path, blob, { contentType: 'video/mp4' });
+    if (up.error) throw up.error;
+    var ins = await sb.from('files').insert({
+      title: lec.title, subject: lec.subject, category: 'video',
+      academic_year: lec.academic_year, owner_id: S.session.user.id,
+      storage_path: path, size_bytes: blob.size
+    }).select('id').single();
+    if (ins.error) { await sb.storage.from('library').remove([path]); throw ins.error; }
+    p.msg = 'اتنشر: ' + lec.title + ' · ' + Math.round(blob.size / 1048576) + ' ميجا';
+    await loadAll();
   }
 
   async function mountPdf() {
