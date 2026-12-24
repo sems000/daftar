@@ -4,7 +4,16 @@
   var CFG = window.__SB_CONFIG || {};
   var SB_URL = CFG.url;
   var SB_KEY = CFG.key;
-  var sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  var sb = window.supabase.createClient(SB_URL, SB_KEY, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+      storage: window.localStorage,
+      storageKey: 'sb-' + (CFG.ref || 'osojovarfjjdlmehion') + '-auth-token',
+      flowType: 'pkce'
+    }
+  });
 
   var SUBJECTS = [
     { name: 'البرمجة', c: 1 }, { name: 'اللغة الإنجليزية', c: 2 }, { name: 'الرياضيات', c: 3 },
@@ -29,7 +38,7 @@
     session: null, profile: null, files: [], names: {}, ready: false,
     view: 'home', subject: '', lectureId: '', tab: 'teach',
     lesson: null, quiz: null, loading: '', error: '', q: '',
-    signin: { email: '', password: '', mode: 'in', err: '', busy: false },
+    signin: { email: '', password: '', mode: 'in', err: '', info: '', busy: false },
     chat: [], chatBusy: false, recovery: false, recPass: '', recErr: '', recBusy: false
   };
   var urls = {};
@@ -89,6 +98,24 @@
     }
     var r = await sb.auth.getSession();
     S.session = r.data.session || null;
+    if (!S.session) {
+      // the token may just need refreshing (new tab, or a stale access token)
+      try {
+        var rr = await sb.auth.refreshSession();
+        if (rr && rr.data && rr.data.session) S.session = rr.data.session;
+      } catch (e) { /* stay signed out only if there is really nothing stored */ }
+    }
+    if (S.session) {
+      // keep this tab and any other tab in step with the stored session
+      try {
+        window.addEventListener('storage', function (ev) {
+          if (ev.key && ev.key.indexOf('-auth-token') > -1) sb.auth.getSession().then(function (g) {
+            S.session = g.data.session || null;
+            if (!S.session) render();
+          });
+        });
+      } catch (e) {}
+    }
     sb.auth.onAuthStateChange(function (_e, s) { S.session = s; if (!s) { S.ready = true; render(); } });
     if (!S.session) { S.ready = true; render(); return; }
     await loadAll();
@@ -225,10 +252,13 @@
       '<p class="eyebrow">يلا نذاكر</p>' +
       '<h1>' + (g.mode === 'in' ? 'ادخل المكتبة' : 'اعمل حساب جديد') + '</h1>' +
       '<label>الإيميل</label><input id="g-email" type="email" value="' + esc(g.email) + '" autocomplete="username">' +
-      '<label>الباسورد</label><input id="g-pass" type="password" autocomplete="current-password">' +
+      '<label>الباسورد</label><input id="g-pass" type="password" autocomplete="' + (g.mode === 'in' ? 'current-password' : 'new-password') + '">' +
+      (g.mode === 'up' ? '<label>الباسورد تاني</label><input id="g-pass2" type="password" autocomplete="new-password">' : '') +
       (g.err ? '<p class="err">' + esc(g.err) + '</p>' : '') +
       '<div class="actions"><button class="btn primary" id="g-go"' + (g.busy ? ' disabled' : '') + '>' + (g.busy ? 'لحظة…' : (g.mode === 'in' ? 'دخول' : 'تسجيل')) + '</button>' +
-      '<button class="btn ghost" id="g-toggle">' + (g.mode === 'in' ? 'معنديش حساب' : 'عندي حساب') + '</button></div>' +
+      '<button class="btn ghost" id="g-toggle">' + (g.mode === 'in' ? 'معنديش حساب' : 'عندي حساب') + '</button>' +
+      (g.mode === 'in' ? '<button class="btn ghost" id="g-forgot" style="font-size:.85rem">نسيت كلمة السر</button>' : '') + '</div>' +
+      (g.info ? '<p class="hint" style="margin-top:.6rem">' + esc(g.info) + '</p>' : '') +
       '</div></div>';
   }
 
@@ -385,6 +415,12 @@
       S.signin.email = (document.getElementById('g-email') || {}).value || '';
       S.signin.password = (document.getElementById('g-pass') || {}).value || '';
       S.signin.busy = true; S.signin.err = ''; render();
+      if (S.signin.mode === 'up') {
+        var p2 = (document.getElementById('g-pass2') || {}).value || '';
+        if (S.signin.password !== p2) {
+          S.signin.busy = false; S.signin.err = 'الباسوردين مش زي بعض.'; render(); return;
+        }
+      }
       var r = S.signin.mode === 'in'
         ? await sb.auth.signInWithPassword({ email: S.signin.email, password: S.signin.password })
         : await sb.auth.signUp({ email: S.signin.email, password: S.signin.password });
@@ -400,7 +436,18 @@
       S.session = r.data.session; await loadAll(); render();
     };
     var t = document.getElementById('g-toggle');
-    if (t) t.onclick = function () { S.signin.mode = S.signin.mode === 'in' ? 'up' : 'in'; S.signin.err = ''; render(); };
+    if (t) t.onclick = function () { S.signin.mode = S.signin.mode === 'in' ? 'up' : 'in'; S.signin.err = ''; S.signin.info = ''; render(); };
+    var f = document.getElementById('g-forgot');
+    if (f) f.onclick = async function () {
+      var em = (document.getElementById('g-email') || {}).value || S.signin.email || '';
+      if (!em) { S.signin.err = 'اكتب الإيميل الأول.'; render(); return; }
+      S.signin.busy = true; S.signin.err = ''; S.signin.info = ''; render();
+      var r = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname });
+      S.signin.busy = false;
+      if (r.error) S.signin.err = r.error.message;
+      else S.signin.info = 'بعتنا لك لينك على ' + em + ' تختار منه باسورد جديد.';
+      render();
+    };
   }
 
   function wire() {
