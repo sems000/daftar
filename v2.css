@@ -1,3 +1,10 @@
+/* self-hosted subsets: same typefaces, only the glyphs this site can render */
+@font-face{font-family:"Amiri";src:url(./fonts/amiri-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Amiri";src:url(./fonts/amiri-700.woff2) format('woff2');font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"IBM Plex Sans Arabic";src:url(./fonts/plex-ar-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"IBM Plex Sans Arabic";src:url(./fonts/plex-ar-600.woff2) format('woff2');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(./fonts/jetbrains-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+
 :root{
   --bg:#04070a; --bg-2:#070d11; --panel:#0a1216; --panel-2:#0d171c;
   --line:rgba(70,255,190,.12); --line-2:rgba(70,255,190,.24);
