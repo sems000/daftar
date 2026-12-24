@@ -2251,7 +2251,7 @@
     /* the round floating way into «اقتراحات» — on every page he can be on, not just
        the footer of the library, and out of the way of the content */
     if (S.session && S.view !== 'sugg') {
-      root.insertAdjacentHTML('beforeend', '<button class="btn primary sugg-fab" id="sugg-fab" aria-label="اقتراحات" title="اقتراحات">' + icon('spark') + '</button>');
+      root.insertAdjacentHTML('beforeend', '<button class="btn primary sugg-fab" id="sugg-fab" aria-label="اقتراحات" title="اقتراحات">اقتراح</button>');
     }
     wire();
     if (S.view === 'session' && S.lectureId) setTimeout(warmPdfLib, 1500);
