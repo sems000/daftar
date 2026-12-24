@@ -717,7 +717,15 @@
         subs.map(function (n) { return '<button class="chip sub-chip sm" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' +
           (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="22" height="22">' : '') + '<span>' + esc(subjLabel(n)) + '</span></button>'; }).join('') +
       '</div>' +
-      rowsHTML(shown, q ? 'مفيش نتائج لـ «' + S.q.trim() + '».' : '') +
+      (q && !list.length
+        ? '<div class="empty"><p>مفيش حاجة اسمها «' + esc(S.q.trim()) + '» في مكتبتك. جرّب مادة من دول، أو اكتب كلمة تانية:</p>' +
+          '<div class="chips" style="justify-content:center;margin-top:.6rem">' +
+          subjectList().slice(0, 8).map(function (n) {
+            return '<button class="chip sub-chip sm" data-sub="' + esc(n) + '">' + esc(subjLabel(n)) + '</button>';
+          }).join('') + '</div>' +
+          '<p class="hint" style="margin-top:.7rem">أو شوف أحدث الملفات في ' + esc(termName(S.term)) + ' من غير بحث.</p>' +
+          '<div class="actions" style="justify-content:center"><button class="btn ghost sm" id="clear-q">امسح البحث</button></div></div>'
+        : rowsHTML(shown, '')) +
       (more > 0 ? '<div class="actions" style="margin-top:.9rem;justify-content:center">' +
         '<button class="btn ghost" id="more-files">شوف ' + Math.min(60, more) + ' كمان · فاضل ' + more + '</button></div>' : '') +
       '</main>';
@@ -976,6 +984,8 @@
     if (rt) rt.onclick = function () {
       window.open('https://t.me/share/url?url=' + encodeURIComponent(' ') + '&text=' + encodeURIComponent(S.selMsg), '_blank');
     };
+    var cq = document.getElementById('clear-q');
+    if (cq) cq.onclick = function () { S.q = ''; S.limit = 60; render(); };
     document.querySelectorAll('[data-part]').forEach(function (b) {
       b.onclick = function () { S.lectureId = b.getAttribute('data-part'); render(); };
     });
