@@ -735,6 +735,8 @@
     if (h) h.textContent = list.length + ' نتيجة';
     var shown = list.slice(0, S.limit);
     var more = list.length - shown.length;
+    var stale = document.getElementById('more-files');
+    if (stale && stale.parentElement && stale.parentElement.parentElement === host.parentElement) stale.parentElement.remove();
     var holder = document.createElement('div');
     holder.innerHTML = rowsHTML(shown, q ? 'مفيش نتائج لـ «' + S.q.trim() + '».' : '') + (more > 0 ? '<div class="actions" style="margin-top:.9rem;justify-content:center">' +
       '<button class="btn ghost" id="more-files">شوف ' + Math.min(60, more) + ' كمان · فاضل ' + more + '</button></div>' : '');
