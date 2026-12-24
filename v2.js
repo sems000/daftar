@@ -457,13 +457,19 @@
   }
 
   async function ai(body) {
-    var tok = await freshToken();
-    var r = await fetch(SB_URL + '/functions/v1/ai', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + tok },
-      body: JSON.stringify(body)
-    });
-    var data = await r.json().catch(function () { return {}; });
+    var r = null, data = {};
+    for (var attempt = 0; attempt < 2; attempt++) {
+      var tok = await freshToken(attempt > 0);
+      r = await fetch(SB_URL + '/functions/v1/ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + tok },
+        body: JSON.stringify(body)
+      });
+      data = await r.json().catch(function () { return {}; });
+      // a signed-in user must never be told to sign in: refresh once and retry before showing anything
+      if (r.status === 401 && attempt === 0) continue;
+      break;
+    }
     logAi(r.ok ? (data.provider || 'auto') : 'failed', r.ok);
     if (!r.ok) throw new Error(data.message || 'المساعد مش متاح دلوقتي');
     return data;
@@ -472,11 +478,20 @@
   /* supabase-js refreshes the token in the background; the copy we loaded at sign-in
      goes stale after an hour, and the function then tells a signed-in user to sign in.
      Read the live session before every call. */
-  async function freshToken() {
+  async function freshToken(force) {
     try {
       var g = await sb.auth.getSession();
       var s = g && g.data && g.data.session;
-      if (s && s.access_token) { S.session = s; return s.access_token; }
+      if (s && s.access_token) {
+        S.session = s;
+        var exp = (s.expires_at || 0) * 1000;
+        if (!force && (!exp || exp - Date.now() > 60000)) return s.access_token;
+      }
+    } catch (e) {}
+    try {
+      var r = await sb.auth.refreshSession();
+      var ns = r && r.data && r.data.session;
+      if (ns && ns.access_token) { S.session = ns; return ns.access_token; }
     } catch (e) {}
     return (S.session && S.session.access_token) || '';
   }
