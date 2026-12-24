@@ -955,10 +955,13 @@
       await loadAll(); render();
     };
     document.querySelectorAll('[data-year]').forEach(function (b) {
+      // no re-render here: it would wipe the passwords he already typed
       b.onclick = function () {
         S.signin.year = b.getAttribute('data-year');
         S.signin.email = (document.getElementById('g-email') || {}).value || S.signin.email;
-        render();
+        document.querySelectorAll('[data-year]').forEach(function (x) {
+          x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+        });
       };
     });
     var t = document.getElementById('g-toggle');
