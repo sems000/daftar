@@ -338,7 +338,8 @@
         if (x.title === f.title) return true;
         var owned = same.some(function (y) { return !isVideo(y) && y.title === x.title; });
         if (owned) return false;
-        return num(x) === n || x.title.indexOf(String(n)) >= 0;
+        var nx = numStrict(x);
+        return nx !== null ? nx === numStrict(f) : num(x) === n;
       }),
       summaries: same.filter(function (x) { return x.category === 'summary'; }).sort(function (a, b) { return num(a) - num(b); })
     };
@@ -1686,7 +1687,7 @@
       if (!externalUrl(f.storage_path)) sources.push({ u: await signed(f.storage_path), label: 'المحاضرة' });
       if (a.sections.length) sources.push({ u: await signed(a.sections[0].storage_path), label: 'السكشن' });
       if (a.exams.length) sources.push({ u: await signed(a.exams[0].storage_path), label: 'امتحان سابق' });
-      if (!sources.length) { S.loading = ''; S.tab = 'quiz'; S.error = NO_DOC; render(); return; }
+      if (!sources.length) { S.loading = ''; S.tab = 'quiz'; S.quizErr = NO_DOC; render(); return; }
       var got = [];
       for (var i = 0; i < sources.length; i++) {
         S.quizSteps = 'بجيب أسئلة من ' + sources[i].label + '…';

@@ -97,7 +97,7 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 .ask input{flex:1;background:var(--panel);border:1px solid var(--line-2);border-radius:12px;padding:.65rem .9rem;color:var(--ink);font-family:var(--mono);font-size:.86rem;outline:0}
 .ask input:focus{border-color:var(--acc)}
 .q{border:1px solid var(--line);border-radius:14px;padding:1rem;margin:0 0 .8rem;background:var(--panel);box-shadow:var(--shadow)}
-.q p.stem{font-family:var(--mono);font-size:.9rem;color:var(--ink);margin:0 0 .7rem;direction:ltr;text-align:left}
+.q p.stem{font-family:var(--mono);font-size:.9rem;color:var(--ink);margin:0 0 .7rem;unicode-bidi:plaintext;text-align:start;line-height:1.7;overflow-wrap:anywhere}
 .q .opt{display:flex;gap:.5rem;align-items:center;border:1px solid var(--line);border-radius:10px;padding:.5rem .7rem;margin:.35rem 0;cursor:pointer;direction:ltr;text-align:left;font-family:var(--mono);font-size:.84rem}
 .q .opt:hover{border-color:var(--acc)}
 .q .opt.right{border-color:var(--acc);background:var(--acc-dim)}
