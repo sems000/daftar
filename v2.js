@@ -368,7 +368,7 @@
   function header() {
     var initials = (S.profile && S.profile.display_name ? S.profile.display_name : '؟').slice(0, 2);
     return '<header class="top"><div class="wrap top-in">' +
-      '<a class="brand" href="?"><img src="assets/mark.svg" alt="" width="30" height="30"><span>يلا <b>نذاكر</b></span></a>' +
+      '<a class="brand" href="?"><img src="assets/mark-light.svg" alt="" width="30" height="30"><span>يلا <b>نذاكر</b></span></a>' +
       '<label class="searchbox">' + icon('search') +
         '<input id="q" type="search" aria-label="ابحث في المكتبة" placeholder="دوّر على محاضرة، سكشن، امتحان…" value="' + esc(S.q) + '" autocomplete="off">' +
         '<kbd aria-hidden="true">/</kbd></label>' +
@@ -686,12 +686,12 @@
     });
     var shown = all.slice(0, ad.limit || 30);
     var moreFiles = all.length - shown.length;
-    var sel = '<span class="select"><select id="pub-lec" style="background:rgba(6,11,14,.9);border:1px solid var(--line-2);border-radius:12px;padding:.6rem .8rem;color:var(--ink);font-family:var(--mono);font-size:.85rem">' +
+    var sel = '<span class="select"><select id="pub-lec" style="background:var(--panel);border:1px solid var(--line-2);border-radius:12px;padding:.6rem .8rem;color:var(--ink);font-family:var(--mono);font-size:.85rem">' +
       '<option value="">اختار محاضرة…</option>' +
       lects.map(function (f) {
         return '<option value="' + f.id + '">' + esc(subjLabel(f.subject)) + ' · ' + esc(f.title) + '</option>';
       }).join('') + '</select></span>';
-    var sel2 = '<span class="select"><select id="adm-lec" style="background:rgba(6,11,14,.9);border:1px solid var(--line-2);border-radius:12px;padding:.6rem .8rem;color:var(--ink);font-family:var(--mono);font-size:.85rem">' +
+    var sel2 = '<span class="select"><select id="adm-lec" style="background:var(--panel);border:1px solid var(--line-2);border-radius:12px;padding:.6rem .8rem;color:var(--ink);font-family:var(--mono);font-size:.85rem">' +
       '<option value="">اختار محاضرة…</option>' +
       lects.map(function (f) {
         return '<option value="' + f.id + '"' + (ad.lecture === f.id ? ' selected' : '') + '>' + esc(subjLabel(f.subject)) + ' · ' + esc(f.title) + '</option>';
@@ -705,7 +705,7 @@
         '<h1 style="font-size:clamp(1.2rem,1rem + .8vw,1.7rem)">حط اللينك، اختار المحاضرة، انشر</h1>' +
         '<div class="field"><span class="label">لينك الفيديو (mp4)</span>' +
           '<input id="pub-url" value="' + esc(p.url) + '" placeholder="https://…/lecture.mp4" ' +
-          'style="width:100%;background:rgba(6,11,14,.9);border:1px solid var(--line-2);border-radius:12px;padding:.65rem .9rem;color:var(--ink);font-family:var(--mono);font-size:.85rem;outline:0">' +
+          'style="width:100%;background:var(--panel);border:1px solid var(--line-2);border-radius:12px;padding:.65rem .9rem;color:var(--ink);font-family:var(--mono);font-size:.85rem;outline:0">' +
         '</div>' +
         '<div class="field"><span class="label">المحاضرة</span>' + sel + '</div>' +
         '<div class="actions"><button class="btn primary" id="pub-go"' + (p.busy ? ' disabled' : '') + '>' + (p.busy ? 'بنشر…' : 'انشر الفيديو') + '</button>' +
@@ -719,7 +719,7 @@
         '<h1 style="font-size:clamp(1.2rem,1rem + .8vw,1.7rem)">لينك Google Drive أو mp4، من غير رفع</h1>' +
         '<div class="field"><span class="label">لينك الفيديو</span>' +
           '<input id="adm-url" value="' + esc(ad.url) + '" placeholder="https://drive.google.com/file/d/FILE_ID/view" ' +
-          'style="width:100%;background:rgba(6,11,14,.9);border:1px solid var(--line-2);border-radius:12px;padding:.65rem .9rem;color:var(--ink);font-family:var(--mono);font-size:.85rem;outline:0">' +
+          'style="width:100%;background:var(--panel);border:1px solid var(--line-2);border-radius:12px;padding:.65rem .9rem;color:var(--ink);font-family:var(--mono);font-size:.85rem;outline:0">' +
         '</div>' +
         '<div class="field"><span class="label">المحاضرة</span>' + sel2 + '</div>' +
         '<div class="actions"><button class="btn primary" id="adm-vid-go"' + (ad.busy ? ' disabled' : '') + '>' + (ad.busy ? 'بيضيف…' : 'ضيف الفيديو') + '</button>' +
@@ -733,7 +733,7 @@
         '<div class="lib-head"><h1>الملفات</h1><span class="hint">' + all.length + ' نتيجة' + (all.length > shown.length ? ' · بيظهر ' + shown.length : '') + '</span></div>' +
         '<div class="field adm-search"><span class="label">دوّر على ملف</span>' +
           '<input id="adm-q" value="' + esc(ad.q) + '" placeholder="اسم الملف أو المادة" ' +
-          'style="width:100%;background:rgba(6,11,14,.9);border:1px solid var(--line-2);border-radius:12px;padding:.6rem .9rem;color:var(--ink);font-family:var(--mono);font-size:.85rem;outline:0">' +
+          'style="width:100%;background:var(--panel);border:1px solid var(--line-2);border-radius:12px;padding:.6rem .9rem;color:var(--ink);font-family:var(--mono);font-size:.85rem;outline:0">' +
         '</div>' +
         '<div class="rows">' + shown.map(function (f) {
           return '<div class="row">' +
@@ -1202,10 +1202,10 @@
 
   function render() {
     if (!S.ready) { root.innerHTML = '<div class="loader" style="min-height:70vh"><div class="spin"></div></div>'; return; }
-    if (S.recovery) { root.innerHTML = '<div class="bg"><div class="grid"></div><div class="glow"></div><div class="scan"></div></div>' + recoveryHTML(); wireRecovery(); return; }
-    if (!S.session) { root.innerHTML = '<div class="bg"><div class="grid"></div><div class="glow"></div><div class="scan"></div></div>' + gateHTML(); wireGate(); return; }
+    if (S.recovery) { root.innerHTML = '' + recoveryHTML(); wireRecovery(); return; }
+    if (!S.session) { root.innerHTML = '' + gateHTML(); wireGate(); return; }
     var body = S.view === 'admin' ? adminHTML() : S.view === 'library' ? libraryHTML() : S.view === 'combo' ? comboHTML() : S.view === 'session' ? sessionHTML() : homeHTML();
-    root.innerHTML = '<div class="bg"><div class="grid"></div><div class="glow"></div><div class="scan"></div></div>' + header() + body;
+    root.innerHTML = '' + header() + body;
     wire();
     if (S.view === 'session' && S.tab === 'file') mountPdf();
     if (S.view === 'session' && S.tab === 'video') mountVideos();
