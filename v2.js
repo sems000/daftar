@@ -813,8 +813,29 @@
     }).replace(/\*\*/g, '');
   }
 
+  /* The model still slips into LaTeX for maths. The prompt forbids it, but a student
+     must never see $N = \{1, 2, \dots\}$, so the common forms are converted here too. */
+  var TEX = [
+    [/\\dots/g, '…'], [/\\ldots/g, '…'], [/\\infty/g, '∞'], [/\\pi\b/g, 'π'],
+    [/\\to\b/g, '→'], [/\\rightarrow/g, '→'], [/\\leq?\b/g, '≤'], [/\\geq?\b/g, '≥'],
+    [/\\neq?\b/g, '≠'], [/\\times/g, '×'], [/\\div/g, '÷'], [/\\pm/g, '±'],
+    [/\\cdot/g, '·'], [/\\in\b/g, '∈'], [/\\sum/g, '∑'], [/\\int/g, '∫'],
+    [/\\sqrt\s*\{([^{}]*)\}/g, '√($1)'], [/\\sqrt\s*([A-Za-z0-9])/g, '√$1'],
+    [/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '($1)/($2)'],
+    [/\\text\s*\{([^{}]*)\}/g, '$1'], [/\\mathbb\s*\{R\}/g, 'ℝ'], [/\\mathbb\s*\{N\}/g, 'ℕ'],
+    [/\\mathbb\s*\{Z\}/g, 'ℤ'], [/\\mathbb\s*\{Q\}/g, 'ℚ'],
+    [/\\left|\\right/g, ''], [/\\[()\[\]]/g, ''], [/\\[,;:! ]/g, ' '],
+    [/\\\{/g, '{'], [/\\\}/g, '}'], [/\$\$/g, ''], [/\$/g, '']
+  ];
+  function deTex(t) {
+    var x = String(t == null ? '' : t);
+    if (x.indexOf('\\') < 0 && x.indexOf('$') < 0) return x;
+    for (var i = 0; i < TEX.length; i++) x = x.replace(TEX[i][0], TEX[i][1]);
+    return x;
+  }
+
   function mathText(t) {
-    var x = esc(supify(t == null ? '' : t));
+    var x = esc(supify(deTex(t == null ? '' : t)));
     x = x.replace(/[A-Za-z0-9][A-Za-z0-9 .,%\/+\-=()\u00b2\u00b3\u2074-\u2079\u207b]*(?=[^A-Za-z0-9]|$)/g, function (m) {
       return /[A-Za-z0-9]/.test(m) ? '<span dir="ltr">' + m + '</span>' : m;
     });
@@ -823,7 +844,7 @@
 
   function mdToHtml(src) {
     function inline(t) {
-      var x = esc(t);
+      var x = esc(deTex(t));
       x = x.replace(/`([^`]+)`/g, '<code>$1</code>');
       x = x.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
       x = x.replace(/(^|[\s(])\*([^*\n]+)\*/g, '$1<i>$2</i>');
