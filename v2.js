@@ -70,9 +70,9 @@
     admTab: 'files', users: [], libOpen: false, upOpen: false,
     up: { kind: 'lec', subject: '', no: '', title: '', busy: false, err: '', msg: '' },
     usage: null, usageBusy: false, favs: {}, myOpens: [], myUploads: [], acctBusy: false,
-    rejectFor: '', rejectWhy: '', outAsk: false
+    rejectFor: '', rejectWhy: '', outAsk: false, vreq: { mine: [], all: [], err: '', msg: '', busy: false }
   };
-  var BUILD = '1798139277';
+  var BUILD = '1798140500';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -232,6 +232,7 @@
       S.myOpens = op.data || [];
     } catch (e) {}
     S.myUploads = (S.files || []).filter(function (x) { return x.owner_id === uid; });
+    await loadVideoRequests();
     if (ids.length) {
       var d = await sb.from('directory').select('id,display_name').in('id', ids);
       (d.data || []).forEach(function (x) { S.names[x.id] = x.display_name; });
@@ -381,6 +382,51 @@
   function selFiles() {
     return S.sel.map(function (id) { return lectureById(id); }).filter(Boolean);
   }
+  var VREQ_STATUS = { requested: 'مطلوب', working: 'بيتعمل', done: 'خلص' };
+  function vreqStatus(s) { return VREQ_STATUS[String(s || 'requested')] || 'مطلوب'; }
+
+  async function saveVideoRequest(sentence) {
+    var nums = selFiles().map(function (f) { return partOf(f) ? num(f) + ' جزء ' + partOf(f) : String(num(f)); });
+    var row = {
+      user_id: S.session.user.id,
+      subject: S.subject || '',
+      term: String(S.term || '1'),
+      lectures: nums.join(', '),
+      sentence: sentence,
+      status: 'requested'
+    };
+    try {
+      var r = await sb.from('video_requests').insert(row);
+      if (r.error) throw r.error;
+      S.vreq.msg = 'طلبك اتسجل، وهيبان في «حسابي» وحالته معاه.';
+      loadVideoRequests();
+    } catch (e) {
+      S.vreq.msg = 'الطلب جاهز تحت زي ما هو، بس مش اتسجل في الموقع دلوقتي.';
+    }
+  }
+
+  async function loadVideoRequests() {
+    try {
+      var mine = await sb.from('video_requests').select('id,subject,term,lectures,sentence,status,note,created_at')
+        .eq('user_id', S.session.user.id).order('created_at', { ascending: false }).limit(30);
+      S.vreq.mine = mine.data || [];
+    } catch (e) { S.vreq.mine = []; }
+    if (isAdmin()) {
+      try {
+        var all = await sb.from('video_requests').select('id,user_id,subject,term,lectures,sentence,status,note,created_at')
+          .order('created_at', { ascending: false }).limit(100);
+        S.vreq.all = all.data || [];
+      } catch (e) { S.vreq.all = []; }
+    }
+  }
+
+  async function setVreqStatus(id, status) {
+    S.vreq.err = '';
+    var r = await sb.from('video_requests').update({ status: status, updated_at: new Date().toISOString() }).eq('id', id);
+    if (r.error) { S.vreq.err = r.error.message || 'مش قادر أغيّر الحالة.'; render(); return; }
+    await loadVideoRequests(); render();
+  }
+
   function selRequestText() {
     var nums = selFiles().map(function (f) { return partOf(f) ? num(f) + ' جزء ' + partOf(f) : String(num(f)); });
     var subj = S.subject ? subjLabel(S.subject) : '';
@@ -996,7 +1042,8 @@
           '<button class="btn primary sm" id="sel-study">ذاكرهم مع بعض</button>' +
           '<button class="btn sm" id="sel-video">اطلب فيديو</button>' +
           '</div>' : '') +
-        (S.selMsg ? '<div class="selmsg"><p>' + esc(S.selMsg) + '</p><div class="actions">' +
+        (S.selMsg ? '<div class="selmsg"><p>' + esc(S.selMsg) + '</p>' +
+          (S.vreq.msg ? '<p class="hint">' + esc(S.vreq.msg) + '</p>' : '') + '<div class="actions">' +
           '<button class="btn sm" id="req-copy">' + (S.selCopied || 'انسخ الكلام') + '</button>' +
           '<button class="btn ghost sm" id="req-tg">ابعتها على تليجرام</button>' +
           '</div></div>' : '') +
@@ -1086,6 +1133,11 @@
       '<section class="acct-sec"><div class="lib-head"><h1>المفضلة</h1><span class="hint">' + favs.length + '</span></div>' +
         (favs.length ? '<div class="rows">' + favs.map(rowOf).join('') + '</div>'
           : '<div class="empty"><p>مفيش ملفات في المفضلة. دوس النجمة ☆ على أي ملف يتحفظ هنا.</p></div>') + '</section>' +
+      '<section class="acct-sec"><div class="lib-head"><h1>طلبات الفيديو</h1><span class="hint">' + (S.vreq.mine || []).length + '</span></div>' +
+        ((S.vreq.mine || []).length ? '<div class="rows">' + S.vreq.mine.map(function (r) {
+          return '<div class="row"><span class="tag st-' + (r.status === 'done' ? 'approved' : r.status === 'working' ? 'pending' : 'rejected') + '">' +
+            esc(vreqStatus(r.status)) + '</span><span class="t"><b>' + esc(r.sentence) + '</b><small>' + fmtDay(r.created_at) + '</small></span></div>';
+        }).join('') + '</div>' : '<div class="empty"><p>مفيش طلبات. من «هل عندك امتحان؟» اختار محاضرات ودوس «اطلب فيديو».</p></div>') + '</section>' +
       '<section class="acct-sec"><div class="lib-head"><h1>رفعاتي</h1><span class="hint">' + ups.length + '</span></div>' +
         (ups.length ? '<div class="rows">' + ups.map(function (f) {
           var st = myStatus(f);
@@ -1168,6 +1220,24 @@
         '<p class="hint" style="margin-top:.5rem">أي ملف يرفعه طالب بيقف هنا لحد ما تنشره أو ترفضه.</p></div>') +
       '</section>';
   }
+  function vreqPaneHTML() {
+    var list = S.vreq.all || [];
+    return '<section class="adm-files">' +
+      '<div class="lib-head"><h1>طلبات الفيديو</h1><span class="hint">' + list.length + ' طلب</span></div>' +
+      (S.vreq.err ? '<p class="err" style="margin-bottom:.8rem">' + esc(S.vreq.err) + '</p>' : '') +
+      (list.length ? '<div class="rows">' + list.map(function (r) {
+        return '<div class="row vreq-row"><span class="tag st-' + (r.status === 'done' ? 'approved' : r.status === 'working' ? 'pending' : 'rejected') + '">' +
+            esc(vreqStatus(r.status)) + '</span>' +
+          '<span class="t"><b>' + esc(r.sentence) + '</b><small>' + esc(S.names[r.user_id] || 'طالب') + ' · ' + fmtDay(r.created_at) + '</small></span>' +
+          '<span class="vreq-btns">' +
+            ['requested', 'working', 'done'].map(function (s) {
+              return '<button class="btn sm' + (r.status === s ? ' primary' : ' ghost') + '" data-vreq="' + r.id + '" data-to="' + s + '">' + VREQ_STATUS[s] + '</button>';
+            }).join('') +
+          '</span></div>';
+      }).join('') + '</div>' : '<div class="empty"><p>مفيش طلبات فيديو لسه.</p></div>') +
+      '</section>';
+  }
+
   function usagePaneHTML() {
     var u = S.usage;
     var head = '<div class="lib-head"><h1>الاستهلاك</h1><span class="hint">طلبات الذكاء الاصطناعي · آخر 30 يوم</span></div>';
@@ -1223,7 +1293,7 @@
       lects.map(function (f) {
         return '<option value="' + f.id + '"' + (ad.lecture === f.id ? ' selected' : '') + '>' + esc(subjLabel(f.subject)) + ' · ' + esc(f.title) + '</option>';
       }).join('') + '</select></span>';
-    var ADM_TABS = [['files', 'الملفات'], ['users', 'المستخدمين'], ['review', 'المراجعة'], ['usage', 'الاستهلاك']];
+    var ADM_TABS = [['files', 'الملفات'], ['users', 'المستخدمين'], ['review', 'المراجعة'], ['vreq', 'طلبات الفيديو'], ['usage', 'الاستهلاك']];
     var tab = S.admTab || 'files';
     var head = '<main class="wrap">' +
       '<div class="lib-head"><h1>إدارة</h1><span class="hint">' + lects.length + ' محاضرة · ' + countsLabel() + '</span></div>' +
@@ -1233,6 +1303,7 @@
         }).join('') + '</div>';
     if (tab === 'users') return head + usersPaneHTML() + '</main>';
     if (tab === 'review') return head + reviewPaneHTML() + '</main>';
+    if (tab === 'vreq') return head + vreqPaneHTML() + '</main>';
     if (tab === 'usage') return head + usagePaneHTML() + '</main>';
     return head +
       '<div class="adm-cards">' +
@@ -1897,6 +1968,9 @@
       var inp = document.getElementById('rej-why');
       rejectFile(rg.getAttribute('data-reject-go'), inp ? inp.value : '');
     };
+    document.querySelectorAll('[data-vreq]').forEach(function (b) {
+      b.onclick = function () { setVreqStatus(b.getAttribute('data-vreq'), b.getAttribute('data-to')); };
+    });
     var rc = document.querySelector('[data-reject-cancel]');
     if (rc) rc.onclick = function () { S.rejectFor = ''; S.rejectWhy = ''; render(); };
     document.querySelectorAll('[data-open]').forEach(function (b) {
@@ -1934,7 +2008,11 @@
     var cp = document.getElementById('combo-plan');
     if (cp) cp.onclick = function () { comboPlan(); };
     var sv = document.getElementById('sel-video');
-    if (sv) sv.onclick = function () { S.selMsg = selRequestText(); S.selCopied = ''; render(); };
+    if (sv) sv.onclick = function () {
+      S.selMsg = selRequestText(); S.selCopied = '';
+      S.vreq.msg = ''; render();
+      saveVideoRequest(S.selMsg);
+    };
     var rc = document.getElementById('req-copy');
     if (rc) rc.onclick = function () {
       var txt = S.selMsg;
