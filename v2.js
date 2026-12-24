@@ -764,7 +764,6 @@
         '</div>' +
         '<div class="actions">' +
           '<button class="btn primary" id="start-teach"' + (S.lectureId ? '' : ' disabled') + '>' + icon('spark') + ' اشرحلي المحاضرة</button>' +
-          '<button class="btn" id="start-quiz"' + (S.lectureId ? '' : ' disabled') + '>' + icon('quiz') + ' امتحنّي فيها</button>' +
           '<button class="btn ghost" id="open-library">المكتبة كلها</button>' +
         '</div>' +
       '</section>' +
@@ -1540,8 +1539,6 @@
     });
     var st = document.getElementById('start-teach');
     if (st) st.onclick = function () { S.view = 'session'; S.tab = 'teach'; render(); teach(); };
-    var sq = document.getElementById('start-quiz');
-    if (sq) sq.onclick = function () { S.view = 'session'; S.tab = 'quiz'; render(); runQuiz(); };
     var ol = document.getElementById('open-library');
     if (ol) ol.onclick = function () {
       S.view = 'library'; S.limit = 60;
