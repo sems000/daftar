@@ -614,9 +614,6 @@
     if (ag) ag.onclick = ask;
     var aq = document.getElementById('askq');
     if (aq) aq.onkeydown = function (e) { if (e.key === 'Enter') ask(); };
-    document.querySelectorAll('.opt').forEach(function (o) {
-      o.onclick = function () { answer(o); };
-    });
     var ao = document.getElementById('admin-open');
     if (ao) ao.onclick = function () { S.view = 'admin'; render(); };
     var pu = document.getElementById('pub-url');
