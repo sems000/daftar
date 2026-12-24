@@ -79,6 +79,8 @@
       search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/>',
       spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6.3 6.3l2.8 2.8M14.9 14.9l2.8 2.8M17.7 6.3l-2.8 2.8M9.1 14.9l-2.8 2.8"/>',
       book: '<path d="M6 3h10a2 2 0 0 1 2 2v16H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M8 3v18"/>',
+      /* a year badge, not a book: the pill next to «سنة 1» is about which year you are in */
+      cap: '<path d="M2 8.5 12 4l10 4.5-10 4.5-10-4.5Z"/><path d="M6 10.7V16c0 1.4 2.7 2.6 6 2.6s6-1.2 6-2.6v-5.3"/><path d="M22 9v5"/>',
       play: '<path d="M8 5v14l11-7-11-7Z"/>',
       file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/>',
       quiz: '<path d="M9 9a3 3 0 1 1 4.5 2.6c-.9.6-1.5 1.2-1.5 2.4"/><circle cx="12" cy="18" r="1"/>',
@@ -373,7 +375,7 @@
       '<label class="searchbox">' + icon('search') +
         '<input id="q" type="search" aria-label="ابحث في المكتبة" placeholder="دوّر على محاضرة، سكشن، امتحان…" value="' + esc(S.q) + '" autocomplete="off">' +
         '<kbd aria-hidden="true">/</kbd></label>' +
-      '<span class="pill">' + icon('book') + 'سنة ' + esc(myYear()) + '</span>' +
+      '<span class="pill">' + icon('cap') + 'سنة ' + esc(myYear()) + '</span>' +
       (isAdmin() ? '<button class="btn ghost" id="admin-open" style="padding:.35rem .7rem;font-size:.8rem">إدارة</button>' : '') +
       '<div class="acct">' +
         '<button class="avatar" id="who" aria-haspopup="menu" aria-expanded="' + (S.acctOpen ? 'true' : 'false') + '">' + esc(initials) + '</button>' +
