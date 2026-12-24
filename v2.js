@@ -67,7 +67,7 @@
     session: null, profile: null, files: [], names: {}, ready: false,
     view: 'home', subject: '', kind: '', lectureId: '', term: '1', tab: 'teach', sel: [], selMode: false, selMsg: '', selCopied: '',
     combo: [], comboLessons: [], comboBusy: false, comboStep: '', comboPlan: '', comboPlanBusy: false, comboPlanErr: '', comboErr: '',
-    lesson: null, quiz: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '', exam: null, quizErr: '', sum: null, sumBusy: false, sumErr: '', sumNote: '',
+    lesson: null, quiz: null, quizPool: null, quizWant: 0, quizTiming: 'each', quizReq: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '', exam: null, quizErr: '', sum: null, sumBusy: false, sumErr: '', sumNote: '',
     signin: { email: '', password: '', password2: '', mode: 'in', err: '', info: '', busy: false, year: '1' },
     limit: 60, acctOpen: false, answers: [],
     chat: [], chatBusy: false, recovery: false, recPass: '', recErr: '', recBusy: false, admin: false, pub: { url: '', lecture: '', busy: false, msg: '', err: '' },
@@ -1899,39 +1899,141 @@
       return a.videos.map(videoHTML).join('');
     }
     if (S.tab === 'quiz') {
-      if (S.quiz === null) return '<div class="empty">جاهز؟ هجيبلك أسئلة من المحاضرة والسكاشن والامتحانات السابقة، سؤال ورا سؤال، وفي الآخر نتيجتك.' +
-        '<div class="actions" style="margin-top:.9rem;justify-content:center"><button class="btn primary" id="quiz-start">ابدأ الامتحان</button></div></div>';
-      if (!S.quiz.length) return '<div class="empty">' + esc(S.quizErr || 'مفيش أسئلة اختيار من متعدد في الملف ده.') + '</div>';
-      if (S.quizDone) {
-        var total = S.quiz.length;
-        var wrong = S.quiz.map(function (q, i) { return { q: q, picked: S.answers[i] }; })
-          .filter(function (x) { return x.picked !== x.q.answer; });
-        return '<div class="q done"><p class="stem">خلصت · ' + S.score + ' من ' + total + '</p>' +
-          '<p class="hint">' + (S.score === total ? 'كل الإجابات صح.' : 'راجع اللي غلطت فيه تحت، وارجع جرّب تاني.') + '</p>' +
-          (wrong.length ? '<div class="prose" style="margin-top:.8rem">' + wrong.map(function (x) {
-            var pi = x.picked == null ? 0 : x.picked;
-            return '<p style="margin:.55rem 0"><b>' + mathText(x.q.q) + '</b><br>' +
-              '<span style="color:#ff6b6b">إجابتك: ' + String.fromCharCode(65 + pi) + '. ' + mathText(optText(x.q.options[pi] || '')) + '</span><br>' +
-              '<span style="color:var(--acc)">الصح: ' + String.fromCharCode(65 + x.q.answer) + '. ' + mathText(optText(x.q.options[x.q.answer])) + '</span>' +
-              (x.q.why ? '<br><small>' + mathText(x.q.why) + '</small>' : '') + '</p>';
-          }).join('') + '</div>' : '') +
-          '<div class="actions"><button class="btn primary" id="quiz-again">جرّب تاني</button></div></div>';
+      if (S.quiz === null) {
+        if (S.quizPool && S.quizPool.length) return quizSetupHTML();
+        return '<div class="empty">جاهز؟ هجيبلك أسئلة من المحاضرة والسكاشن والامتحانات السابقة، سؤال ورا سؤال، وفي الآخر نتيجتك.' +
+          '<div class="actions" style="margin-top:.9rem;justify-content:center"><button class="btn primary" id="quiz-start">ابدأ الامتحان</button></div></div>';
       }
+      if (!S.quiz.length) return '<div class="empty">' + esc(S.quizErr || 'مفيش أسئلة اختيار من متعدد في الملف ده.') + '</div>';
+      if (S.quizDone) return quizDoneHTML();
       var q = S.quiz[S.qi], picked = S.picked;
+      var reveal = picked !== null && S.quizTiming === 'each';
       return '<div class="q">' +
-        '<p class="hint" style="margin-bottom:.5rem">سؤال ' + (S.qi + 1) + ' من ' + S.quiz.length + ' · ' + S.score + ' صح</p>' +
+        '<p class="hint" style="margin-bottom:.5rem">سؤال ' + (S.qi + 1) + ' من ' + S.quiz.length +
+        (S.quizTiming === 'each' ? ' · ' + S.score + ' صح' : '') + '</p>' +
         '<p class="stem">' + mathText(q.q) + '</p>' +
         q.options.map(function (o, oi) {
           var cls = 'opt';
-          if (picked !== null) { if (oi === q.answer) cls += ' right'; else if (oi === picked) cls += ' wrong'; }
+          if (reveal) { if (oi === q.answer) cls += ' right'; else if (oi === picked) cls += ' wrong'; }
+          else if (picked !== null && oi === picked) cls += ' picked';
           return '<div class="' + cls + '" data-pick="' + oi + '"><span>' + String.fromCharCode(65 + oi) + '.</span><span>' + mathText(optText(o)) + '</span></div>';
         }).join('') +
-        (picked !== null ? '<div class="why">' + mathText(q.why || (picked === q.answer ? 'صح.' : 'الإجابة الصح: ' + String.fromCharCode(65 + q.answer) + '.')) + '</div>' : '') +
+        (reveal ? '<div class="why">' + mathText(q.why || (picked === q.answer ? 'صح.' : 'الإجابة الصح: ' + String.fromCharCode(65 + q.answer) + '.')) + '</div>' : '') +
         (picked !== null ? '<div class="actions" style="margin-top:.9rem"><button class="btn primary" id="quiz-next">' +
           (S.qi + 1 < S.quiz.length ? 'السؤال اللي بعده' : 'شوف النتيجة') + '</button></div>' : '') +
         '</div>';
     }
     return '';
+  }
+
+  /* ---------- الأسئلة: أسئلة تفاعلية ----------
+     The student picks how many questions and when the model answer shows before
+     starting, answers one at a time, and gets a result screen. Wrong questions are
+     recorded against the account so the same ones are not lost. */
+  function quizSizes() {
+    var n = (S.quizPool || []).length;
+    var out = [5, 8, 10, 12].filter(function (x) { return x < n; });
+    out.push(n);
+    return out;
+  }
+  function quizSetupHTML() {
+    var n = (S.quizPool || []).length;
+    var want = S.quizWant || Math.min(10, n);
+    return '<div class="exam">' +
+      '<h3>الأسئلة تكون كام سؤال؟</h3>' +
+      '<p class="hint">المحاضرة دي فيها ' + n + ' سؤال جاهز.</p>' +
+      '<div class="chips">' + quizSizes().map(function (x) {
+        return '<button class="chip' + (want === x ? ' picked' : '') + '" data-quiz-count="' + x + '">' +
+          (x === n ? 'كل الأسئلة (' + n + ')' : x + ' أسئلة') + '</button>';
+      }).join('') + '</div>' +
+      '<h3 style="margin-top:1.1rem">الحل النموذجي يظهر إمتى؟</h3>' +
+      '<div class="actions" style="flex-direction:column;align-items:stretch;gap:.5rem">' +
+      '<button class="btn' + (S.quizTiming === 'each' ? ' primary' : '') + '" data-quiz-timing="each">بعد كل سؤال — أشوف الإجابة على طول</button>' +
+      '<button class="btn' + (S.quizTiming === 'end' ? ' primary' : '') + '" data-quiz-timing="end">في الآخر — بعد ما أخلص كل الأسئلة</button>' +
+      '</div>' +
+      '<div class="actions"><button class="btn primary" id="quiz-go">يلا نبدأ</button></div></div>';
+  }
+  function quizBegin() {
+    var pool = S.quizPool || [];
+    if (!pool.length) return;
+    var want = S.quizWant || Math.min(10, pool.length);
+    S.quiz = pool.slice(0, Math.min(want, pool.length));
+    S.answers = []; S.qi = 0; S.picked = null; S.score = 0; S.quizDone = false; S.quizReq = null;
+    render();
+  }
+  function quizDoneHTML() {
+    var total = S.quiz.length, right = 0, missed = [];
+    S.quiz.forEach(function (q, i) {
+      if (S.answers[i] === q.answer) right++; else missed.push(i);
+    });
+    var rows = S.quiz.map(function (q, i) {
+      var picked = S.answers[i], ok = picked === q.answer;
+      var head = '<p class="stem" style="margin:.1rem 0 .4rem">' + (i + 1) + '. ' + mathText(q.q) + '</p>';
+      var your = '<div class="hint">' + (picked == null ? 'سِبتها من غير إجابة'
+        : 'إجابتك: ' + String.fromCharCode(65 + picked) + '. ' + mathText(optText(q.options[picked] || '')) + (ok ? ' ✓' : ' ✗')) + '</div>';
+      var ans = '<div class="why"><b>الإجابة الصح:</b> ' + String.fromCharCode(65 + q.answer) + '. ' +
+        mathText(optText(q.options[q.answer] || '')) + (q.why ? '<div style="margin-top:.35rem">' + mathText(q.why) + '</div>' : '') + '</div>';
+      return '<div class="q" style="margin-bottom:1rem">' + head + your + ans + '</div>';
+    }).join('');
+    var req = S.quizReq || {};
+    var reqBlock = missed.length ? (
+      '<div class="selmsg" style="margin-top:.6rem">' +
+      (req.msg ? '<p>' + esc(req.msg) + '</p>' : '') +
+      (req.err ? '<p class="hint">' + esc(req.err) + '</p>' : '') +
+      '<div class="actions"><button class="btn primary" id="quiz-req"' + (req.busy ? ' disabled' : '') + '>' +
+      (req.busy ? 'بسجّل الطلب…' : 'اطلب فيديو يشرح اللي غلطت فيه') + '</button></div></div>'
+    ) : '';
+    return '<div class="exam q done">' +
+      '<p class="stem">خلصت · ' + right + ' من ' + total + '</p>' +
+      '<p class="hint">' + (right === total ? 'كل الإجابات صح.' : 'الأسئلة اللي غلطت فيها تحت، وإجاباتها النموذجية معاها.') + '</p>' +
+      (missed.length ? '<p class="hint">غلطت في ' + missed.length + ' سؤال: ' + missed.map(function (i) { return i + 1; }).join(', ') + '</p>' : '') +
+      reqBlock +
+      '<div class="prose" style="margin-top:.9rem">' + rows + '</div>' +
+      '<div class="actions"><button class="btn primary" id="quiz-again">جرّب تاني</button></div></div>';
+  }
+  function quizTimingSet(t) { S.quizTiming = t; render(); }
+  function quizWantSet(n) { S.quizWant = n; render(); }
+
+  async function recordMisses() {
+    var f = lectureById(S.lectureId);
+    if (!f || !S.session || !S.session.user) return;
+    var missed = [];
+    S.quiz.forEach(function (q, i) { if (S.answers[i] !== q.answer) missed.push(q.q.slice(0, 400)); });
+    if (!missed.length) return;
+    try {
+      await sb.from('quiz_misses').insert(missed.map(function (q) {
+        return { user_id: S.session.user.id, file_id: f.id, subject: f.subject || '', question: q };
+      }));
+    } catch (e) {}
+  }
+
+  async function quizRequestVideo() {
+    var f = lectureById(S.lectureId);
+    if (!f || !S.session) return;
+    if (!S.quizReq) S.quizReq = {};
+    if (S.quizReq.busy) return;
+    S.quizReq.busy = true; S.quizReq.msg = ''; S.quizReq.err = ''; render();
+    var missed = [];
+    S.quiz.forEach(function (q, i) { if (S.answers[i] !== q.answer) missed.push(i + 1); });
+    var sentence = 'عايز فيديو يشرح الأسئلة اللي غلطت فيها في ' + subjLabel(f.subject) + ' — ' + f.title +
+      ' (أسئلة: ' + missed.join(', ') + ').';
+    var row = {
+      user_id: S.session.user.id,
+      subject: f.subject || '',
+      term: String(S.term || '1'),
+      lectures: String(num(f)),
+      sentence: sentence,
+      status: 'requested'
+    };
+    try {
+      var r = await sb.from('video_requests').insert(row);
+      if (r.error) throw r.error;
+      S.quizReq.msg = 'تم تأكيد طلبك. جاري تنفيذ طلبك، وستجد رابط الفيديو على الميل.';
+      if (typeof loadVideoRequests === 'function') loadVideoRequests();
+    } catch (e) {
+      S.quizReq.err = 'مقدرتش أسجّل الطلب دلوقتي. جرّب تاني بعد شوية.';
+    }
+    S.quizReq.busy = false; render();
   }
 
   /* ---------- the exam he asked for: size, then when the model answer shows ---------- */
@@ -2402,7 +2504,17 @@
     var qn = document.getElementById('quiz-next');
     if (qn) qn.onclick = nextQuestion;
     var qa = document.getElementById('quiz-again');
-    if (qa) qa.onclick = function () { runQuiz(); };
+    if (qa) qa.onclick = function () { S.quiz = null; S.quizDone = false; S.quizReq = null; S.answers = []; S.qi = 0; S.picked = null; S.score = 0; render(); };
+    var qgo = document.getElementById('quiz-go');
+    if (qgo) qgo.onclick = quizBegin;
+    var qrq = document.getElementById('quiz-req');
+    if (qrq) qrq.onclick = quizRequestVideo;
+    document.querySelectorAll('[data-quiz-timing]').forEach(function (el) {
+      el.onclick = function () { quizTimingSet(el.getAttribute('data-quiz-timing')); };
+    });
+    document.querySelectorAll('[data-quiz-count]').forEach(function (el) {
+      el.onclick = function () { quizWantSet(Number(el.getAttribute('data-quiz-count'))); };
+    });
     var qs = document.getElementById('quiz-start');
     if (qs) qs.onclick = function () { runQuiz(); };
     var ex0 = document.getElementById('exam-start');
@@ -2723,6 +2835,7 @@
 
   function pickAnswer(oi) {
     if (S.picked !== null) return;
+    if (!S.quiz || !S.quiz[S.qi]) return;
     var q = S.quiz[S.qi];
     if (!q) return;
     S.picked = oi;
@@ -2733,18 +2846,18 @@
 
   function nextQuestion() {
     if (S.qi + 1 < S.quiz.length) { S.qi++; S.picked = null; }
-    else { S.quizDone = true; }
+    else { S.quizDone = true; recordMisses(); }
     render();
   }
 
   async function runQuiz() {
     var f = lectureById(S.lectureId);
     if (!f || S.loading === 'quiz') return;
-    S.loading = 'quiz'; S.quizErr = ''; S.quiz = null; S.qi = 0; S.picked = null; S.score = 0; S.quizDone = false; render();
+    S.loading = 'quiz'; S.quizErr = ''; S.quiz = null; S.quizPool = null; S.quizReq = null; S.qi = 0; S.picked = null; S.score = 0; S.quizDone = false; render();
     try {
       var bank = await loadBank(f);
       if (bank) {
-        S.quiz = bank.slice(0, 12);
+        S.quizPool = bank.slice(0, 12); S.quiz = null; S.quizWant = Math.min(10, S.quizPool.length);
         S.loading = ''; render();
         return;
       }
@@ -2774,8 +2887,8 @@
         var k = q.q.replace(/\s+/g, ' ').slice(0, 80);
         if (!seen[k]) { seen[k] = 1; uniq.push(q); }
       });
-      S.quiz = shuffle(uniq).slice(0, 12).map(shuffleOptions);
-      S.answers = [];
+      S.quizPool = shuffle(uniq).slice(0, 12).map(shuffleOptions);
+      S.quiz = null; S.quizWant = Math.min(10, S.quizPool.length); S.answers = [];
       if (!S.quiz.length) S.quizErr = 'المساعد مرجّعش أسئلة منظّمة المرة دي. جرّب تاني — عادةً بتنجح من أول محاولة تانية.';
     } catch (e) { S.quizErr = e.message || 'مش قادر أجهز الأسئلة.'; S.quiz = []; }
     S.loading = ''; S.quizSteps = ''; render();
