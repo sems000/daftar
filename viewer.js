@@ -43,11 +43,39 @@
   }
 
   /* opts: { container, url, onNeedUrl } */
+  /* Above this size the browser's own PDF viewer is used instead of pdf.js: the
+     storage CORS does not expose Content-Range, so pdf.js cannot fetch ranges and
+     ends up downloading the whole book before page one shows. The native viewer
+     asks the server for ranges itself. */
+  var NATIVE_MIN = 8 * 1024 * 1024;
   window.mountPdfViewer = function (opts) {
     var opts0 = opts || {};
     var host = opts.container;
     host.innerHTML = '';
     host.classList.add('pdfv');
+    if (opts0.size && opts0.size > NATIVE_MIN && opts0.url) {
+      var nbar = el('div', 'pdfv-bar');
+      var nfs = el('button', 'link-btn', 'ملء الصفحة');
+      nfs.onclick = function () {
+        var fr = host.querySelector('iframe');
+        if (!fr) return;
+        var req = fr.requestFullscreen || fr.webkitRequestFullscreen;
+        if (req) { try { req.call(fr); } catch (e) { window.open(opts0.url, '_blank', 'noopener'); } }
+        else window.open(opts0.url, '_blank', 'noopener');
+      };
+      var nopen = el('a', 'link-btn', 'فتح في تاب');
+      nopen.href = opts0.url; nopen.target = '_blank'; nopen.rel = 'noopener';
+      nbar.appendChild(el('span', 'pdfv-gap'));
+      nbar.appendChild(nfs);
+      nbar.appendChild(nopen);
+      var frame = document.createElement('iframe');
+      frame.className = 'pdfv-native';
+      frame.title = opts0.title || 'PDF';
+      frame.src = opts0.url;
+      host.appendChild(nbar);
+      host.appendChild(frame);
+      return;
+    }
 
     var bar = el('div', 'pdfv-bar');
     var zoomOut = el('button', 'icon-btn', '−');
