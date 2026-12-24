@@ -1124,7 +1124,7 @@
       '<div style="margin-bottom:.7rem">' + (q ? '<p class="hint" id="scope-note">بيدوّر في الترمين وفي الأنواع الأربعة — البحث مش متقيد بترم ولا بنوع ملف.</p>' : termBar()) + '</div>' +
       (q ? '' : (function () {
         var kp = visible().filter(function (f) { return !isVideo(f) && (!S.subject || f.subject === S.subject); });
-        var kc = { lec: 0, sec: 0, exam: 0, ref: 0 };
+        var kc = { lec: 0, sec: 0, sum: 0, exam: 0, ref: 0 };
         kp.forEach(function (f) { kc[kindOf(f)]++; });
         return '<div class="filters kind-row" style="margin-bottom:.6rem">' +
           '<button class="chip kind-chip" data-kind="" aria-pressed="' + (!S.kind) + '">All <span class="cnt">' + kp.length + '</span></button>' +
