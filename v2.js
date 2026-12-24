@@ -47,6 +47,7 @@
   var S = {
     session: null, profile: null, files: [], names: {}, ready: false,
     view: 'home', subject: '', lectureId: '', term: '1', tab: 'teach', sel: [], selMode: false, selMsg: '', selCopied: '',
+    combo: [], comboLessons: [], comboBusy: false, comboStep: '', comboPlan: '', comboPlanBusy: false, comboPlanErr: '', comboErr: '',
     lesson: null, quiz: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '',
     signin: { email: '', password: '', mode: 'in', err: '', info: '', busy: false },
     limit: 60, acctOpen: false, answers: [],
@@ -401,6 +402,77 @@
       '</div></div>';
   }
 
+  function comboHTML() {
+    var files = S.combo.map(function (id) { return lectureById(id); }).filter(Boolean);
+    var subj = files.length ? subjLabel(files[0].subject) : '';
+    var body = '';
+    if (S.comboBusy) body = '<div class="empty">بجهز الشرح… ' + esc(S.comboStep) + '</div>';
+    else if (!S.comboLessons.length) body = '<div class="empty">' + (S.comboErr ? esc(S.comboErr) : 'مفيش حاجة لسه.') + '</div>';
+    else body = S.comboLessons.map(function (x) {
+      var head = '<h3 class="combo-head">محاضرة ' + (num(x.f) < 9999 ? num(x.f) : '') + (partOf(x.f) ? ' جزء ' + partOf(x.f) : '') + ' — ' + esc(x.f.title) + '</h3>';
+      if (x.err) return '<section class="combo-sec">' + head + '<p class="hint">' + esc(x.err) + '</p></section>';
+      var secs = (x.lesson && x.lesson.sections) || [];
+      return '<section class="combo-sec">' + head +
+        secs.map(function (sc, i) { return '<div class="combo-item"><b>' + (i + 1) + '. ' + esc(sc.heading || '') + '</b>' + mdToHtml(sc.body || '') + '</div>'; }).join('') +
+        '</section>';
+    }).join('');
+    var plan = '<section class="combo-plan"><h3>خطة للمتحان</h3>' +
+      (S.comboPlan ? mdToHtml(S.comboPlan) : (S.comboPlanErr ? '<p class="hint">' + esc(S.comboPlanErr) + '</p>' : '')) +
+      '<div class="actions"><button class="btn primary sm" id="combo-plan"' + (S.comboPlanBusy || S.comboBusy ? ' disabled' : '') + '>' +
+      (S.comboPlanBusy ? 'بجهزها…' : (S.comboPlan ? 'اعملها تاني' : 'اعملي خطة للمتحان')) + '</button></div></section>';
+    return '<main class="wrap">' +
+      '<div class="lib-head"><button class="btn ghost back-btn" id="combo-back">→ رجوع</button><h1>' + files.length + ' محاضرات مع بعض</h1><span class="hint">' + esc(subj) + ' · ' + termName(S.term) + '</span></div>' +
+      '<div class="chips" style="margin-bottom:.9rem">' + files.map(function (f) {
+        return '<span class="chip sm">' + esc(num(f) < 9999 ? 'Lecture ' + num(f) : f.title) + (partOf(f) ? ' · ' + partOf(f) : '') + '</span>';
+      }).join('') + '</div>' +
+      plan + body + '</main>';
+  }
+
+  async function comboRun() {
+    if (S.comboBusy || !S.combo.length) return;
+    S.comboBusy = true; S.comboLessons = []; S.comboPlan = ''; S.comboPlanErr = ''; S.comboErr = '';
+    render();
+    for (var i = 0; i < S.combo.length; i++) {
+      var f = lectureById(S.combo[i]);
+      if (!f) continue;
+      S.comboStep = (i + 1) + ' من ' + S.combo.length;
+      render();
+      try {
+        if (f.size_bytes && f.size_bytes > AI_MAX_BYTES) {
+          S.comboLessons.push({ f: f, err: 'الملف أكبر من 15 ميجا، فالمساعد مش هيقدر يقراه. افتحه من تاب الملف.' });
+          continue;
+        }
+        var u = await signed(f.storage_path);
+        var data = await ai({ mode: 'teach', title: f.title, subject: f.subject, url: u });
+        var lesson = data.lesson || (data.text ? { sections: [{ heading: 'الشرح', body: data.text }] } : null);
+        S.comboLessons.push({ f: f, lesson: lesson, err: lesson ? '' : 'المساعد مرجّعش شرح للمحاضرة دي.' });
+      } catch (e) {
+        S.comboLessons.push({ f: f, err: e.message || 'مشكلة في الشرح.' });
+      }
+      render();
+    }
+    S.comboBusy = false; S.comboStep = ''; render();
+  }
+
+  async function comboPlan() {
+    if (S.comboPlanBusy) return;
+    var heads = [];
+    S.comboLessons.forEach(function (x) {
+      if (x.lesson && x.lesson.sections) x.lesson.sections.forEach(function (sc) { heads.push('محاضرة ' + num(x.f) + ': ' + (sc.heading || '')); });
+    });
+    if (!heads.length) { S.comboPlanErr = 'محتاج الشرح الأول عشان أقدر أعملك خطة.'; render(); return; }
+    S.comboPlanBusy = true; S.comboPlanErr = ''; render();
+    try {
+      var f0 = S.comboLessons[0].f;
+      var q = 'دي عناوين شرح ' + S.comboLessons.length + ' محاضرات في مادة ' + subjLabel(f0.subject) + ':\n' + heads.join('\n') +
+        '\n\nاعمل لي خطة للمتحان بالعربي المصري: أذاكر إيه الأول، إيه اللي ممكن يتخطى، والترتيب، واذكر رقم المحاضرة مع كل خطوة. خليها قصيرة وعملية.';
+      var d = await ai({ mode: 'chat', title: 'خطة للمتحان', subject: f0.subject, url: await signed(f0.storage_path), question: q });
+      S.comboPlan = d.text || '';
+      if (!S.comboPlan) S.comboPlanErr = 'المساعد مرجّعش خطة. جرّب تاني.';
+    } catch (e) { S.comboPlanErr = e.message || 'مش قادر أعمل الخطة دلوقتي.'; }
+    S.comboPlanBusy = false; render();
+  }
+
   function termBar() {
     return '<div class="chips term-bar">' + TERM_LIST.map(function (t) {
       return '<button class="chip term-chip" data-term="' + t[0] + '" aria-pressed="' + (S.term === t[0]) + '">' + t[1] + '</button>';
@@ -428,7 +500,8 @@
         (S.selMode && S.sel.length ? '<div class="selbar">' +
           '<span class="selcount">' + S.sel.length + ' محاضرة مختارة</span>' +
           '<button class="btn ghost sm" id="sel-clear">مسح</button>' +
-          '<button class="btn primary sm" id="sel-video">اطلب فيديو</button>' +
+          '<button class="btn primary sm" id="sel-study">ذاكرهم مع بعض</button>' +
+          '<button class="btn sm" id="sel-video">اطلب فيديو</button>' +
           '</div>' : '') +
         (S.selMsg ? '<div class="selmsg"><p>' + esc(S.selMsg) + '</p><div class="actions">' +
           '<button class="btn sm" id="req-copy">' + (S.selCopied || 'انسخ الكلام') + '</button>' +
@@ -741,7 +814,7 @@
     if (!S.ready) { root.innerHTML = '<div class="loader" style="min-height:70vh"><div class="spin"></div></div>'; return; }
     if (S.recovery) { root.innerHTML = '<div class="bg"><div class="grid"></div><div class="glow"></div><div class="scan"></div></div>' + recoveryHTML(); wireRecovery(); return; }
     if (!S.session) { root.innerHTML = '<div class="bg"><div class="grid"></div><div class="glow"></div><div class="scan"></div></div>' + gateHTML(); wireGate(); return; }
-    var body = S.view === 'admin' ? adminHTML() : S.view === 'library' ? libraryHTML() : S.view === 'session' ? sessionHTML() : homeHTML();
+    var body = S.view === 'admin' ? adminHTML() : S.view === 'library' ? libraryHTML() : S.view === 'combo' ? comboHTML() : S.view === 'session' ? sessionHTML() : homeHTML();
     root.innerHTML = '<div class="bg"><div class="grid"></div><div class="glow"></div><div class="scan"></div></div>' + header() + body;
     wire();
     if (S.view === 'session' && S.tab === 'file') mountPdf();
@@ -805,6 +878,12 @@
     if (stg) stg.onclick = function () { S.selMode = !S.selMode; S.sel = []; S.selMsg = ''; render(); };
     var scl = document.getElementById('sel-clear');
     if (scl) scl.onclick = function () { S.sel = []; S.selMsg = ''; render(); };
+    var ss = document.getElementById('sel-study');
+    if (ss) ss.onclick = function () { S.combo = S.sel.slice(); S.view = 'combo'; S.selMsg = ''; render(); comboRun(); };
+    var cb = document.getElementById('combo-back');
+    if (cb) cb.onclick = function () { S.view = 'home'; render(); };
+    var cp = document.getElementById('combo-plan');
+    if (cp) cp.onclick = function () { comboPlan(); };
     var sv = document.getElementById('sel-video');
     if (sv) sv.onclick = function () { S.selMsg = selRequestText(); S.selCopied = ''; render(); };
     var rc = document.getElementById('req-copy');
