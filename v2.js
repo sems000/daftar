@@ -193,6 +193,15 @@
     return p.indexOf('external:') === 0 ? p.slice(9) : null;
   }
   function isVideo(f) { return !!f && (f.category === 'video' || !!externalUrl(f)); }
+  function counts() {
+    var all = visible();
+    var vids = all.filter(isVideo).length;
+    return { total: all.length, files: all.length - vids, videos: vids };
+  }
+  function countsLabel() {
+    var c = counts();
+    return c.files + ' ملف · ' + c.videos + ' فيديو';
+  }
   function isDrive(u) { return !!u && /(^|\/\/)drive\.google\.com\//i.test(u); }
   function lectureById(id) { for (var i = 0; i < S.files.length; i++) if (S.files[i].id === id) return S.files[i]; return null; }
   function around(f) {
@@ -332,7 +341,7 @@
         '</div>' +
       '</section>' +
       '<section style="margin-top:1.6rem">' +
-        '<div class="lib-head"><h1>أحدث الملفات</h1><div class="hint">' + visible().filter(function (f) { return !isVideo(f); }).length + ' ملف في سنتك</div></div>' +
+        '<div class="lib-head"><h1>أحدث الملفات</h1><div class="hint">' + countsLabel() + ' في سنتك</div></div>' +
         rowsHTML(visible().filter(function (f) { return !isVideo(f); }).slice(0, 8)) +
       '</section>' +
       '</main>';
@@ -343,7 +352,7 @@
     return '<div class="rows">' + list.map(function (f) {
       return '<div class="row" data-lec="' + f.id + '">' +
         '<span class="tag">' + esc(CAT[f.category] || '') + '</span>' +
-        '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(subjLabel(f.subject)) + ' · ' + esc(S.names[f.owner_id] || '') + '</small></span>' +
+        '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(subjLabel(f.subject)) + '</small></span>' +
         icon('arrow') + '</div>';
     }).join('') + '</div>';
   }
@@ -369,7 +378,7 @@
         return '<option value="' + f.id + '"' + (ad.lecture === f.id ? ' selected' : '') + '>' + esc(subjLabel(f.subject)) + ' · ' + esc(f.title) + '</option>';
       }).join('') + '</select></span>';
     return '<main class="wrap">' +
-      '<div class="lib-head"><h1>إدارة</h1><span class="hint">' + lects.length + ' محاضرة · ' + visible().length + ' ملف في سنتك</span></div>' +
+      '<div class="lib-head"><h1>إدارة</h1><span class="hint">' + lects.length + ' محاضرة · ' + countsLabel() + '</span></div>' +
 
       '<div class="adm-cards">' +
       '<section class="hero">' +
@@ -433,7 +442,7 @@
     var shown = list.slice(0, S.limit);
     var more = list.length - shown.length;
     return '<main class="wrap">' +
-      '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + list.length + ' نتيجة</span></div>' +
+      '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + (q || S.subject ? list.length + ' نتيجة من ' + countsLabel() : countsLabel()) + '</span></div>' +
       '<div class="filters" style="margin-bottom:1rem">' +
         '<button class="chip" data-sub="" aria-pressed="' + (!S.subject) + '">كل المواد</button>' +
         subs.map(function (n) { return '<button class="chip sub-chip sm" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' +
@@ -452,15 +461,15 @@
     var tabs = [['teach', 'الشرح'], ['file', 'الملف'], ['video', 'الفيديو'], ['quiz', 'الأسئلة']];
     return '<main class="wrap">' +
       '<div class="lib-head"><button class="btn ghost back-btn" id="back">→ رجوع</button><h1>' + esc(f.title) + '</h1><span class="hint">' + esc(f.subject) + ' · ' + esc(CAT[f.category] || '') + '</span></div>' +
-      '<div class="session">' +
-        '<aside class="rail">' +
+      '<div class="session' + ((S.lesson || S.loading === 'teach') ? '' : ' no-rail') + '">' +
+        (S.lesson || S.loading === 'teach' ? '<aside class="rail">' +
           '<h3>خطة الشرح</h3>' +
           '<ul class="outline" id="outline">' +
             (S.lesson && S.lesson.sections ? S.lesson.sections.map(function (s, i) {
               return '<li><button data-sec="' + i + '">' + (i + 1) + '. ' + esc(s.heading || '') + '</button></li>';
             }).join('') : '<li class="hint">' + (S.loading === 'teach' ? 'بجهّز الشرح…' : (S.error ? 'الشرح مش جاهز.' : 'لسه مفيش شرح. اضغط «اشرحلي».')) + '</li>') +
           '</ul>' +
-        '</aside>' +
+        '</aside>' : '') +
         '<section class="stage">' +
           '<div class="tabs" role="tablist">' + tabs.map(function (t) {
             return '<button role="tab" data-tab="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + t[1] + '</button>';
@@ -476,6 +485,22 @@
       '<span class="' + (step >= 2 ? 'done' : '') + 'ترتيب الأفكار</span>' +
       '<span class="' + (step >= 3 ? 'done' : '') + 'كتابة الشرح</span></div>' +
       '<div class="hint">المحاضرات الكبيرة بتاخد شوية…</div></div>';
+  }
+
+  var SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻', '+': '⁺' };
+
+  function supify(t) {
+    return String(t).replace(/\^(-?\d+)/g, function (_, d) {
+      return d.split('').map(function (c) { return SUP[c] || c; }).join('');
+    }).replace(/\*\*/g, '');
+  }
+
+  function mathText(t) {
+    var x = esc(supify(t == null ? '' : t));
+    x = x.replace(/[A-Za-z0-9][A-Za-z0-9 .,%\/+\-=()\u00b2\u00b3\u2074-\u2079\u207b]*(?=[^A-Za-z0-9]|$)/g, function (m) {
+      return /[A-Za-z0-9]/.test(m) ? '<span dir="ltr">' + m + '</span>' : m;
+    });
+    return x;
   }
 
   function mdToHtml(src) {
@@ -562,23 +587,23 @@
           '<p class="hint">' + (S.score === total ? 'كل الإجابات صح.' : 'راجع اللي غلطت فيه تحت، وارجع جرّب تاني.') + '</p>' +
           (wrong.length ? '<div class="prose" style="margin-top:.8rem">' + wrong.map(function (x) {
             var pi = x.picked == null ? 0 : x.picked;
-            return '<p style="margin:.55rem 0"><b>' + esc(x.q.q) + '</b><br>' +
-              '<span style="color:#ff6b6b">إجابتك: ' + esc(String.fromCharCode(65 + pi)) + '. ' + esc(x.q.options[pi] || '') + '</span><br>' +
-              '<span style="color:var(--acc)">الصح: ' + esc(String.fromCharCode(65 + x.q.answer)) + '. ' + esc(x.q.options[x.q.answer]) + '</span>' +
-              (x.q.why ? '<br><small>' + esc(x.q.why) + '</small>' : '') + '</p>';
+            return '<p style="margin:.55rem 0"><b>' + mathText(x.q.q) + '</b><br>' +
+              '<span style="color:#ff6b6b">إجابتك: ' + String.fromCharCode(65 + pi) + '. ' + mathText(x.q.options[pi] || '') + '</span><br>' +
+              '<span style="color:var(--acc)">الصح: ' + String.fromCharCode(65 + x.q.answer) + '. ' + mathText(x.q.options[x.q.answer]) + '</span>' +
+              (x.q.why ? '<br><small>' + mathText(x.q.why) + '</small>' : '') + '</p>';
           }).join('') + '</div>' : '') +
           '<div class="actions"><button class="btn primary" id="quiz-again">جرّب تاني</button></div></div>';
       }
       var q = S.quiz[S.qi], picked = S.picked;
       return '<div class="q">' +
         '<p class="hint" style="margin-bottom:.5rem">سؤال ' + (S.qi + 1) + ' من ' + S.quiz.length + ' · ' + S.score + ' صح</p>' +
-        '<p class="stem">' + esc(q.q) + '</p>' +
+        '<p class="stem">' + mathText(q.q) + '</p>' +
         q.options.map(function (o, oi) {
           var cls = 'opt';
           if (picked !== null) { if (oi === q.answer) cls += ' right'; else if (oi === picked) cls += ' wrong'; }
-          return '<div class="' + cls + '" data-pick="' + oi + '"><span>' + String.fromCharCode(65 + oi) + '.</span><span>' + esc(o) + '</span></div>';
+          return '<div class="' + cls + '" data-pick="' + oi + '"><span>' + String.fromCharCode(65 + oi) + '.</span><span>' + mathText(o) + '</span></div>';
         }).join('') +
-        (picked !== null ? '<div class="why">' + esc(q.why || (picked === q.answer ? 'صح.' : 'الإجابة الصح: ' + String.fromCharCode(65 + q.answer) + '.')) + '</div>' : '') +
+        (picked !== null ? '<div class="why">' + mathText(q.why || (picked === q.answer ? 'صح.' : 'الإجابة الصح: ' + String.fromCharCode(65 + q.answer) + '.')) + '</div>' : '') +
         (picked !== null ? '<div class="actions" style="margin-top:.9rem"><button class="btn primary" id="quiz-next">' +
           (S.qi + 1 < S.quiz.length ? 'السؤال اللي بعده' : 'شوف النتيجة') + '</button></div>' : '') +
         '</div>';
@@ -745,7 +770,7 @@
       return (f.title + ' ' + f.subject + ' ' + (CAT[f.category] || '')).toLowerCase().indexOf(q) >= 0;
     });
     var h = document.querySelector('.lib-head .hint');
-    if (h) h.textContent = list.length + ' نتيجة';
+    if (h) h.textContent = (q || S.subject ? list.length + ' نتيجة من ' + countsLabel() : countsLabel());
     var shown = list.slice(0, S.limit);
     var more = list.length - shown.length;
     var stale = document.getElementById('more-files');

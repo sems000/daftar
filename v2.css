@@ -231,3 +231,5 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 
 #pdfhost .pdfv-count,#pdfhost .pdfv-page,#pdfhost .pdfv-zoom{direction:ltr;unicode-bidi:plaintext}
 #pdfhost .pdfv-bar{row-gap:6px}
+
+.session.no-rail{grid-template-columns:minmax(0,1fr)}
