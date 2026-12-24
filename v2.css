@@ -337,3 +337,6 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 .lec-list{display:none;margin-top:.5rem}
 .f-lec.open .lec-list{display:block}
 .vbadge.sec{background:#eef2fb;color:#3b4f86}
+
+/* the admin tab strip hugs its four buttons instead of drawing a full-width empty box */
+.adm-tabs{display:inline-flex;width:auto;max-width:100%;padding:.35rem;gap:.25rem}
