@@ -1056,6 +1056,14 @@
         });
         if (merged.text) text = merged.text;
       }
+      /* coverage: every lecture he picked has to be in the result. If the merge
+         dropped one, its own section goes back in verbatim. */
+      var missingParts = [];
+      for (var mi = 0; mi < usable.length; mi++) {
+        var mlabel = num(usable[mi]) < 9999 ? String(num(usable[mi])) : String(usable[mi].title || '');
+        if (mlabel && text.indexOf(mlabel) < 0) missingParts.push(mi);
+      }
+      if (missingParts.length) text += '\n\n' + missingParts.map(function (mi2) { return parts[mi2]; }).join('\n\n');
       var lesson = { sections: mdSections(text) };
       S.comboAr = text; S.comboEn = ''; S.comboLang = 'ar'; S.comboFiles = usable;
       if (!text || !lesson.sections.length) {
