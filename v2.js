@@ -46,7 +46,7 @@
 
   var S = {
     session: null, profile: null, files: [], names: {}, ready: false,
-    view: 'home', subject: '', lectureId: '', term: '1', tab: 'teach',
+    view: 'home', subject: '', lectureId: '', term: '1', tab: 'teach', sel: [], selMode: false, selMsg: '', selCopied: '',
     lesson: null, quiz: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '',
     signin: { email: '', password: '', mode: 'in', err: '', info: '', busy: false },
     limit: 60, acctOpen: false, answers: [],
@@ -238,6 +238,17 @@
     for (var i = 0; i < gs.length; i++) if (gs[i].n === n) return gs[i];
     return null;
   }
+  function groupHasVideo(subject, n) {
+    return visible().some(function (x) { return isVideo(x) && x.subject === subject && num(x) === n; });
+  }
+  function selFiles() {
+    return S.sel.map(function (id) { return lectureById(id); }).filter(Boolean);
+  }
+  function selRequestText() {
+    var nums = selFiles().map(function (f) { return partOf(f) ? num(f) + ' جزء ' + partOf(f) : String(num(f)); });
+    var subj = S.subject ? subjLabel(S.subject) : '';
+    return 'عايز فيديو شرح لمحاضرات ' + subj + ' — ' + termName(S.term) + ': محاضرة ' + nums.join('، ') + '.';
+  }
   function chipLabel(g) {
     if (g.n >= 9999) return g.files.length === 1 ? String(g.files[0].title) : g.files.length + ' ملف';
     // a file that covers two lectures keeps both numbers on its chip
@@ -410,13 +421,28 @@
             (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="34" height="34">' : '') +
             '<span>' + esc(subjLabel(n)) + '</span></button>'; }).join('') +
         '</div></div>' +
+        (S.subject ? '<div class="selrow">' +
+          '<button class="btn ghost sm" id="sel-toggle">' + (S.selMode ? 'إلغاء الاختيار' : 'اختار كذا محاضرة') + '</button>' +
+          (S.selMode ? '<span class="hint">دوس على المحاضرات اللي عايز تذاكرها مع بعض</span>' : '') +
+          '</div>' : '') +
+        (S.selMode && S.sel.length ? '<div class="selbar">' +
+          '<span class="selcount">' + S.sel.length + ' محاضرة مختارة</span>' +
+          '<button class="btn ghost sm" id="sel-clear">مسح</button>' +
+          '<button class="btn primary sm" id="sel-video">اطلب فيديو</button>' +
+          '</div>' : '') +
+        (S.selMsg ? '<div class="selmsg"><p>' + esc(S.selMsg) + '</p><div class="actions">' +
+          '<button class="btn sm" id="req-copy">' + (S.selCopied || 'انسخ الكلام') + '</button>' +
+          '<button class="btn ghost sm" id="req-tg">ابعتها على تليجرام</button>' +
+          '</div></div>' : '') +
         '<div class="field"><span class="label">المحاضرة' + (S.subject ? ' · ' + groups.length + ' محاضرة' : '') + '</span>' +
           (S.subject
             ? '<div class="lectures">' + (groups.length ? groups.map(function (g) {
                 var f = g.files[0];
-                return '<button class="chip lecture-pick" data-lec="' + f.id + '" aria-pressed="' + (S.lectureId === f.id) + '" title="' + esc(g.files.map(function (x) { return x.title; }).join(' · ')) + '">' +
+                var picked = S.sel.indexOf(f.id) >= 0;
+                return '<button class="chip lecture-pick' + (picked ? ' picked' : '') + '" data-lec="' + f.id + '" aria-pressed="' + (S.selMode ? picked : S.lectureId === f.id) + '" title="' + esc(g.files.map(function (x) { return x.title; }).join(' · ')) + '">' +
                   '<span class="num">' + (g.n < 9999 ? g.n : '•') + '</span>' +
-                  '<span class="lt">' + esc(chipLabel(g)) + (g.files.length > 1 ? ' · ' + g.files.length + ' ملف' : '') + '</span></button>';
+                  '<span class="lt">' + esc(chipLabel(g)) + (g.files.length > 1 ? ' · ' + g.files.length + ' ملف' : '') + '</span>' +
+                  (groupHasVideo(S.subject, g.n) ? '<span class="vbadge">فيديو</span>' : '') + '</button>';
               }).join('') : '<span class="hint">مفيش محاضرات مرفوعة للمادة دي لسه.</span>') + '</div>'
             : '<span class="hint">اختار مادة الأول وتظهر لك كل محاضراتها.</span>') +
         '</div>' +
@@ -775,11 +801,33 @@
     document.querySelectorAll('[data-sub]').forEach(function (b) {
       b.onclick = function () { S.subject = b.getAttribute('data-sub'); S.lectureId = ''; S.limit = 60; render(); };
     });
+    var stg = document.getElementById('sel-toggle');
+    if (stg) stg.onclick = function () { S.selMode = !S.selMode; S.sel = []; S.selMsg = ''; render(); };
+    var scl = document.getElementById('sel-clear');
+    if (scl) scl.onclick = function () { S.sel = []; S.selMsg = ''; render(); };
+    var sv = document.getElementById('sel-video');
+    if (sv) sv.onclick = function () { S.selMsg = selRequestText(); S.selCopied = ''; render(); };
+    var rc = document.getElementById('req-copy');
+    if (rc) rc.onclick = function () {
+      var txt = S.selMsg;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { S.selCopied = 'اتنسخ'; render(); }, function () { S.selCopied = 'مقدرتش أنسخ'; render(); });
+    };
+    var rt = document.getElementById('req-tg');
+    if (rt) rt.onclick = function () {
+      window.open('https://t.me/share/url?url=' + encodeURIComponent(' ') + '&text=' + encodeURIComponent(S.selMsg), '_blank');
+    };
     document.querySelectorAll('[data-part]').forEach(function (b) {
       b.onclick = function () { S.lectureId = b.getAttribute('data-part'); render(); };
     });
     document.querySelectorAll('[data-lec]').forEach(function (b) {
-      b.onclick = function () { openLecture(b.getAttribute('data-lec')); };
+      b.onclick = function () {
+        if (S.selMode && b.className.indexOf('lecture-pick') >= 0) {
+          var id = b.getAttribute('data-lec'), i = S.sel.indexOf(id);
+          if (i >= 0) S.sel.splice(i, 1); else S.sel.push(id);
+          S.selMsg = ''; render(); return;
+        }
+        openLecture(b.getAttribute('data-lec'));
+      };
     });
     var st = document.getElementById('start-teach');
     if (st) st.onclick = function () { S.view = 'session'; S.tab = 'teach'; render(); teach(); };

@@ -241,3 +241,13 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 /* lecture parts */
 .parts-row{margin:0 0 .8rem}
 .part-chip{font-size:.82rem;padding:.25rem .8rem}
+
+/* lecture selection */
+.selrow{display:flex;align-items:center;gap:.6rem;margin:.2rem 0 .6rem;flex-wrap:wrap}
+.selbar{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.2rem 0 .7rem;padding:.5rem .6rem;border:1px solid rgba(53,255,180,.35);border-radius:12px;background:rgba(53,255,180,.07)}
+.selcount{font-weight:600;font-size:.86rem;color:#eafff6}
+.lecture-pick.picked{border-color:rgba(53,255,180,.9);box-shadow:0 0 0 2px rgba(53,255,180,.35) inset}
+.vbadge{font-size:.62rem;padding:.05rem .35rem;border-radius:6px;background:rgba(53,255,180,.18);color:#9dffd9}
+.selmsg{margin:.2rem 0 .8rem;padding:.6rem .7rem;border:1px solid var(--line);border-radius:12px;background:rgba(11,20,24,.9)}
+.selmsg p{margin:0 0 .5rem;font-size:.9rem;line-height:1.6}
+.btn.sm{font-size:.8rem;padding:.3rem .7rem}
