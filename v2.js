@@ -78,7 +78,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798142478';
+  var BUILD = '1798142541';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1394,7 +1394,11 @@
             (cap ? (left !== null ? 'فاضل ' + left : '') : 'بلا حد يومي') +
             (r.failed_calls ? ' · فشل ' + r.failed_calls : '') +
             ' · بيرجع ' + esc(tzLabel(r.reset_tz)) + '</div>' +
-          ((r.source || r.note) ? '<div class="use-note">' + esc([r.source, r.note].filter(Boolean).join(' — ')) + '</div>' : '') +
+          (function () {
+            var note = [r.source, r.note].filter(Boolean).join(' — ');
+            if (!note && /cloudflare/i.test(String(r.provider || ''))) note = 'الـ12 رقم تقديري مشتق من حصة Neurons، مش حد رسمي معلن من Cloudflare.';
+            return note ? '<div class="use-note">' + esc(note) + '</div>' : '';
+          })() +
         '</div>';
       }).join('') + '</div>' +
       '<div class="actions" style="margin-top:.9rem"><button class="btn ghost sm" id="usage-load">حدّث الأرقام</button></div>' +
