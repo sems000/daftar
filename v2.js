@@ -17,7 +17,13 @@
     'أساسيات الحاسب': 'assets/sub-computer.svg', 'الفيزياء': 'assets/sub-physics.svg',
     'الإلكترونيات': 'assets/sub-electronics.svg'
   };
-  var CAT = { lecture: 'محاضرة', section: 'سكشن', reference: 'مرجع', summary: 'ملخص', past_exam: 'امتحان سابق', video: 'فيديو' };
+  var CAT = { lecture: 'Lecture', section: 'Section', reference: 'Reference', summary: 'Summary', past_exam: 'Past Exam', video: 'Video' };
+  var SUBJ_EN = {
+    'البرمجة': 'Programming', 'اللغة الإنجليزية': 'English', 'الرياضيات': 'Mathematics',
+    'الذكاء الاصطناعي': 'Artificial Intelligence', 'أساسيات الحاسب': 'Computer Basics',
+    'الفيزياء': 'Physics', 'الإلكترونيات': 'Electronics'
+  };
+  function subjLabel(n) { return SUBJ_EN[n] || n; }
 
   var S = {
     session: null, profile: null, files: [], names: {}, ready: false,
@@ -122,7 +128,14 @@
     return SUBJECTS.filter(function (s) { return seen[s.name]; }).map(function (s) { return s.name; })
       .concat(out.filter(function (n) { return !SUBJECTS.some(function (s) { return s.name === n; }); }));
   }
-  function num(f) { var m = /(\d+)/.exec(f.title || ''); return m ? parseInt(m[1], 10) : 9999; }
+  function num(f) {
+    var t = String(f.title || '');
+    var m = /(?:lecture|lab|section|sec|exam|chapter|ch|part)\s*[-#:]?\s*(\d+)/i.exec(t);
+    if (m) return parseInt(m[1], 10);
+    var all = t.match(/\d+/g);
+    if (all && all.length) return parseInt(all[all.length - 1], 10);
+    return 9999;
+  }
   function lecturesOf(subject) {
     return visible().filter(function (f) { return f.category === 'lecture' && f.subject === subject; })
       .sort(function (a, b) { var d = num(a) - num(b); return d || String(a.title).localeCompare(String(b.title), 'ar'); });
@@ -230,14 +243,14 @@
         '<div class="field"><span class="label">المادة</span><div class="chips">' +
           subs.map(function (n) { return '<button class="chip sub-chip" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' +
             (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="34" height="34">' : '') +
-            '<span>' + esc(n) + '</span></button>'; }).join('') +
+            '<span>' + esc(subjLabel(n)) + '</span></button>'; }).join('') +
         '</div></div>' +
         '<div class="field"><span class="label">المحاضرة' + (S.subject ? ' · ' + lects.length + ' محاضرة' : '') + '</span>' +
           (S.subject
             ? '<div class="lectures">' + (lects.length ? lects.map(function (f) {
                 return '<button class="chip lecture-pick" data-lec="' + f.id + '" aria-pressed="' + (S.lectureId === f.id) + '" title="' + esc(f.title) + '">' +
                   '<span class="num">' + (num(f) < 9999 ? num(f) : '•') + '</span>' +
-                  '<span class="lt">' + esc(CAT[f.category] || 'محاضرة') + '</span></button>';
+                  '<span class="lt">' + esc(CAT[f.category] || 'Lecture') + (num(f) < 9999 ? ' ' + num(f) : '') + '</span></button>';
               }).join('') : '<span class="hint">مفيش محاضرات مرفوعة للمادة دي لسه.</span>') + '</div>'
             : '<span class="hint">اختار مادة الأول وتظهر لك كل محاضراتها.</span>') +
         '</div>' +
@@ -259,7 +272,7 @@
     return '<div class="rows">' + list.map(function (f) {
       return '<div class="row" data-lec="' + f.id + '">' +
         '<span class="tag">' + esc(CAT[f.category] || '') + '</span>' +
-        '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(f.subject) + ' · ' + esc(S.names[f.owner_id] || '') + '</small></span>' +
+        '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(subjLabel(f.subject)) + ' · ' + esc(S.names[f.owner_id] || '') + '</small></span>' +
         icon('arrow') + '</div>';
     }).join('') + '</div>';
   }
@@ -277,7 +290,7 @@
       '<div class="filters" style="margin-bottom:1rem">' +
         '<button class="chip" data-sub="" aria-pressed="' + (!S.subject) + '">كل المواد</button>' +
         subs.map(function (n) { return '<button class="chip sub-chip sm" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' +
-          (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="22" height="22">' : '') + '<span>' + esc(n) + '</span></button>'; }).join('') +
+          (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="22" height="22">' : '') + '<span>' + esc(subjLabel(n)) + '</span></button>'; }).join('') +
       '</div>' +
       rowsHTML(list) +
       '</main>';
