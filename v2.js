@@ -705,6 +705,41 @@
     return 'ABCD'.indexOf(String(ch).toUpperCase());
   }
 
+  var SUBJ_SLUG = {
+    'الفيزياء': 'physics', 'البرمجة': 'programming', 'الإلكترونيات': 'electronics',
+    'الرياضيات': 'math', 'أساسيات الحاسب': 'computerbasics', 'اللغة الإنجليزية': 'english',
+    'الذكاء الاصطناعي': 'ai'
+  };
+
+  function bankSlug(f) {
+    if (!f) return null;
+    var t = String(f.title || '');
+    var base = null;
+    if (/physics\s*2/i.test(t)) base = 'physics2';
+    else if (/physics\s*1/i.test(t)) base = 'physics1';
+    else if (SUBJ_SLUG[f.subject]) base = SUBJ_SLUG[f.subject] + String(f.academic_year || '1');
+    if (!base) return null;
+    var n = num(f);
+    if (!(n < 9999)) return null;
+    return base + '_l' + n;
+  }
+
+  async function loadBank(f) {
+    var slug = bankSlug(f);
+    if (!slug) return null;
+    try {
+      var r = await fetch('./exams/' + slug + '.json', { cache: 'no-store' });
+      if (!r.ok) return null;
+      var d = await r.json();
+      var qs = (d.questions || []).filter(function (q) {
+        return q && q.q && q.options && q.options.length >= 2 && typeof q.answer === 'number';
+      }).map(function (q) {
+        return { q: q.q, options: q.options, answer: q.answer, why: q.explain || '' };
+      });
+      return qs.length ? qs : null;
+    } catch (e) { return null; }
+  }
+
   function parseQuiz(text) {
     var lines = String(text || '').replace(/\r/g, '').split('\n');
     var out = [], cur = null;
@@ -759,6 +794,12 @@
     if (!f || S.loading === 'quiz') return;
     S.loading = 'quiz'; S.error = ''; S.quiz = null; S.qi = 0; S.picked = null; S.score = 0; S.quizDone = false; render();
     try {
+      var bank = await loadBank(f);
+      if (bank) {
+        S.quiz = bank.slice(0, 12);
+        S.loading = ''; render();
+        return;
+      }
       var a = around(f);
       var sources = [{ u: await signed(f.storage_path), label: 'المحاضرة' }];
       if (a.sections.length) sources.push({ u: await signed(a.sections[0].storage_path), label: 'السكشن' });

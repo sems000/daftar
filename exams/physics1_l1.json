@@ -1,0 +1,38 @@
+{
+ "lecture": "Physics 1 - Lecture 1",
+ "questions": [
+  {
+   "q": "Which of these is a base quantity in the SI system?",
+   "options": [
+    "Speed",
+    "Area",
+    "Temperature",
+    "Acceleration"
+   ],
+   "answer": 2,
+   "explain": "درجة الحرارة كمية أساسية في النظام الدولي، أما السرعة والمساحة والتسارع فكلها كميات مشتقة منها."
+  },
+  {
+   "q": "What are the dimensions of speed (v) in dimensional analysis?",
+   "options": [
+    "L",
+    "L / T",
+    "L / T²",
+    "M / T"
+   ],
+   "answer": 1,
+   "explain": "السرعة = المسافة ÷ الزمن، فأبعادها طول على زمن L / T. أما L / T² فهي أبعاد التسارع."
+  },
+  {
+   "q": "Which prefix stands for 10⁻⁶?",
+   "options": [
+    "Mega",
+    "Micro",
+    "Kilo",
+    "Nano"
+   ],
+   "answer": 1,
+   "explain": "ميكرو تعني 10 أس سالب 6، وميجا 10 أس 6، وكيلو 10 أس 3، ونانو 10 أس سالب 9."
+  }
+ ]
+}
