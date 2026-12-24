@@ -407,3 +407,10 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 .ubar i{display:block;height:100%;background:var(--acc);border-radius:99px}
 .use-meta{font-size:.78rem;color:var(--muted)}
 .use-note{font-size:.74rem;color:var(--muted);margin-top:.3rem;opacity:.9}
+
+/* a request in the admin list: the link, and whether the email went out */
+.vreq-state{color:var(--muted);font-family:var(--mono);font-size:.7rem;display:block;margin-top:.25rem}
+.vreq-state.warn{color:var(--warn)}
+.vreq-url{background:var(--panel);border:1px solid var(--line-2);border-radius:10px;padding:.4rem .6rem;color:var(--ink);font-family:var(--mono);font-size:.72rem;min-width:200px;direction:ltr}
+.vreq-btns{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;justify-content:flex-end}
+.rev-page .vid{max-width:900px}

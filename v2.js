@@ -32,14 +32,19 @@
   var CAT = { lecture: 'Lecture', section: 'Section', reference: 'Reference', summary: 'Summary', past_exam: 'Past Exam', video: 'Video' };
   /* the library has three kinds: محاضرات، سكاشن، مراجع. Exams, summaries and books
      are all مراجع, so a file that is neither a lecture nor a section is never dropped. */
-  var KINDS = [['lec', 'Lectures'], ['sec', 'Sections'], ['sum', 'Summaries'], ['exam', 'Past Exams'], ['ref', 'References']];
+  var KINDS = [['lec', 'Lectures'], ['sec', 'Sections'], ['sum', 'Summaries'], ['rev', 'Reviews'], ['exam', 'Past Exams'], ['ref', 'References']];
+  /* a review is a finished video that belongs to no single lecture. It is stored as a
+     summary row whose file is an external video, so it is neither a numbered lecture
+     nor a PDF summary, and it gets its own kind so it can be found on its own. */
+  function reviewRow(f) { return !!f && f.category === 'summary' && !!externalUrl(f); }
   function kindOf(f) {
     if (f.category === 'lecture') return 'lec';
     if (f.category === 'section') return 'sec';
-    if (f.category === 'summary') return 'sum';
+    if (f.category === 'summary') return reviewRow(f) ? 'rev' : 'sum';
     if (f.category === 'past_exam') return 'exam';
     return 'ref';
   }
+  function kindTag(f) { return reviewRow(f) ? 'Review' : (CAT[f.category] || ''); }
   var SUBJ_EN = {
     'البرمجة': 'Programming', 'اللغة الإنجليزية': 'English', 'الرياضيات': 'Mathematics',
     'الذكاء الاصطناعي': 'Artificial Intelligence', 'أساسيات الحاسب': 'Computer Basics',
@@ -78,7 +83,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798142541';
+  var BUILD = '1798151234';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -418,7 +423,7 @@
   }
   /* the order a student reads a course in: subject, then kind, then lecture number,
      with the unnumbered files after the numbered ones instead of mixed in */
-  var KIND_RANK = { lec: 0, sec: 1, sum: 2, exam: 3, ref: 4 };
+  var KIND_RANK = { lec: 0, sec: 1, sum: 2, rev: 3, exam: 4, ref: 5 };
   function subjectRank(n) {
     for (var i = 0; i < SUBJECTS.length; i++) if (SUBJECTS[i].name === n) return i;
     return 999;
@@ -498,13 +503,13 @@
 
   async function loadVideoRequests() {
     try {
-      var mine = await sb.from('video_requests').select('id,subject,term,lectures,sentence,status,note,created_at')
+      var mine = await sb.from('video_requests').select('id,subject,term,lectures,sentence,status,note,created_at,video_url,video_title')
         .eq('user_id', S.session.user.id).order('created_at', { ascending: false }).limit(30);
       S.vreq.mine = mine.data || [];
     } catch (e) { S.vreq.mine = []; }
     if (isAdmin()) {
       try {
-        var all = await sb.from('video_requests').select('id,user_id,subject,term,lectures,sentence,status,note,created_at')
+        var all = await sb.from('video_requests').select('id,user_id,subject,term,lectures,sentence,status,note,created_at,video_url,video_title,notified_at,notified_to,notify_error')
           .order('created_at', { ascending: false }).limit(100);
         S.vreq.all = all.data || [];
         var need = [];
@@ -517,11 +522,23 @@
     }
   }
 
+  async function setVreqVideo(id, url) {
+    S.vreq.err = ''; S.vreq.msg = '';
+    url = String(url || '').trim();
+    if (!/^https?:\/\//i.test(url)) { S.vreq.err = 'حط لينك http أو https سليم.'; render(); return; }
+    var r = await sb.from('video_requests').update({ video_url: url, updated_at: new Date().toISOString() }).eq('id', id);
+    if (r.error) { S.vreq.err = r.error.message || 'مش قادر أحفظ اللينك.'; render(); return; }
+    S.vreq.msg = 'اللينك اتحفظ. أول ما تحط الطلب «خلص» الإيميل بيروح لصاحب الطلب لوحده.';
+    await loadVideoRequests(); render();
+  }
+
   async function setVreqStatus(id, status) {
-    S.vreq.err = '';
+    S.vreq.err = ''; S.vreq.msg = '';
     var r = await sb.from('video_requests').update({ status: status, updated_at: new Date().toISOString() }).eq('id', id);
     if (r.error) { S.vreq.err = r.error.message || 'مش قادر أغيّر الحالة.'; render(); return; }
     await loadVideoRequests(); render();
+    // the email is sent by the database after the update lands, so read once more
+    if (status === 'done') setTimeout(function () { loadVideoRequests().then(render); }, 5000);
   }
 
   function selRequestText() {
@@ -1232,7 +1249,7 @@
     var ups = (S.myUploads || []).slice(0, 40);
     var rowOf = function (f) {
       return '<div class="row" data-lec="' + f.id + '">' +
-        '<span class="tag">' + esc(CAT[f.category] || '') + (f.drive ? ' · Drive' : '') + '</span>' +
+        '<span class="tag">' + esc(kindTag(f)) + (f.drive ? ' · Drive' : '') + '</span>' +
         '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(subjLabel(f.subject)) + '</small></span>' +
         starHTML(f) + icon('arrow') + '</div>';
     };
@@ -1276,7 +1293,7 @@
     if (!list.length) return '<div class="empty">' + esc(emptyText || 'لسه مفيش ملفات هنا. أول ما تنشر ملف من «إدارة» هيظهر في المكان ده على طول.') + '</div>';
     return '<div class="rows">' + list.map(function (f) {
       return '<div class="row" data-lec="' + f.id + '">' +
-        '<span class="tag">' + esc(CAT[f.category] || '') + '</span>' +
+        '<span class="tag">' + esc(kindTag(f)) + '</span>' +
         '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(subjLabel(f.subject)) + '</small></span>' +
         starHTML(f) + icon('arrow') + '</div>';
     }).join('') + '</div>';
@@ -1343,16 +1360,31 @@
         '<p class="hint" style="margin-top:.5rem">أي ملف يرفعه طالب بيقف هنا لحد ما تنشره أو ترفضه.</p></div>') +
       '</section>';
   }
+  function userEmail(uid) {
+    for (var i = 0; i < (S.users || []).length; i++) if (S.users[i].id === uid) return String(S.users[i].email || '').trim();
+    return '';
+  }
   function vreqPaneHTML() {
     var list = S.vreq.all || [];
     return '<section class="adm-files">' +
       '<div class="lib-head"><h1>طلبات الفيديو</h1><span class="hint">' + list.length + ' طلب</span></div>' +
       (S.vreq.err ? '<p class="err" style="margin-bottom:.8rem">' + esc(S.vreq.err) + '</p>' : '') +
+      (S.vreq.msg ? '<p class="hint" style="margin-bottom:.8rem;color:var(--acc)">' + esc(S.vreq.msg) + '</p>' : '') +
       (list.length ? '<div class="rows">' + list.map(function (r) {
+        var mail = userEmail(r.user_id);
+        var state = (r.video_url ? 'الفيديو متحط' : 'مفيش لينك فيديو') + ' · ' +
+          (!mail ? 'مفيش إيميل على الحساب'
+            : r.notified_at ? 'الإيميل اتبعت لـ ' + String(r.notified_to || mail) + ' · ' + fmtDay(r.notified_at)
+            : r.notify_error ? 'مفيش إيميل: ' + r.notify_error
+            : 'الإيميل لسه مااتبعتش');
+        var warn = !mail || !!r.notify_error;
         return '<div class="row vreq-row"><span class="tag st-' + (r.status === 'done' ? 'approved' : r.status === 'working' ? 'pending' : 'rejected') + '">' +
             esc(vreqStatus(r.status)) + '</span>' +
-          '<span class="t"><b>' + esc(r.sentence) + '</b><small><b class="who-name">' + esc(S.names[r.user_id] || 'طالب') + '</b> · ' + esc(subjLabel(r.subject)) + ' · ' + fmtDay(r.created_at) + '</small>' + vreqBar(r) + '</span>' +
+          '<span class="t"><b>' + esc(r.sentence) + '</b><small><b class="who-name">' + esc(S.names[r.user_id] || 'طالب') + '</b> · ' + esc(subjLabel(r.subject)) + ' · ' + fmtDay(r.created_at) + '</small>' + vreqBar(r) +
+            '<small class="vreq-state' + (warn ? ' warn' : '') + '">' + esc(state) + '</small></span>' +
           '<span class="vreq-btns">' +
+            '<input class="vreq-url" data-vrequrl="' + esc(r.id) + '" placeholder="لينك الفيديو" value="' + esc(r.video_url || '') + '">' +
+            '<button class="btn sm ghost" data-vreqset="' + esc(r.id) + '">حط اللينك</button>' +
             ['requested', 'working', 'done'].map(function (s) {
               return '<button class="btn sm' + (r.status === s ? ' primary' : ' ghost') + '" data-vreq="' + r.id + '" data-to="' + s + '">' + VREQ_STATUS[s] + '</button>';
             }).join('') +
@@ -1370,7 +1402,7 @@
   }
   function usagePaneHTML() {
     var u = S.usage;
-    var head = '<div class="lib-head"><h1>الاستهلاك</h1><span class="hint">نداءات النهاردة لكل مزوّد</span></div>';
+    var head = '<div class="lib-head"><h1>الاستهلاك</h1><span class="hint" style="flex-basis:100%">محسوبة من نداءات الموقع، مش مقروءة من المزوّد</span></div>';
     if (S.usageBusy && !u) return '<section class="adm-files">' + head + '<div class="empty"><p>بقرا الأرقام…</p></div></section>';
     if (!u || u.err) {
       return '<section class="adm-files">' + head +
@@ -1476,7 +1508,7 @@
         '</div>' +
         '<div class="rows">' + shown.map(function (f) {
           return '<div class="row">' +
-            '<span class="tag">' + esc(CAT[f.category] || '') + (isVideo(f) ? ' · لينك' : '') + '</span>' +
+            '<span class="tag">' + esc(kindTag(f)) + (isVideo(f) ? ' · لينك' : '') + '</span>' +
             '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(subjLabel(f.subject)) + ' · ' + esc(S.names[f.owner_id] || '') + '</small></span>' +
             (ad.confirmDel === f.id
               ? '<button class="btn primary adm-del" data-del="' + f.id + '">متأكد؟</button><button class="btn ghost" data-cancel="1">إلغاء</button>'
@@ -1495,7 +1527,7 @@
     var list = pool.filter(function (f) {
       if (!q && S.subject && f.subject !== S.subject) return false;
       if (!q && S.kind && kindOf(f) !== S.kind) return false;
-      if (isVideo(f)) return false;
+      if (isVideo(f) && !reviewRow(f)) return false;
       if (!q) return true;
       return matchFiles([f], q).length > 0;
     });
@@ -1537,9 +1569,17 @@
       '</main>';
   }
 
+  function reviewHTML(f) {
+    return '<main class="wrap">' +
+      '<div class="lib-head"><button class="btn ghost back-btn" id="back">→ رجوع</button><h1>' + esc(f.title) + '</h1>' +
+      '<span class="hint">' + esc(f.subject) + ' · Review</span></div>' +
+      '<div class="rev-page">' + videoHTML(f) + '</div></main>';
+  }
+
   function sessionHTML() {
     var f = lectureById(S.lectureId);
     if (!f) return '<main class="wrap"><div class="empty">اختار محاضرة الأول.</div></main>';
+    if (reviewRow(f)) return reviewHTML(f);
     var a = around(f);
     var tabs = [['teach', 'الشرح'], ['summaries', 'الملخصات'], ['file', 'الملف'], ['video', 'الفيديو'], ['quiz', 'الأسئلة']];
     var grp = groupOf(f);
@@ -1548,7 +1588,7 @@
         esc(partOf(x) ? 'الجزء ' + partOf(x) : x.title) + '</button>';
     }).join('') + '</div>' : '';
     return '<main class="wrap">' +
-      '<div class="lib-head"><button class="btn ghost back-btn" id="back">→ رجوع</button><h1>' + esc(f.title) + '</h1><span class="hint">' + esc(f.subject) + ' · ' + esc(CAT[f.category] || '') + '</span></div>' +
+      '<div class="lib-head"><button class="btn ghost back-btn" id="back">→ رجوع</button><h1>' + esc(f.title) + '</h1><span class="hint">' + esc(f.subject) + ' · ' + esc(kindTag(f)) + '</span></div>' +
       parts +
       '<div class="session' + ((S.lesson || S.loading === 'teach') ? '' : ' no-rail') + '">' +
         (S.lesson || S.loading === 'teach' ? '<aside class="rail">' +
@@ -1669,6 +1709,42 @@
       '</div>';
   }
 
+  /* one video block for every place a video is played: the lecture's video tab and
+     a review, which has no lecture of its own. */
+  function videoHTML(v) {
+    var ext = externalUrl(v);
+    var ep = extParts(ext);
+    var inner;
+    if (isYouTube(ep.src) || isYouTube(ext)) {
+      inner = '<div class="vid-frame vid-yt"><iframe src="' + esc(ytEmbed(ytId(ep.src) || ytId(ext))) + '" title="' + esc(v.title) + '" ' +
+        'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" ' +
+        'allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+    } else if (!isDrive(ep.src) && ep.src) {
+      inner = '<video controls playsinline preload="metadata" src="' + esc(ep.src) + '"' +
+        (ep.poster ? ' poster="' + esc(ep.poster) + '"' : '') +
+        (ep.drive ? ' data-drive="' + esc(ep.drive) + '"' : '') + '></video>';
+    } else if (isDrive(ext)) {
+      var src = ext.replace('/view', '/preview').replace('/edit', '/preview');
+      if (!/\/preview/.test(src)) src = 'https://drive.google.com/file/d/' + (src.match(/[-\w]{20,}/) || [''])[0] + '/preview';
+      var did = (src.match(/d\/([-\w]{20,})/) || [])[1] || (src.match(/[-\w]{20,}/) || [''])[0];
+      if (ep.poster) did = ep.poster;
+      // a fresh Drive file has no thumbnail for a few minutes, and the bare player
+      // is a black box until it plays; the poster layer keeps that from looking broken
+      inner = '<div class="vid-frame vid-drive" data-src="' + esc(src) + '">' +
+        '<img class="vid-poster" alt="" src="https://lh3.googleusercontent.com/d/' + esc(did) + '=w1000" onerror="this.classList.add(\'none\')">' +
+        '<button class="vid-play" type="button">▶ شغّل الفيديو</button>' +
+        '<span class="vid-cap">' + esc(v.title) + '</span></div>';
+    } else {
+      inner = '<video controls preload="metadata" playsinline' + (ext ? ' src="' + esc(ext) + '"' : '') + '></video>';
+    }
+    var label = (num(v) < 9999 && !reviewRow(v)) ? 'Lecture ' + num(v) : esc(v.title);
+    return '<div class="vid" data-vid="' + esc(v.id) + '">' + inner +
+      '<div class="vid-meta"><b>' + esc(v.title) + '</b>' +
+      '<small>' + (isDrive(ext) ? 'Google Drive · ' : '') + label +
+      (v.size_bytes ? ' · ' + Math.round(v.size_bytes / 1048576) + ' MB' : '') + '</small></div>' +
+      '</div>';
+  }
+
   function paneHTML(f, a) {
     if (S.loading && ((S.loading === 'teach' && S.tab === 'teach') || (S.loading === 'quiz' && S.tab === 'quiz'))) return loaderHTML(S.loading === 'teach' ? 2 : 1);
     if (S.error && S.tab === 'teach') return '<div class="empty">' + esc(S.error) + '</div>';
@@ -1694,38 +1770,7 @@
     if (S.tab === 'file') return '<div id="pdfhost" style="min-height:60vh"></div>';
     if (S.tab === 'video') {
       if (!a.videos.length) return '<div class="empty">مفيش فيديو للمحاضرة دي لسه.</div>';
-      return a.videos.map(function (v) {
-        var ext = externalUrl(v);
-        var ep = extParts(ext);
-        var inner;
-        if (isYouTube(ep.src) || isYouTube(ext)) {
-          inner = '<div class="vid-frame vid-yt"><iframe src="' + esc(ytEmbed(ytId(ep.src) || ytId(ext))) + '" title="' + esc(v.title) + '" ' +
-            'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" ' +
-            'allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
-        } else if (!isDrive(ep.src) && ep.src) {
-          inner = '<video controls playsinline preload="metadata" src="' + esc(ep.src) + '"' +
-            (ep.poster ? ' poster="' + esc(ep.poster) + '"' : '') +
-            (ep.drive ? ' data-drive="' + esc(ep.drive) + '"' : '') + '></video>';
-        } else if (isDrive(ext)) {
-          var src = ext.replace('/view', '/preview').replace('/edit', '/preview');
-          if (!/\/preview/.test(src)) src = 'https://drive.google.com/file/d/' + (src.match(/[-\w]{20,}/) || [''])[0] + '/preview';
-          var did = (src.match(/d\/([-\w]{20,})/) || [])[1] || (src.match(/[-\w]{20,}/) || [''])[0];
-          if (ep.poster) did = ep.poster;
-          // a fresh Drive file has no thumbnail for a few minutes, and the bare player
-          // is a black box until it plays; the poster layer keeps that from looking broken
-          inner = '<div class="vid-frame vid-drive" data-src="' + esc(src) + '">' +
-            '<img class="vid-poster" alt="" src="https://lh3.googleusercontent.com/d/' + esc(did) + '=w1000" onerror="this.classList.add(\'none\')">' +
-            '<button class="vid-play" type="button">▶ شغّل الفيديو</button>' +
-            '<span class="vid-cap">' + esc(v.title) + '</span></div>';
-        } else {
-          inner = '<video controls preload="metadata" playsinline' + (ext ? ' src="' + esc(ext) + '"' : '') + '></video>';
-        }
-        return '<div class="vid" data-vid="' + v.id + '">' + inner +
-          '<div class="vid-meta"><b>' + esc(v.title) + '</b>' +
-          '<small>' + (isDrive(ext) ? 'Google Drive · ' : '') + (num(v) < 9999 ? 'Lecture ' + num(v) : esc(v.title)) +
-          (v.size_bytes ? ' · ' + Math.round(v.size_bytes / 1048576) + ' MB' : '') + '</small></div>' +
-          '</div>';
-      }).join('');
+      return a.videos.map(videoHTML).join('');
     }
     if (S.tab === 'quiz') {
       if (S.quiz === null) return '<div class="empty">جاهز؟ هجيبلك أسئلة من المحاضرة والسكاشن والامتحانات السابقة، سؤال ورا سؤال، وفي الآخر نتيجتك.' +
@@ -2108,6 +2153,13 @@
     document.querySelectorAll('[data-vreq]').forEach(function (b) {
       b.onclick = function () { setVreqStatus(b.getAttribute('data-vreq'), b.getAttribute('data-to')); };
     });
+    document.querySelectorAll('[data-vreqset]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-vreqset');
+        var inp = document.querySelector('[data-vrequrl="' + id + '"]');
+        setVreqVideo(id, inp ? inp.value : '');
+      };
+    });
     var rc = document.querySelector('[data-reject-cancel]');
     if (rc) rc.onclick = function () { S.rejectFor = ''; S.rejectWhy = ''; render(); };
     document.querySelectorAll('[data-open]').forEach(function (b) {
@@ -2303,7 +2355,7 @@
     var pool = q ? yearFiles() : visible();
     var list = pool.filter(function (f) {
       if (!q && S.subject && f.subject !== S.subject) return false;
-      if (isVideo(f)) return false;
+      if (isVideo(f) && !reviewRow(f)) return false;
       if (!q) return true;
       return matchFiles([f], q).length > 0;
     });
