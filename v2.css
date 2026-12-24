@@ -228,3 +228,6 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 #pdfhost .pdfv-stage{flex:1 1 auto;min-height:0;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:8px;background:#e9eef2;-webkit-overflow-scrolling:touch}
 #pdfhost .pdfv-column{display:flex;flex-direction:column;align-items:center;gap:10px}
 #pdfhost .pdfv-page-slot{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+
+#pdfhost .pdfv-count,#pdfhost .pdfv-page,#pdfhost .pdfv-zoom{direction:ltr;unicode-bidi:plaintext}
+#pdfhost .pdfv-bar{row-gap:6px}
