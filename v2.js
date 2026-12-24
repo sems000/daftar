@@ -344,7 +344,8 @@
     return '<main class="wrap">' +
       '<div class="lib-head"><h1>إدارة</h1><span class="hint">' + lects.length + ' محاضرة · ' + visible().length + ' ملف في سنتك</span></div>' +
 
-      '<section class="hero" style="max-width:820px">' +
+      '<div class="adm-cards">' +
+      '<section class="hero">' +
         '<p class="eyebrow">نشر فيديو من لينك</p>' +
         '<h1 style="font-size:clamp(1.2rem,1rem + .8vw,1.7rem)">حط اللينك، اختار المحاضرة، انشر</h1>' +
         '<div class="field"><span class="label">لينك الفيديو (mp4)</span>' +
@@ -358,7 +359,7 @@
         (p.msg ? '<p class="hint" style="margin-top:.8rem;color:var(--acc)">' + esc(p.msg) + '</p>' : '') +
       '</section>' +
 
-      '<section class="hero" style="max-width:820px;margin-top:1rem">' +
+      '<section class="hero">' +
         '<p class="eyebrow">فيديو من لينك خارجي</p>' +
         '<h1 style="font-size:clamp(1.2rem,1rem + .8vw,1.7rem)">لينك Google Drive أو mp4، من غير رفع</h1>' +
         '<div class="field"><span class="label">لينك الفيديو</span>' +
@@ -371,10 +372,11 @@
         (ad.err ? '<p class="err" style="margin-top:.8rem">' + esc(ad.err) + '</p>' : '') +
         (ad.msg ? '<p class="hint" style="margin-top:.8rem;color:var(--acc)">' + esc(ad.msg) + '</p>' : '') +
       '</section>' +
+      '</div>' +
 
-      '<section style="margin-top:1.6rem">' +
+      '<section class="adm-files">' +
         '<div class="lib-head"><h1>الملفات</h1><span class="hint">' + all.length + ' نتيجة' + (all.length > shown.length ? ' · بيظهر ' + shown.length : '') + '</span></div>' +
-        '<div class="field" style="max-width:520px"><span class="label">دوّر على ملف</span>' +
+        '<div class="field adm-search"><span class="label">دوّر على ملف</span>' +
           '<input id="adm-q" value="' + esc(ad.q) + '" placeholder="اسم الملف أو المادة" ' +
           'style="width:100%;background:rgba(6,11,14,.9);border:1px solid var(--line-2);border-radius:12px;padding:.6rem .9rem;color:var(--ink);font-family:var(--mono);font-size:.85rem;outline:0">' +
         '</div>' +
