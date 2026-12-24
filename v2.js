@@ -622,7 +622,7 @@
         '<h1>نذاكر إيه النهاردة؟</h1>' +
         '<p class="lede">اختار المادة والمحاضرة، والمساعد يشرحلك هي بنفسه، وبعدها يفتحلك الملف والفيديو والأسئلة في نفس المكان.</p>' +
         '<div class="field"><span class="label">السنة الأولى</span>' + termBar() + '</div>' +
-        '<div class="field"><span class="label">المادة</span><div class="chips">' +
+        '<div class="field"><span class="label">المادة</span><div class="chips subj-grid">' +
           subs.map(function (n) { return '<button class="chip sub-chip" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' +
             (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="34" height="34">' : '') +
             '<span>' + esc(subjLabel(n)) + '</span></button>'; }).join('') +
