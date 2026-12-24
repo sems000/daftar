@@ -954,9 +954,12 @@
     var n = num(f);
     var exact = a.sections.filter(function (x) { return num(x) === n; });
     if (exact.length) return exact[0];
-    return a.sections.slice().sort(function (x, y) {
+    var near = a.sections.slice().sort(function (x, y) {
       return Math.abs(num(x) - n) - Math.abs(num(y) - n);
     })[0];
+    /* a wrong section skews every question in the exam, so a section more than one
+       lecture away is worse than no section at all */
+    return Math.abs(num(near) - n) <= 1 ? near : null;
   }
 
   async function examRun() {
