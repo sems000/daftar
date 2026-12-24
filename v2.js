@@ -23,7 +23,7 @@
     view: 'home', subject: '', lectureId: '', tab: 'teach',
     lesson: null, quiz: null, loading: '', error: '', q: '',
     signin: { email: '', password: '', mode: 'in', err: '', busy: false },
-    chat: [], chatBusy: false
+    chat: [], chatBusy: false, recovery: false, recPass: '', recErr: '', recBusy: false
   };
   var urls = {};
   var root = document.getElementById('app');
@@ -61,7 +61,16 @@
     return out;
   }
 
+  function isRecoveryLink() {
+    var h = location.hash || '';
+    return /(^|[#&])type=recovery/.test(h) || /(^|[#&])type=invite/.test(h);
+  }
+
   async function boot() {
+    if (isRecoveryLink()) S.recovery = true;
+    sb.auth.onAuthStateChange(function (evt) {
+      if (evt === 'PASSWORD_RECOVERY') { S.recovery = true; render(); }
+    });
     if (DEMO) {
       S.session = { access_token: 'demo', user: { id: 'demo' } };
       S.profile = { display_name: 'محمد', role: 'student', academic_year: '1' };
@@ -161,6 +170,39 @@
       '<span class="pill">' + icon('book') + 'سنة ' + esc(myYear()) + '</span>' +
       '<button class="avatar" id="who" title="' + esc(S.profile ? S.profile.display_name : '') + '">' + esc(initials) + '</button>' +
       '</div></header>';
+  }
+
+  function recoveryHTML() {
+    return '<div class="gate"><div class="card">' +
+      '<p class="eyebrow">يلا نذاكر</p>' +
+      '<h1>اختار باسورد جديد</h1>' +
+      '<p class="hint" style="margin:0 0 .6rem">اكتب باسورد جديد لحسابك، وبعدها تدخل بيه عادي.</p>' +
+      '<label>الباسورد الجديد</label><input id="r-pass" type="password" autocomplete="new-password">' +
+      '<label>تاني مرة</label><input id="r-pass2" type="password" autocomplete="new-password">' +
+      (S.recErr ? '<p class="err">' + esc(S.recErr) + '</p>' : '') +
+      '<div class="actions"><button class="btn primary" id="r-go"' + (S.recBusy ? ' disabled' : '') + '>' + (S.recBusy ? 'لحظة…' : 'احفظ الباسورد') + '</button></div>' +
+      '</div></div>';
+  }
+
+  function wireRecovery() {
+    var go = document.getElementById('r-go');
+    if (!go) return;
+    go.onclick = async function () {
+      var a = (document.getElementById('r-pass') || {}).value || '';
+      var b = (document.getElementById('r-pass2') || {}).value || '';
+      if (a.length < 6) { S.recErr = 'الباسورد لازم ٦ حروف على الأقل.'; render(); return; }
+      if (a !== b) { S.recErr = 'الباسوردين مش زي بعض.'; render(); return; }
+      S.recBusy = true; S.recErr = ''; render();
+      var r = await sb.auth.updateUser({ password: a });
+      S.recBusy = false;
+      if (r.error) { S.recErr = r.error.message; render(); return; }
+      S.recovery = false;
+      history.replaceState(null, '', location.pathname);
+      var g = await sb.auth.getSession();
+      S.session = g.data.session || null;
+      if (S.session) await loadAll();
+      render();
+    };
   }
 
   function gateHTML() {
@@ -314,6 +356,7 @@
 
   function render() {
     if (!S.ready) { root.innerHTML = '<div class="loader" style="min-height:70vh"><div class="spin"></div></div>'; return; }
+    if (S.recovery) { root.innerHTML = '<div class="bg"><div class="grid"></div><div class="glow"></div><div class="scan"></div></div>' + recoveryHTML(); wireRecovery(); return; }
     if (!S.session) { root.innerHTML = '<div class="bg"><div class="grid"></div><div class="glow"></div><div class="scan"></div></div>' + gateHTML(); wireGate(); return; }
     var body = S.view === 'library' ? libraryHTML() : S.view === 'session' ? sessionHTML() : homeHTML();
     root.innerHTML = '<div class="bg"><div class="grid"></div><div class="glow"></div><div class="scan"></div></div>' + header() + body;
