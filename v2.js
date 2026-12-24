@@ -32,7 +32,7 @@
   var CAT = { lecture: 'Lecture', section: 'Section', reference: 'Reference', summary: 'Summary', past_exam: 'Past Exam', video: 'Video' };
   /* the library has three kinds: محاضرات، سكاشن، مراجع. Exams, summaries and books
      are all مراجع, so a file that is neither a lecture nor a section is never dropped. */
-  var KINDS = [['lec', 'محاضرات'], ['sec', 'سكاشن'], ['sum', 'ملخصات'], ['exam', 'امتحانات سابقة'], ['ref', 'مراجع']];
+  var KINDS = [['lec', 'Lectures'], ['sec', 'Sections'], ['sum', 'Summaries'], ['exam', 'Past Exams'], ['ref', 'References']];
   function kindOf(f) {
     if (f.category === 'lecture') return 'lec';
     if (f.category === 'section') return 'sec';
@@ -1119,7 +1119,7 @@
     var more = list.length - shown.length;
     return '<main class="wrap">' +
       '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + (q || S.subject ? list.length + ' نتيجة من ' + countsLabel(pool) : countsLabel(pool)) + '</span>' +
-        '<button class="btn ghost sm" id="up-open">' + (S.upOpen ? 'اقفل الرفع' : 'ارفع ملف') + '</button></div>' +
+        '<button class="btn ghost sm" id="up-open">' + (S.upOpen ? 'Close' : 'Upload') + '</button></div>' +
       (S.upOpen ? uploadHTML() : '') +
       '<div style="margin-bottom:.7rem">' + (q ? '<p class="hint" id="scope-note">بيدوّر في الترمين وفي الأنواع الأربعة — البحث مش متقيد بترم ولا بنوع ملف.</p>' : termBar()) + '</div>' +
       (q ? '' : (function () {
@@ -1127,18 +1127,18 @@
         var kc = { lec: 0, sec: 0, exam: 0, ref: 0 };
         kp.forEach(function (f) { kc[kindOf(f)]++; });
         return '<div class="filters kind-row" style="margin-bottom:.6rem">' +
-          '<button class="chip kind-chip" data-kind="" aria-pressed="' + (!S.kind) + '">الكل <span class="cnt">' + kp.length + '</span></button>' +
+          '<button class="chip kind-chip" data-kind="" aria-pressed="' + (!S.kind) + '">All <span class="cnt">' + kp.length + '</span></button>' +
           KINDS.map(function (k) {
             return '<button class="chip kind-chip" data-kind="' + k[0] + '" aria-pressed="' + (S.kind === k[0]) + '">' + k[1] + ' <span class="cnt">' + kc[k[0]] + '</span></button>';
           }).join('') + '</div>';
       })()) +
       '<div class="filters" style="margin-bottom:1rem">' +
-        '<button class="chip" data-sub="" aria-pressed="' + (!S.subject) + '">كل المواد</button>' +
+        '<button class="chip" data-sub="" aria-pressed="' + (!S.subject) + '">All Subjects</button>' +
         subs.map(function (n) { return '<button class="chip sub-chip sm" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' +
           (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="22" height="22">' : '') + '<span>' + esc(subjLabel(n)) + '</span></button>'; }).join('') +
       '</div>' +
       '<div class="actions" style="margin:0 0 .9rem"><button class="btn' + (S.libOpen || q ? ' ghost' : ' primary') + '" id="lib-open">' +
-        (S.libOpen || q ? 'اقفل الملفات' : 'الملفات · ' + list.length) + '</button>' +
+        (S.libOpen || q ? 'Close' : 'Files · ' + list.length) + '</button>' +
         (S.libOpen || q ? '' : '<span class="hint">دوس تشوف كل الملفات في ' + esc(termName(S.term)) + '</span>') + '</div>' +
       ((S.libOpen || q) ? ((q && !list.length
         ? '<div class="empty"><p>مفيش حاجة اسمها «' + esc(S.q.trim()) + '» في مكتبتك. البحث بيدوّر في أسماء الملفات والمواد وعناوين المحاضرات، مش جوّه الـ PDF. جرّب كلمة تانية أو مادة من دول:</p>' +
@@ -1147,10 +1147,10 @@
             return '<button class="chip sub-chip sm" data-sub="' + esc(n) + '">' + esc(subjLabel(n)) + '</button>';
           }).join('') + '</div>' +
           '<p class="hint" style="margin-top:.7rem">أو شوف أحدث الملفات في ' + esc(termName(S.term)) + ' من غير بحث.</p>' +
-          '<div class="actions" style="justify-content:center"><button class="btn ghost sm" id="clear-q">امسح البحث</button></div></div>'
+          '<div class="actions" style="justify-content:center"><button class="btn ghost sm" id="clear-q">Clear search</button></div></div>'
         : rowsHTML(shown, '')) +
       (more > 0 ? '<div class="actions" style="margin-top:.9rem;justify-content:center">' +
-        '<button class="btn ghost" id="more-files">شوف ' + Math.min(60, more) + ' كمان · فاضل ' + more + '</button></div>' : '')) : '') +
+        '<button class="btn ghost" id="more-files">Show ' + Math.min(60, more) + ' more · ' + more + ' left</button></div>' : '')) : '') +
       '</main>';
   }
 
@@ -1907,7 +1907,7 @@
     if (stale && stale.parentElement && stale.parentElement.parentElement === host.parentElement) stale.parentElement.remove();
     var holder = document.createElement('div');
     holder.innerHTML = rowsHTML(shown, q ? 'مفيش نتائج لـ «' + S.q.trim() + '».' : '') + (more > 0 ? '<div class="actions" style="margin-top:.9rem;justify-content:center">' +
-      '<button class="btn ghost" id="more-files">شوف ' + Math.min(60, more) + ' كمان · فاضل ' + more + '</button></div>' : '');
+      '<button class="btn ghost" id="more-files">Show ' + Math.min(60, more) + ' more · ' + more + ' left</button></div>' : '');
     host.replaceWith(holder);
     document.querySelectorAll('[data-lec]').forEach(function (b) { b.onclick = function () { openLecture(b.getAttribute('data-lec')); }; });
     var mf = document.getElementById('more-files');
