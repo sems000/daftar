@@ -83,7 +83,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798151500';
+  var BUILD = '1798152000';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1496,13 +1496,13 @@
       '<section class="hero">' +
         '<p class="eyebrow">نشر فيديو من لينك</p>' +
         '<h1 style="font-size:clamp(1.2rem,1rem + .8vw,1.7rem)">حط اللينك، اختار المحاضرة، انشر</h1>' +
-        '<div class="field"><span class="label">لينك الفيديو (mp4)</span>' +
+        '<div class="field"><span class="label">لينك الفيديو (يوتيوب أو mp4)</span>' +
           '<input id="pub-url" value="' + esc(p.url) + '" placeholder="https://…/lecture.mp4" ' +
           'style="width:100%;background:var(--panel);border:1px solid var(--line-2);border-radius:12px;padding:.65rem .9rem;color:var(--ink);font-family:var(--mono);font-size:.85rem;outline:0">' +
         '</div>' +
         '<div class="field"><span class="label">المحاضرة</span>' + sel + '</div>' +
         '<div class="actions"><button class="btn primary" id="pub-go"' + (p.busy ? ' disabled' : '') + '>' + (p.busy ? 'بنشر…' : 'انشر الفيديو') + '</button>' +
-          '<span class="hint">بينزل الفيديو على السيرفر وبيضيفه للمحاضرة كفيديو.</span></div>' +
+          '<span class="hint">يوتيوب بيتشغّل بمشغّل يوتيوب على الصفحة. mp4 بينزل على السيرفر.</span></div>' +
         (p.err ? '<p class="err" style="margin-top:.8rem">' + esc(p.err) + '</p>' : '') +
         (p.msg ? '<p class="hint" style="margin-top:.8rem;color:var(--acc)">' + esc(p.msg) + '</p>' : '') +
       '</section>' +
@@ -2666,28 +2666,16 @@
     return u;
   }
 
-  async function addExternalVideo() {
-    var ad = S.adm;
-    ad.err = ''; ad.msg = '';
-    var u = String(ad.url || '').trim();
-    if (!/^https?:\/\//i.test(u)) { ad.err = 'حط لينك http أو https سليم.'; render(); return; }
-    if (!ad.lecture) { ad.err = 'اختار المحاضرة الأول.'; render(); return; }
-    var lec = lectureById(ad.lecture);
-    if (!lec) { ad.err = 'المحاضرة مش موجودة.'; render(); return; }
-    var extUrl = '';
-    if (isYouTube(u)) {
-      var yid = ytId(u);
-      if (!yid) { ad.err = 'اللينك ده مش فيديو يوتيوب مفهوم.'; render(); return; }
-      extUrl = ytEmbed(yid);
-    } else if (isDrive(u)) {
-      extUrl = drivePreview(u);
-    } else if (/\.(mp4|webm|m4v)(\?|$)/i.test(u)) {
-      extUrl = u;
-    } else {
-      ad.err = 'اللينك لازم يكون يوتيوب أو Google Drive أو ملف فيديو مباشر.';
-      render(); return;
-    }
-    ad.busy = true; render();
+  /* a link that stays where it is and plays inside the site: YouTube in YouTube's own
+     player, Drive in Drive's, and a direct mp4 as a plain video element. Anything else
+     is not a video this page can play. */
+  function externalFrom(u) {
+    if (isYouTube(u)) { var id = ytId(u); return id ? ytEmbed(id) : ''; }
+    if (isDrive(u)) return drivePreview(u);
+    if (/\.(mp4|webm|m4v)(\?|#|$)/i.test(u)) return u;
+    return '';
+  }
+  async function insertExternal(lec, extUrl) {
     var row = {
       title: lec.title, subject: lec.subject, category: 'video', academic_year: lec.academic_year,
       owner_id: S.session.user.id, storage_path: 'external:' + extUrl, size_bytes: 0
@@ -2697,6 +2685,24 @@
       row.category = 'lecture';
       r = await sb.from('files').insert([row]).select();
     }
+    return r;
+  }
+
+  async function addExternalVideo() {
+    var ad = S.adm;
+    ad.err = ''; ad.msg = '';
+    var u = String(ad.url || '').trim();
+    if (!/^https?:\/\//i.test(u)) { ad.err = 'حط لينك http أو https سليم.'; render(); return; }
+    if (!ad.lecture) { ad.err = 'اختار المحاضرة الأول.'; render(); return; }
+    var lec = lectureById(ad.lecture);
+    if (!lec) { ad.err = 'المحاضرة مش موجودة.'; render(); return; }
+    var extUrl = externalFrom(u);
+    if (!extUrl) {
+      ad.err = 'اللينك لازم يكون يوتيوب أو Google Drive أو ملف فيديو مباشر.';
+      render(); return;
+    }
+    ad.busy = true; render();
+    var r = await insertExternal(lec, extUrl);
     ad.busy = false;
     if (r.error) { ad.err = r.error.message || 'مش قادر أضيف الفيديو.'; render(); return; }
     ad.msg = 'اتضاف الفيديو على «' + lec.title + '»';
@@ -2723,6 +2729,25 @@
     p.err = ''; p.msg = '';
     if (!p.url || !/^https?:\/\//i.test(p.url)) { p.err = 'حط لينك http أو https سليم.'; render(); return; }
     if (!p.lecture) { p.err = 'اختار المحاضرة الأول.'; render(); return; }
+    var lec = lectureById(p.lecture);
+    if (!lec) { p.err = 'المحاضرة مش موجودة.'; render(); return; }
+    // a YouTube link plays in YouTube's own player and never gets downloaded; the same
+    // goes for Drive. Only a direct video file is pulled onto the server.
+    var ext = externalFrom(p.url.trim());
+    if (ext) {
+      p.busy = true; render();
+      var ex = await insertExternal(lec, ext);
+      p.busy = false;
+      if (ex.error) { p.err = ex.error.message || 'مش قادر أنشر الفيديو.'; render(); return; }
+      p.msg = 'اتنشر على «' + lec.title + '» — ' + (isYouTube(p.url) ? 'بيتشغّل بمشغّل يوتيوب' : 'بيتشغّل من مكانه');
+      p.url = '';
+      await loadAll(); render();
+      return;
+    }
+    if (!/\.(mp4|webm|m4v)(\?|#|$)/i.test(p.url.trim())) {
+      p.err = 'اللينك لازم يكون يوتيوب أو Google Drive أو ملف mp4 مباشر.';
+      render(); return;
+    }
     p.busy = true; render();
     try {
       // prefer the server endpoint: it streams and never holds the video in memory
