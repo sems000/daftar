@@ -193,7 +193,7 @@
     var uid = S.session.user.id;
     var p = await sb.from('profiles_with_year').select('id,display_name,role,academic_year').eq('id', uid).maybeSingle();
     S.profile = p.data || null;
-    var f = await sb.from('files').select('id,title,subject,category,academic_year,owner_id,storage_path,size_bytes,created_at').order('created_at', { ascending: false });
+    var f = await sb.from('files').select('id,title,subject,category,academic_year,owner_id,storage_path,size_bytes,created_at,status,reject_reason').order('created_at', { ascending: false });
     S.files = f.data || [];
     var ids = [];
     S.files.forEach(function (x) { if (x.owner_id && ids.indexOf(x.owner_id) < 0) ids.push(x.owner_id); });
@@ -229,9 +229,9 @@
       return String(f.academic_year) === myYear();
     });
   }
-  function isPending(f) { return /(^|\/)pending\//.test(String((f && f.storage_path) || '')); }
+  function isPending(f) { return String((f && f.status) || '') === 'pending'; }
   function visible() {
-    return yearFiles().filter(function (f) { return !isPending(f) && termOf(f.subject) === S.term; });
+    return yearFiles().filter(function (f) { return !isPending(f) && f.status !== 'rejected' && termOf(f.subject) === S.term; });
   }
   function subjectList() {
     var seen = {}, out = [];
@@ -534,7 +534,7 @@
     if (up.error) { u.busy = false; u.err = up.error.message || 'مش قادر أرفع الملف.'; render(); return; }
     var ins = await sb.from('files').insert({
       title: title, subject: u.subject, category: CAT_OF_KIND[u.kind] || 'lecture',
-      academic_year: 1, owner_id: uid, storage_path: path, size_bytes: file.size
+      academic_year: 1, owner_id: uid, storage_path: path, size_bytes: file.size, status: 'pending'
     }).select('id').single();
     if (ins.error) {
       await sb.storage.from('library').remove([path]);
@@ -571,7 +571,7 @@
     var from = f.storage_path, to = from.replace(/\/pending\//, '/');
     var mv = await sb.storage.from('library').move(from, to);
     if (mv.error) { S.adm.err = mv.error.message || 'مش قادر أنقل الملف.'; render(); return; }
-    var r = await sb.from('files').update({ storage_path: to }).eq('id', id);
+    var r = await sb.from('files').update({ storage_path: to, status: 'approved' }).eq('id', id);
     if (r.error) {
       await sb.storage.from('library').move(to, from);
       S.adm.err = r.error.message || 'مش قادر أنشر الملف.'; render(); return;
@@ -583,12 +583,16 @@
   async function rejectFile(id) {
     var f = lectureById(id);
     if (!f) return;
+    var why = window.prompt('سبب الرفض (هيظهر للطالب في «رفعاتي»):', 'الملف مش تابع للمادة أو مكرر');
+    if (why === null) return;
     S.adm.err = ''; S.adm.msg = '';
-    var rm = await sb.storage.from('library').remove([f.storage_path]);
-    if (rm.error) { S.adm.err = rm.error.message || 'مش قادر أمسح الملف من المخزن.'; render(); return; }
-    var r = await sb.from('files').delete().eq('id', id);
-    if (r.error) { S.adm.err = r.error.message || 'مش قادر أمسح السطر.'; render(); return; }
-    S.adm.msg = 'اترفض واتمسح: ' + f.title;
+    if (f.storage_path) {
+      var rm = await sb.storage.from('library').remove([f.storage_path]);
+      if (rm.error) { S.adm.err = rm.error.message || 'مش قادر أمسح الملف من المخزن.'; render(); return; }
+    }
+    var r = await sb.from('files').update({ status: 'rejected', reject_reason: String(why || '').trim() || 'مرفوض' }).eq('id', id);
+    if (r.error) { S.adm.err = r.error.message || 'مش قادر أسجل الرفض.'; render(); return; }
+    S.adm.msg = 'اترفض: ' + f.title;
     await loadAll(); render();
   }
 
