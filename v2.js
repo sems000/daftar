@@ -69,7 +69,7 @@
     adm: { q: '', url: '', lecture: '', busy: false, msg: '', err: '', limit: 30, confirmDel: '' },
     admTab: 'files', users: [], libOpen: false, upOpen: false,
     up: { kind: 'lec', subject: '', no: '', title: '', busy: false, err: '', msg: '' },
-    usage: null, usageBusy: false
+    usage: null, usageBusy: false, favs: {}, myOpens: [], myUploads: [], acctBusy: false
   };
   var urls = {};
   var root = document.getElementById('app');
@@ -203,6 +203,16 @@
         S.users = (u && u.data) || [];
       } catch (e) { S.users = []; }
     }
+    S.favs = {}; S.myOpens = []; S.myUploads = [];
+    try {
+      var fv = await sb.from('favorites').select('file_id').eq('user_id', uid);
+      (fv.data || []).forEach(function (x) { S.favs[x.file_id] = 1; });
+    } catch (e) {}
+    try {
+      var op = await sb.from('file_opens').select('file_id,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(20);
+      S.myOpens = op.data || [];
+    } catch (e) {}
+    S.myUploads = (S.files || []).filter(function (x) { return x.owner_id === uid; });
     if (ids.length) {
       var d = await sb.from('directory').select('id,display_name').in('id', ids);
       (d.data || []).forEach(function (x) { S.names[x.id] = x.display_name; });
@@ -919,13 +929,85 @@
       '</main>';
   }
 
+  function starHTML(f) {
+    return '<button class="star" data-fav="' + f.id + '" aria-pressed="' + (S.favs[f.id] ? 'true' : 'false') +
+      '" aria-label="نجمة" title="نجمة">' + (S.favs[f.id] ? '★' : '☆') + '</button>';
+  }
+
+  async function toggleFav(id) {
+    var on = !!S.favs[id];
+    if (on) delete S.favs[id]; else S.favs[id] = 1;
+    render();
+    try {
+      var r = on
+        ? await sb.from('favorites').delete().eq('user_id', S.session.user.id).eq('file_id', id)
+        : await sb.from('favorites').insert({ user_id: S.session.user.id, file_id: id });
+      if (r.error) throw r.error;
+    } catch (e) {
+      if (on) S.favs[id] = 1; else delete S.favs[id];
+      render();
+    }
+  }
+
+  function recordOpen(id, kind) {
+    try {
+      var q = sb.from('file_opens').insert({ user_id: S.session.user.id, file_id: id, kind: kind || 'open' });
+      if (q && q.then) q.then(function () {}, function () {});
+    } catch (e) {}
+  }
+
+  function myStatus(f) {
+    if (isPending(f)) return { k: 'pending', t: 'مستني المراجعة', c: '' };
+    if (f.status === 'rejected') return { k: 'rejected', t: 'مرفوض', c: f.reject_reason || '' };
+    return { k: 'approved', t: 'منشور', c: '' };
+  }
+
+  function accountHTML() {
+    var opens = (S.myOpens || []).map(function (o) { return { o: o, f: lectureById(o.file_id) }; })
+      .filter(function (x) { return !!x.f; }).slice(0, 20);
+    var favs = (S.files || []).filter(function (f) { return S.favs[f.id] && !isPending(f); }).slice(0, 40);
+    var ups = (S.myUploads || []).slice(0, 40);
+    var rowOf = function (f) {
+      return '<div class="row" data-lec="' + f.id + '">' +
+        '<span class="tag">' + esc(CAT[f.category] || '') + '</span>' +
+        '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(subjLabel(f.subject)) + '</small></span>' +
+        starHTML(f) + icon('arrow') + '</div>';
+    };
+    var p = S.profile || {};
+    return '<main class="wrap acct-page">' +
+      '<div class="lib-head"><h1>حسابي</h1><button class="btn ghost sm" id="acct-back">→ رجوع</button></div>' +
+      '<section class="hero acct-card">' +
+        '<p class="acct-name">' + esc(p.display_name || 'حسابك') + '</p>' +
+        '<p class="hint">' + esc((S.session && S.session.user && S.session.user.email) || '') + ' · سنة ' + esc(myYear()) + '</p>' +
+        '<div class="actions" style="margin-top:.8rem">' +
+          '<button class="btn primary sm" id="acct-up">ارفع ملف</button>' +
+          '<button class="btn ghost sm" id="acct-out">تسجيل الخروج</button></div>' +
+        (S.upOpen ? uploadHTML() : '') +
+      '</section>' +
+      '<section class="acct-sec"><div class="lib-head"><h1>ملفاتي</h1><span class="hint">آخر ' + opens.length + '</span></div>' +
+        (opens.length ? '<div class="rows">' + opens.map(function (x) { return rowOf(x.f); }).join('') + '</div>'
+          : '<div class="empty"><p>لسه ما فتحتش ملف. أي ملف تفتحه هيظهر هنا.</p></div>') + '</section>' +
+      '<section class="acct-sec"><div class="lib-head"><h1>المفضلة</h1><span class="hint">' + favs.length + '</span></div>' +
+        (favs.length ? '<div class="rows">' + favs.map(rowOf).join('') + '</div>'
+          : '<div class="empty"><p>مفيش ملفات في المفضلة. دوس النجمة ☆ على أي ملف يتحفظ هنا.</p></div>') + '</section>' +
+      '<section class="acct-sec"><div class="lib-head"><h1>رفعاتي</h1><span class="hint">' + ups.length + '</span></div>' +
+        (ups.length ? '<div class="rows">' + ups.map(function (f) {
+          var st = myStatus(f);
+          return '<div class="row"><span class="tag st-' + st.k + '">' + esc(st.t) + '</span>' +
+            '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(subjLabel(f.subject)) + ' · ' + fmtDay(f.created_at) +
+            (st.c ? ' · ' + esc(st.c) : '') + '</small></span></div>';
+        }).join('') + '</div>'
+          : '<div class="empty"><p>لسه ما رفعتش حاجة. أول ملف ترفعه هيظهر هنا وحالته معاه.</p></div>') + '</section>' +
+      '</main>';
+  }
+
   function rowsHTML(list, emptyText) {
     if (!list.length) return '<div class="empty">' + esc(emptyText || 'لسه مفيش ملفات هنا. أول ما تنشر ملف من «إدارة» هيظهر في المكان ده على طول.') + '</div>';
     return '<div class="rows">' + list.map(function (f) {
       return '<div class="row" data-lec="' + f.id + '">' +
         '<span class="tag">' + esc(CAT[f.category] || '') + '</span>' +
         '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(subjLabel(f.subject)) + '</small></span>' +
-        icon('arrow') + '</div>';
+        starHTML(f) + icon('arrow') + '</div>';
     }).join('') + '</div>';
   }
 
@@ -1577,7 +1659,7 @@
     if (!S.ready) { root.innerHTML = '<div class="loader" style="min-height:70vh"><div class="spin"></div></div>'; return; }
     if (S.recovery) { root.innerHTML = '' + recoveryHTML(); wireRecovery(); return; }
     if (!S.session) { root.innerHTML = '' + gateHTML(); wireGate(); return; }
-    var body = S.view === 'admin' ? adminHTML() : S.view === 'library' ? libraryHTML() : S.view === 'combo' ? comboHTML() : S.view === 'session' ? sessionHTML() : homeHTML();
+    var body = S.view === 'admin' ? adminHTML() : S.view === 'account' ? accountHTML() : S.view === 'library' ? libraryHTML() : S.view === 'combo' ? comboHTML() : S.view === 'session' ? sessionHTML() : homeHTML();
     root.innerHTML = '' + header() + body;
     wire();
     if (S.view === 'session' && S.lectureId) setTimeout(warmPdfLib, 1500);
@@ -1675,6 +1757,19 @@
         if (S.admTab === 'usage' && !S.usage) loadUsage();
       };
     });
+    document.querySelectorAll('[data-fav]').forEach(function (b) {
+      b.onclick = function (e) { e.stopPropagation(); toggleFav(b.getAttribute('data-fav')); };
+    });
+    var ab = document.getElementById('acct-back');
+    if (ab) ab.onclick = function () { S.view = 'home'; S.upOpen = false; render(); };
+    var au = document.getElementById('acct-up');
+    if (au) au.onclick = function () { S.upOpen = !S.upOpen; S.up.err = ''; S.up.msg = ''; render(); };
+    var ao = document.getElementById('acct-out');
+    if (ao) ao.onclick = async function () {
+      if (!window.confirm('تسجيل الخروج من حسابك؟')) return;
+      await sb.auth.signOut();
+      S.session = null; S.view = 'home'; S.lectureId = ''; render();
+    };
     var uo = document.getElementById('up-open');
     if (uo) uo.onclick = function () { S.upOpen = !S.upOpen; S.up.err = ''; S.up.msg = ''; render(); };
     var ug = document.getElementById('up-go');
@@ -1733,6 +1828,7 @@
     });
     document.querySelectorAll('[data-lec]').forEach(function (b) {
       b.onclick = function () {
+        recordOpen(b.getAttribute('data-lec'), 'open');
         if (S.selMode && b.className.indexOf('lecture-pick') >= 0) {
           var id = b.getAttribute('data-lec'), i = S.sel.indexOf(id);
           if (i >= 0) S.sel.splice(i, 1); else S.sel.push(id);
@@ -1843,7 +1939,7 @@
     var am = document.getElementById('adm-more');
     if (am) am.onclick = function () { S.adm.limit = (S.adm.limit || 30) + 30; render(); };
     var who = document.getElementById('who');
-    if (who) who.onclick = function () { S.acctOpen = !S.acctOpen; render(); };
+    if (who) who.onclick = function () { S.view = 'account'; S.acctOpen = false; S.upOpen = false; render(); };
     var so = document.getElementById('signout');
     if (so) so.onclick = async function () {
       if (!window.confirm('تسجيل الخروج من حسابك؟')) return;
