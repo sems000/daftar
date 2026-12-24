@@ -70,6 +70,9 @@
         n++;
         out.push({ id: 'demo-' + n, title: row[0] + ' - Lecture ' + i, subject: row[0], category: 'lecture', academic_year: '1', owner_id: 'demo', storage_path: 'demo/' + n + '.pdf', size_bytes: 1200000, created_at: new Date().toISOString() });
       }
+      if (row[0] === 'البرمجة') {
+        out.push({ id: 'demo-v1', title: 'Lecture 1', subject: row[0], category: 'lecture', academic_year: '1', owner_id: 'demo', storage_path: 'external:https://drive.google.com/file/d/18I3CziddusG3FQiJg_wThlr0D1JKUbOa/preview', size_bytes: null, created_at: new Date().toISOString() });
+      }
       out.push({ id: 'demo-s-' + row[0], title: row[0] + ' - Section 1', subject: row[0], category: 'section', academic_year: '1', owner_id: 'demo', storage_path: 'demo/s.pdf', size_bytes: 400000, created_at: new Date().toISOString() });
       out.push({ id: 'demo-e-' + row[0], title: row[0] + ' - Midterm 2024', subject: row[0], category: 'past_exam', academic_year: '1', owner_id: 'demo', storage_path: 'demo/e.pdf', size_bytes: 300000, created_at: new Date().toISOString() });
     });
@@ -163,13 +166,19 @@
     return 9999;
   }
   function lecturesOf(subject) {
-    return visible().filter(function (f) { return f.category === 'lecture' && f.subject === subject; })
+    return visible().filter(function (f) { return f.category === 'lecture' && f.subject === subject && !isVideo(f); })
       .sort(function (a, b) { var d = num(a) - num(b); return d || String(a.title).localeCompare(String(b.title), 'ar'); });
   }
-  function externalUrl(path) {
-    var p = String(path || '');
+  function externalUrl(f) {
+    if (!f) return null;
+    if (typeof f === 'string') return f.indexOf('external:') === 0 ? f.slice(9) : null;
+    var su = f.source_url ? String(f.source_url) : '';
+    if (/^https?:\/\//i.test(su)) return su;
+    var p = String(f.storage_path || '');
     return p.indexOf('external:') === 0 ? p.slice(9) : null;
   }
+  function isVideo(f) { return !!f && (f.category === 'video' || !!externalUrl(f)); }
+  function isDrive(u) { return !!u && /(^|\/\/)drive\.google\.com\//i.test(u); }
   function lectureById(id) { for (var i = 0; i < S.files.length; i++) if (S.files[i].id === id) return S.files[i]; return null; }
   function around(f) {
     if (!f) return { sections: [], exams: [], videos: [], summaries: [], lecture: null };
@@ -178,7 +187,7 @@
     return {
       sections: same.filter(function (x) { return x.category === 'section'; }).sort(function (a, b) { return num(a) - num(b); }),
       exams: same.filter(function (x) { return x.category === 'past_exam'; }).sort(function (a, b) { return num(a) - num(b); }),
-      videos: same.filter(function (x) { return x.category === 'video' && (num(x) === n || x.title.indexOf(String(n)) >= 0); }),
+      videos: same.filter(function (x) { return isVideo(x) && (num(x) === n || x.title.indexOf(String(n)) >= 0); }),
       summaries: same.filter(function (x) { return x.category === 'summary'; }).sort(function (a, b) { return num(a) - num(b); })
     };
   }
@@ -295,14 +304,14 @@
         '</div>' +
       '</section>' +
       '<section style="margin-top:1.6rem">' +
-        '<div class="lib-head"><h1>أحدث الملفات</h1><div class="hint">' + visible().length + ' ملف في سنتك</div></div>' +
-        rowsHTML(visible().slice(0, 8)) +
+        '<div class="lib-head"><h1>أحدث الملفات</h1><div class="hint">' + visible().filter(function (f) { return !isVideo(f); }).length + ' ملف في سنتك</div></div>' +
+        rowsHTML(visible().filter(function (f) { return !isVideo(f); }).slice(0, 8)) +
       '</section>' +
       '</main>';
   }
 
   function rowsHTML(list) {
-    if (!list.length) return '<div class="empty">مفيش حاجة هنا لسه.</div>';
+    if (!list.length) return '<div class="empty">لسه مفيش ملفات هنا. أول ما تنشر ملف من «إدارة» هيظهر في المكان ده على طول.</div>';
     return '<div class="rows">' + list.map(function (f) {
       return '<div class="row" data-lec="' + f.id + '">' +
         '<span class="tag">' + esc(CAT[f.category] || '') + '</span>' +
@@ -312,7 +321,7 @@
   }
 
   function adminHTML() {
-    var lects = visible().filter(function (f) { return f.category === 'lecture'; });
+    var lects = visible().filter(function (f) { return f.category === 'lecture' && !isVideo(f); });
     var p = S.pub;
     return '<main class="wrap">' +
       '<div class="lib-head"><h1>إدارة</h1><span class="hint">' + lects.length + ' محاضرة في سنتك</span></div>' +
@@ -344,6 +353,7 @@
     var q = S.q.trim().toLowerCase();
     var list = visible().filter(function (f) {
       if (S.subject && f.subject !== S.subject) return false;
+      if (isVideo(f)) return false;
       if (!q) return true;
       return (f.title + ' ' + f.subject + ' ' + (CAT[f.category] || '')).toLowerCase().indexOf(q) >= 0;
     });
@@ -417,11 +427,19 @@
     if (S.tab === 'video') {
       if (!a.videos.length) return '<div class="empty">مفيش فيديو للمحاضرة دي لسه.</div>';
       return a.videos.map(function (v) {
-        var ext = externalUrl(v.storage_path);
-        return '<div class="vid" data-vid="' + v.id + '">' +
-          '<video controls preload="metadata" playsinline' + (ext ? ' src="' + esc(ext) + '"' : '') + '></video>' +
+        var ext = externalUrl(v);
+        var inner;
+        if (isDrive(ext)) {
+          var src = ext.replace('/view', '/preview').replace('/edit', '/preview');
+          if (!/\/preview/.test(src)) src = 'https://drive.google.com/file/d/' + (src.match(/[-\w]{20,}/) || [''])[0] + '/preview';
+          inner = '<div class="vid-frame"><iframe src="' + esc(src) + '" title="' + esc(v.title) + '" ' +
+            'allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="no-referrer"></iframe></div>';
+        } else {
+          inner = '<video controls preload="metadata" playsinline' + (ext ? ' src="' + esc(ext) + '"' : '') + '></video>';
+        }
+        return '<div class="vid" data-vid="' + v.id + '">' + inner +
           '<div class="vid-meta"><b>' + esc(v.title) + '</b>' +
-          '<small>' + esc(CAT[v.category] || '') + (num(v) < 9999 ? ' ' + num(v) : '') +
+          '<small>' + (isDrive(ext) ? 'Google Drive · ' : '') + (num(v) < 9999 ? 'Lecture ' + num(v) : esc(v.title)) +
           (v.size_bytes ? ' · ' + Math.round(v.size_bytes / 1048576) + ' MB' : '') + '</small></div>' +
           '</div>';
       }).join('');
@@ -550,6 +568,7 @@
     var q = S.q.trim().toLowerCase();
     var list = visible().filter(function (f) {
       if (S.subject && f.subject !== S.subject) return false;
+      if (isVideo(f)) return false;
       if (!q) return true;
       return (f.title + ' ' + f.subject + ' ' + (CAT[f.category] || '')).toLowerCase().indexOf(q) >= 0;
     });
@@ -697,7 +716,7 @@
       var id = node.getAttribute('data-vid');
       var f = lectureById(id);
       var el = node.querySelector('video');
-      if (!f || !el || el.getAttribute('src')) continue;
+      if (!f || !el || el.getAttribute('src') || externalUrl(f)) continue;
       try {
         var u = await signed(f.storage_path);
         el.src = u;
