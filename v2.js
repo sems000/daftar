@@ -65,7 +65,8 @@
     signin: { email: '', password: '', password2: '', mode: 'in', err: '', info: '', busy: false, year: '1' },
     limit: 60, acctOpen: false, answers: [],
     chat: [], chatBusy: false, recovery: false, recPass: '', recErr: '', recBusy: false, admin: false, pub: { url: '', lecture: '', busy: false, msg: '', err: '' },
-    adm: { q: '', url: '', lecture: '', busy: false, msg: '', err: '', limit: 30, confirmDel: '' }
+    adm: { q: '', url: '', lecture: '', busy: false, msg: '', err: '', limit: 30, confirmDel: '' },
+    admTab: 'files', users: [], libOpen: false
   };
   var urls = {};
   var root = document.getElementById('app');
@@ -193,6 +194,12 @@
     S.files = f.data || [];
     var ids = [];
     S.files.forEach(function (x) { if (x.owner_id && ids.indexOf(x.owner_id) < 0) ids.push(x.owner_id); });
+    if (isAdmin()) {
+      try {
+        var u = await sb.from('profiles').select('id,display_name,email,role,enrolment_year,created_at,blocked').order('created_at', { ascending: false });
+        S.users = (u && u.data) || [];
+      } catch (e) { S.users = []; }
+    }
     if (ids.length) {
       var d = await sb.from('directory').select('id,display_name').in('id', ids);
       (d.data || []).forEach(function (x) { S.names[x.id] = x.display_name; });
@@ -778,6 +785,55 @@
     }).join('') + '</div>';
   }
 
+  function fmtDay(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    return d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
+  }
+  function usersPaneHTML() {
+    var us = S.users || [];
+    return '<section class="adm-files">' +
+      '<div class="lib-head"><h1>المستخدمين</h1><span class="hint">' + us.length + ' حساب</span></div>' +
+      '<div class="rows">' + us.map(function (u) {
+        var admin = u.role === 'admin';
+        return '<div class="row">' +
+          '<span class="tag">' + (admin ? 'أدمن' : 'طالب') + '</span>' +
+          '<span class="t"><b>' + esc(u.display_name || u.email || '—') + '</b>' +
+            '<small>' + esc(u.email || '') + ' · سنة ' + esc(String(u.enrolment_year || '—')) +
+            (u.created_at ? ' · اشترك ' + fmtDay(u.created_at) : '') +
+            (u.blocked ? ' · موقوف' : '') + '</small></span>' +
+          (admin ? '' : '<button class="btn ghost sm" data-block="' + u.id + '" data-to="' + (u.blocked ? '0' : '1') + '">' +
+            (u.blocked ? 'فك الإيقاف' : 'اوقف الحساب') + '</button>') +
+        '</div>';
+      }).join('') + '</div>' +
+      '<p class="hint" style="margin-top:.9rem">مفيش عندنا عمود لآخر استخدام في قاعدة البيانات، فمش بيتعرض. لو عايزه، محتاج عمود last_seen يتكتب مع كل فتح للموقع.</p>' +
+      '</section>';
+  }
+  function pendingRows() {
+    return (S.files || []).filter(function (f) { return /(^|\/)pending\//.test(String(f.storage_path || '')); });
+  }
+  function reviewPaneHTML() {
+    var p = pendingRows();
+    return '<section class="adm-files">' +
+      '<div class="lib-head"><h1>المراجعة</h1><span class="hint">' + p.length + ' ملف مستني</span></div>' +
+      (p.length ? '<div class="rows">' + p.map(function (f) {
+        return '<div class="row"><span class="tag">' + esc(CAT[f.category] || '') + '</span>' +
+          '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(subjLabel(f.subject)) + ' · ' + esc(S.names[f.owner_id] || '') + ' · ' + fmtDay(f.created_at) + '</small></span>' +
+          '<button class="btn primary sm" data-approve="' + f.id + '">انشر</button>' +
+          '<button class="btn ghost sm" data-reject="' + f.id + '">ارفض</button></div>';
+      }).join('') + '</div>'
+        : '<div class="empty"><p>مفيش ملفات مستنية مراجعة.</p>' +
+          '<p class="hint" style="margin-top:.5rem">الرفع من الطلبة لسه مش متاح: الملف بيترفع لمجلد الطالب، والأدمن مش قادر يقراه قبل الموافقة من غير صلاحية تخزين.</p></div>') +
+      '</section>';
+  }
+  function usagePaneHTML() {
+    return '<section class="adm-files">' +
+      '<div class="lib-head"><h1>الاستهلاك</h1><span class="hint">طلبات الذكاء الاصطناعي</span></div>' +
+      '<div class="empty"><p>العدّاد محتاج مكان يتسجل فيه كل نداء: جدول <code>ai_calls</code> في قاعدة البيانات.</p>' +
+      '<p class="hint" style="margin-top:.5rem">دالة الذكاء الاصطناعي شغالة على السيرفر، وتسجيل النداءات لازم يحصل جواها أو في جدول بإذن كتابة. الاتنين محتاجين خطوة منك: تشغيل SQL واحد، أو نشر الدالة من جديد بتوكن.</p></div>' +
+      '</section>';
+  }
   function adminHTML() {
     var lects = visible().filter(function (f) { return f.category === 'lecture' && !isVideo(f); });
     var p = S.pub, ad = S.adm;
@@ -798,9 +854,18 @@
       lects.map(function (f) {
         return '<option value="' + f.id + '"' + (ad.lecture === f.id ? ' selected' : '') + '>' + esc(subjLabel(f.subject)) + ' · ' + esc(f.title) + '</option>';
       }).join('') + '</select></span>';
-    return '<main class="wrap">' +
+    var ADM_TABS = [['files', 'الملفات'], ['users', 'المستخدمين'], ['review', 'المراجعة'], ['usage', 'الاستهلاك']];
+    var tab = S.admTab || 'files';
+    var head = '<main class="wrap">' +
       '<div class="lib-head"><h1>إدارة</h1><span class="hint">' + lects.length + ' محاضرة · ' + countsLabel() + '</span></div>' +
-
+      '<div class="tabs adm-tabs" style="margin:0 0 1rem;border-radius:14px;border:1px solid var(--line)">' +
+        ADM_TABS.map(function (t) {
+          return '<button role="tab" data-admtab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + '</button>';
+        }).join('') + '</div>';
+    if (tab === 'users') return head + usersPaneHTML() + '</main>';
+    if (tab === 'review') return head + reviewPaneHTML() + '</main>';
+    if (tab === 'usage') return head + usagePaneHTML() + '</main>';
+    return head +
       '<div class="adm-cards">' +
       '<section class="hero">' +
         '<p class="eyebrow">نشر فيديو من لينك</p>' +
@@ -884,7 +949,10 @@
         subs.map(function (n) { return '<button class="chip sub-chip sm" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' +
           (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="22" height="22">' : '') + '<span>' + esc(subjLabel(n)) + '</span></button>'; }).join('') +
       '</div>' +
-      (q && !list.length
+      '<div class="actions" style="margin:0 0 .9rem"><button class="btn' + (S.libOpen || q ? ' ghost' : ' primary') + '" id="lib-open">' +
+        (S.libOpen || q ? 'اقفل الملفات' : 'الملفات · ' + list.length) + '</button>' +
+        (S.libOpen || q ? '' : '<span class="hint">دوس تشوف كل الملفات في ' + esc(termName(S.term)) + '</span>') + '</div>' +
+      ((S.libOpen || q) ? ((q && !list.length
         ? '<div class="empty"><p>مفيش حاجة اسمها «' + esc(S.q.trim()) + '» في مكتبتك. البحث بيدوّر في أسماء الملفات والمواد وعناوين المحاضرات، مش جوّه الـ PDF. جرّب كلمة تانية أو مادة من دول:</p>' +
           '<div class="chips" style="justify-content:center;margin-top:.6rem">' +
           subjectList().slice(0, 8).map(function (n) {
@@ -894,7 +962,7 @@
           '<div class="actions" style="justify-content:center"><button class="btn ghost sm" id="clear-q">امسح البحث</button></div></div>'
         : rowsHTML(shown, '')) +
       (more > 0 ? '<div class="actions" style="margin-top:.9rem;justify-content:center">' +
-        '<button class="btn ghost" id="more-files">شوف ' + Math.min(60, more) + ' كمان · فاضل ' + more + '</button></div>' : '') +
+        '<button class="btn ghost" id="more-files">شوف ' + Math.min(60, more) + ' كمان · فاضل ' + more + '</button></div>' : '')) : '') +
       '</main>';
   }
 
@@ -1414,6 +1482,20 @@
       var open = lo.parentElement.classList.toggle('open');
       lo.setAttribute('aria-expanded', open ? 'true' : 'false');
     };
+    var lb = document.getElementById('lib-open');
+    if (lb) lb.onclick = function () { S.libOpen = !S.libOpen; render(); };
+    document.querySelectorAll('[data-admtab]').forEach(function (b) {
+      b.onclick = function () { S.admTab = b.getAttribute('data-admtab'); render(); };
+    });
+    document.querySelectorAll('[data-block]').forEach(function (b) {
+      b.onclick = async function () {
+        var to = b.getAttribute('data-to') === '1';
+        b.disabled = true;
+        var r = await sb.from('profiles').update({ blocked: to }).eq('id', b.getAttribute('data-block'));
+        if (r.error) { b.disabled = false; alert(r.error.message); return; }
+        await loadAll(); render();
+      };
+    });
     document.querySelectorAll('[data-kind]').forEach(function (b) {
       b.onclick = function () { S.kind = b.getAttribute('data-kind'); S.limit = 60; render(); };
     });
