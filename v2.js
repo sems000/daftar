@@ -67,7 +67,7 @@
     session: null, profile: null, files: [], names: {}, ready: false,
     view: 'home', subject: '', kind: '', lectureId: '', term: '1', tab: 'teach', sel: [], selMode: false, selMsg: '', selSent: false, vreqBusy: false, selCopied: '',
     combo: [], comboLessons: [], comboBusy: false, comboStep: '', comboPlan: '', comboPlanBusy: false, comboPlanErr: '', comboErr: '', comboLang: 'ar', comboAr: '', comboEn: '', comboFiles: [], comboEnBusy: false,
-    lesson: null, quiz: null, quizPool: null, quizWant: 0, quizTiming: 'each', quizReq: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '', exam: null, quizErr: '', sum: null, sumBusy: false, sumErr: '', sumNote: '',
+    lesson: null, readNote: '', quiz: null, quizPool: null, quizWant: 0, quizTiming: 'each', quizReq: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '', exam: null, quizErr: '', sum: null, sumBusy: false, sumErr: '', sumNote: '',
     signin: { email: '', password: '', password2: '', mode: 'in', err: '', info: '', busy: false, year: '1' },
     limit: 60, acctOpen: false, answers: [],
     chat: [], chatBusy: false, recovery: false, recPass: '', recErr: '', recBusy: false, admin: false, pub: { url: '', lecture: '', busy: false, msg: '', err: '' },
@@ -1953,8 +1953,10 @@
     var lf = lectureById(S.lectureId);
     /* the AI function cuts the extracted text at 80k characters, so a big book is
        only partly read. Say so instead of quietly explaining half of it. */
-    var bigNote = (lf && lf.size_bytes && lf.size_bytes > 10 * 1024 * 1024)
-      ? '<p class="hint big-note">الملف كبير، والمساعد بيقرا أول جزء منه بس — الشرح ممكن ميغطيش آخر الملف.</p>' : '';
+    var bigNote = S.readNote
+      ? '<p class="hint big-note">' + esc(S.readNote) + '</p>'
+      : ((lf && lf.size_bytes && lf.size_bytes > 10 * 1024 * 1024)
+        ? '<p class="hint big-note">الملف كبير، والمساعد بيقرا أول جزء منه بس — الشرح ممكن ميغطيش آخر الملف.</p>' : '');
     return '<div class="lesson">' + langBar() + bigNote +
       (L.title ? '<h2>' + esc(L.title) + '</h2>' : '') +
       L.sections.map(function (s, i) {
@@ -2848,6 +2850,33 @@
     return secs;
   }
 
+  /* Text first: pull the text out of the PDF in the page and send that, so the size
+     of the file stops mattering and the page can say how much it actually read. */
+  async function pdfText(url, maxChars) {
+    var lib = await new Promise(function (ok, no) {
+      if (window.pdfjsLib) return ok(window.pdfjsLib);
+      var s = document.createElement('script');
+      s.src = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.min.js';
+      s.onload = function () {
+        try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://unpkg.com/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; } catch (e) {}
+        ok(window.pdfjsLib);
+      };
+      s.onerror = function () { no(new Error('pdf lib')); };
+      document.head.appendChild(s);
+    });
+    var doc = await lib.getDocument({ url: url }).promise;
+    var total = doc.numPages, out = [], read = 0, len = 0;
+    for (var p = 1; p <= total; p++) {
+      var page = await doc.getPage(p);
+      var tc = await page.getTextContent();
+      var line = (tc.items || []).map(function (it) { return it.str || ''; }).join(' ').replace(/\s+/g, ' ').trim();
+      if (line) { out.push(line); len += line.length + 1; }
+      read = p;
+      if (len >= maxChars) break;
+    }
+    return { text: out.join('\n').slice(0, maxChars), pagesRead: read, pagesTotal: total };
+  }
+
   async function teach() {
     var f = lectureById(S.lectureId);
     if (!f || S.loading === 'teach') return;
@@ -2856,9 +2885,27 @@
       S.error = 'الملف ده أكبر من 15 ميجا، فالمساعد مش هيقدر يقراه. تقدر تفتحه وتقراه من تاب «الملف» عادي.';
       S.tab = 'teach'; render(); return;
     }
-    S.loading = 'teach'; S.error = ''; render();
+    S.loading = 'teach'; S.error = ''; S.readNote = ''; render();
     try {
       var u = await signed(f.storage_path);
+      /* a big file goes as text, never as bytes */
+      if (f.size_bytes && f.size_bytes > 10 * 1024 * 1024) {
+        try {
+          var ex = await pdfText(u, 70000);
+          if (ex && ex.text && ex.text.length > 400) {
+            S.readNote = 'قريت ' + ex.pagesRead + ' صفحة من ' + ex.pagesTotal + '.';
+            render();
+            var dt = await ai({ mode: 'chat', title: f.title, subject: f.subject,
+              question: TEACH_PROMPT + '\n\nنص المحاضرة (صفحات ' + ex.pagesRead + ' من ' + ex.pagesTotal + '):\n' + ex.text });
+            if (dt && dt.text) { S.lesson = { title: f.title, sections: mdSections(dt.text), takeaway: '' }; }
+            else S.error = 'المساعد مرجّعش شرح. جرّب تاني.';
+            S.loading = ''; render(); return;
+          }
+          S.readNote = 'الملف ده مفيش فيه نص مقروء (سكان)، فمش هينفع يتشرح من النص.';
+          S.error = 'الملف سكان من غير نص مقروء، فمش هينفع أشرح منه. تقدر تفتحه وتقراه من تاب «الملف».';
+          S.loading = ''; render(); return;
+        } catch (eBig) { /* fall through to the old path */ }
+      }
       // English is asked for through the chat prompt; the structured lesson stays Arabic
       if (S.teachLang === 'en') {
         var en = await ai({ mode: 'chat', title: f.title, subject: f.subject, url: u, question: TEACH_PROMPT_EN });
