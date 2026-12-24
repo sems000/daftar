@@ -907,7 +907,7 @@
             '<span>' + esc(subjLabel(n)) + '</span></button>'; }).join('') +
         '</div></div>' +
         (S.subject ? '<div class="selrow">' +
-          '<button class="btn ghost sm" id="sel-toggle">' + (S.selMode ? 'إلغاء الاختيار' : 'اختار كذا محاضرة') + '</button>' +
+          '<button class="btn ghost sm" id="sel-toggle">' + (S.selMode ? 'إلغاء الاختيار' : 'هل عندك امتحان؟') + '</button>' +
           '</div>' : '') +
         (S.selMode && S.sel.length ? '<div class="selbar">' +
           '<span class="selcount">' + S.sel.length + ' محاضرة مختارة</span>' +
