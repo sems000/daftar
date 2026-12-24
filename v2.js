@@ -78,7 +78,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798141882';
+  var BUILD = '1798141894';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -521,7 +521,7 @@
   function selRequestText() {
     var nums = selFiles().map(function (f) { return partOf(f) ? num(f) + ' جزء ' + partOf(f) : String(num(f)); });
     var subj = S.subject ? subjLabel(S.subject) : '';
-    return 'عايز فيديو شرح لمحاضرات ' + subj + ' — ' + termName(S.term) + ': محاضرة ' + nums.join('، ') + '.';
+    return 'عايز فيديو مراجعة للامتحان على محاضرات ' + subj + ' — ' + termName(S.term) + ': محاضرة ' + nums.join('، ') + '.';
   }
   /* a label a student can read: the title, else the filename, else nothing.
      A uuid or an internal key must never reach the screen. */
