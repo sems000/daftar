@@ -262,6 +262,15 @@
       if (map[n]) return;
       map[n] = vids[n]; order.push(n);
     });
+    // a number that exists only as a section still needs a chip: otherwise that file
+    // is invisible in the study session, which is the one place he works
+    var secOnly = {};
+    visible().forEach(function (f) {
+      if (f.category !== 'section' || f.subject !== subject) return;
+      var n = numStrict(f);
+      if (n === null || map[n] || vids[n]) return;
+      map[n] = [f]; order.push(n); secOnly[n] = true;
+    });
     order.sort(function (a, b) { return a - b; });
     return order.map(function (n) {
       var files = map[n].sort(function (a, b) {
@@ -271,7 +280,7 @@
         if (pb) return -1;
         return String(a.title).localeCompare(String(b.title), 'ar');
       });
-      return { n: n, files: files };
+      return { n: n, files: files, secOnly: !!secOnly[n] };
     });
   }
   function lecturesOf(subject) {
@@ -629,6 +638,30 @@
     }).join('') + '</div>';
   }
 
+  /* One compact control instead of a wall of chips: it says how many lectures there are
+     and which one is chosen, and opens the full list on demand. */
+  function lecPickerHTML(groups) {
+    var cur = null;
+    groups.forEach(function (g) {
+      if (g.files.some(function (f) { return f.id === S.lectureId; })) cur = g;
+    });
+    var chips = groups.length ? groups.map(function (g) {
+      var f = g.files[0];
+      var picked = S.sel.indexOf(f.id) >= 0;
+      return '<button class="chip lecture-pick' + (picked ? ' picked' : '') + '" data-lec="' + f.id + '" aria-pressed="' + (S.selMode ? picked : S.lectureId === f.id) + '" title="' + esc(g.files.map(function (x) { return x.title; }).join(' · ')) + '">' +
+        '<span class="num">' + (g.n < 9999 ? g.n : '•') + '</span>' +
+        '<span class="lt">' + esc(chipLabel(g)) + (g.files.length > 1 ? ' · ' + g.files.length + ' ملف' : '') + '</span>' +
+        (g.secOnly ? '<span class="vbadge sec">سكشن</span>' : '') +
+        (groupHasVideo(S.subject, g.n) ? '<span class="vbadge">فيديو</span>' : '') + '</button>';
+    }).join('') : '<span class="hint">مفيش محاضرات مرفوعة للمادة دي لسه.</span>';
+    return '<button class="lec-open" id="lec-open" type="button" aria-expanded="false">' +
+        '<span class="lo-l">' + (cur ? esc(chipLabel(cur)) : 'اختار محاضرة') + '</span>' +
+        '<span class="lo-n">' + groups.length + ' محاضرة</span>' +
+        '<span class="lo-i" aria-hidden="true">▾</span>' +
+      '</button>' +
+      '<div class="lec-list"><div class="lectures">' + chips + '</div></div>';
+  }
+
   function homeHTML() {
     var subs = subjectList();
     var groups = S.subject ? lectureGroups(S.subject) : [];
@@ -661,14 +694,7 @@
           '</div></div>' : '') +
         '<div class="field f-lec"><span class="label">المحاضرة' + (S.subject ? ' · ' + groups.length + ' محاضرة' : '') + '</span>' +
           (S.subject
-            ? '<div class="lectures">' + (groups.length ? groups.map(function (g) {
-                var f = g.files[0];
-                var picked = S.sel.indexOf(f.id) >= 0;
-                return '<button class="chip lecture-pick' + (picked ? ' picked' : '') + '" data-lec="' + f.id + '" aria-pressed="' + (S.selMode ? picked : S.lectureId === f.id) + '" title="' + esc(g.files.map(function (x) { return x.title; }).join(' · ')) + '">' +
-                  '<span class="num">' + (g.n < 9999 ? g.n : '•') + '</span>' +
-                  '<span class="lt">' + esc(chipLabel(g)) + (g.files.length > 1 ? ' · ' + g.files.length + ' ملف' : '') + '</span>' +
-                  (groupHasVideo(S.subject, g.n) ? '<span class="vbadge">فيديو</span>' : '') + '</button>';
-              }).join('') : '<span class="hint">مفيش محاضرات مرفوعة للمادة دي لسه.</span>') + '</div>'
+            ? lecPickerHTML(groups)
             : '<span class="hint">اختار مادة الأول وتظهر لك كل محاضراتها.</span>') +
         '</div>' +
         '<div class="actions">' +
@@ -1324,6 +1350,11 @@
     document.querySelectorAll('[data-term]').forEach(function (b) {
       b.onclick = function () { S.term = b.getAttribute('data-term'); S.subject = ''; S.lectureId = ''; S.limit = 60; render(); };
     });
+    var lo = document.getElementById('lec-open');
+    if (lo) lo.onclick = function () {
+      var open = lo.parentElement.classList.toggle('open');
+      lo.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
     document.querySelectorAll('[data-kind]').forEach(function (b) {
       b.onclick = function () { S.kind = b.getAttribute('data-kind'); S.limit = 60; render(); };
     });
