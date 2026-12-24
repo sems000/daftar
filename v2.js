@@ -679,7 +679,7 @@
 
   async function teach() {
     var f = lectureById(S.lectureId);
-    if (!f || S.loading) return;
+    if (!f || S.loading === 'teach') return;
     if (f.size_bytes && f.size_bytes > AI_MAX_BYTES) {
       S.error = 'الملف ده أكبر من 15 ميجا، فالمساعد مش هيقدر يقراه. تقدر تفتحه وتقراه من تاب «الملف» عادي.';
       S.tab = 'teach'; render(); return;
@@ -759,7 +759,7 @@
 
   async function runQuiz() {
     var f = lectureById(S.lectureId);
-    if (!f || S.loading) return;
+    if (!f || S.loading === 'quiz') return;
     S.loading = 'quiz'; S.error = ''; S.quiz = null; S.qi = 0; S.picked = null; S.score = 0; S.quizDone = false; render();
     try {
       var a = around(f);
