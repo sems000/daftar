@@ -1205,18 +1205,14 @@
     S.loading = 'teach'; S.error = ''; render();
     try {
       var u = await signed(f.storage_path);
-      var a = around(f);
-      var extra = [];
-      for (var i = 0; i < Math.min(2, a.exams.length); i++) extra.push(await signed(a.exams[i].storage_path));
-      var data = await ai({ mode: 'chat', title: f.title, subject: f.subject, url: u, question: TEACH_PROMPT });
-      if (data.text) S.lesson = { title: f.title, sections: mdSections(data.text), takeaway: '' };
+      // the structured lesson first: one call, sections and a takeaway from the model
+      var data = null;
+      try { data = await ai({ mode: 'teach', title: f.title, subject: f.subject, url: u }); } catch (e) { data = null; }
+      if (data && data.lesson && data.lesson.sections && data.lesson.sections.length) S.lesson = data.lesson;
       else {
-        var body = { mode: 'teach', title: f.title, subject: f.subject, url: u };
-        if (extra.length) body.urls = [u].concat(extra);
-        try { data = await ai(body); }
-        catch (e) { data = await ai({ mode: 'summary', title: f.title, subject: f.subject, url: u }); }
-        if (data.lesson) S.lesson = data.lesson;
-        else if (data.text) S.lesson = { title: f.title, sections: mdSections(data.text), takeaway: '' };
+        data = await ai({ mode: 'chat', title: f.title, subject: f.subject, url: u, question: TEACH_PROMPT });
+        if (data.text) S.lesson = { title: f.title, sections: mdSections(data.text), takeaway: '' };
+        else if (data.lesson) S.lesson = data.lesson;
         else S.error = 'المساعد مرجّعش شرح. جرّب تاني.';
       }
     } catch (e) { S.error = e.message || 'حصلت مشكلة في الشرح.'; }
