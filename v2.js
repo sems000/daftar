@@ -38,6 +38,7 @@
     view: 'home', subject: '', lectureId: '', tab: 'teach',
     lesson: null, quiz: null, loading: '', error: '', q: '',
     signin: { email: '', password: '', mode: 'in', err: '', info: '', busy: false },
+    limit: 60,
     chat: [], chatBusy: false, recovery: false, recPass: '', recErr: '', recBusy: false, admin: false, pub: { url: '', lecture: '', busy: false, msg: '', err: '' }
   };
   var urls = {};
@@ -358,6 +359,8 @@
       return (f.title + ' ' + f.subject + ' ' + (CAT[f.category] || '')).toLowerCase().indexOf(q) >= 0;
     });
     var subs = subjectList();
+    var shown = list.slice(0, S.limit);
+    var more = list.length - shown.length;
     return '<main class="wrap">' +
       '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + list.length + ' نتيجة</span></div>' +
       '<div class="filters" style="margin-bottom:1rem">' +
@@ -365,7 +368,9 @@
         subs.map(function (n) { return '<button class="chip sub-chip sm" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' +
           (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="22" height="22">' : '') + '<span>' + esc(subjLabel(n)) + '</span></button>'; }).join('') +
       '</div>' +
-      rowsHTML(list) +
+      rowsHTML(shown) +
+      (more > 0 ? '<div class="actions" style="margin-top:.9rem;justify-content:center">' +
+        '<button class="btn ghost" id="more-files">شوف ' + Math.min(60, more) + ' كمان · فاضل ' + more + '</button></div>' : '') +
       '</main>';
   }
 
@@ -513,10 +518,10 @@
   function wire() {
     var q = document.getElementById('q');
     if (q) {
-      q.oninput = function () { S.q = q.value; if (S.view !== 'library') { S.view = 'library'; render(); var n = document.getElementById('q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } } else { refreshList(); } };
+      q.oninput = function () { S.q = q.value; S.limit = 60; if (S.view !== 'library') { S.view = 'library'; render(); var n = document.getElementById('q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } } else { refreshList(); } };
     }
     document.querySelectorAll('[data-sub]').forEach(function (b) {
-      b.onclick = function () { S.subject = b.getAttribute('data-sub'); S.lectureId = ''; render(); };
+      b.onclick = function () { S.subject = b.getAttribute('data-sub'); S.lectureId = ''; S.limit = 60; render(); };
     });
     document.querySelectorAll('[data-lec]').forEach(function (b) {
       b.onclick = function () { openLecture(b.getAttribute('data-lec')); };
@@ -526,7 +531,9 @@
     var sq = document.getElementById('start-quiz');
     if (sq) sq.onclick = function () { S.view = 'session'; S.tab = 'quiz'; render(); runQuiz(); };
     var ol = document.getElementById('open-library');
-    if (ol) ol.onclick = function () { S.view = 'library'; render(); };
+    if (ol) ol.onclick = function () { S.view = 'library'; S.limit = 60; render(); };
+    var mf = document.getElementById('more-files');
+    if (mf) mf.onclick = function () { S.limit += 60; render(); };
     document.querySelectorAll('[data-tab]').forEach(function (b) {
       b.onclick = function () {
         S.tab = b.getAttribute('data-tab'); render();
@@ -574,8 +581,15 @@
     });
     var h = document.querySelector('.lib-head .hint');
     if (h) h.textContent = list.length + ' نتيجة';
-    host.outerHTML = rowsHTML(list);
+    var shown = list.slice(0, S.limit);
+    var more = list.length - shown.length;
+    var holder = document.createElement('div');
+    holder.innerHTML = rowsHTML(shown) + (more > 0 ? '<div class="actions" style="margin-top:.9rem;justify-content:center">' +
+      '<button class="btn ghost" id="more-files">شوف ' + Math.min(60, more) + ' كمان · فاضل ' + more + '</button></div>' : '');
+    host.replaceWith(holder);
     document.querySelectorAll('[data-lec]').forEach(function (b) { b.onclick = function () { openLecture(b.getAttribute('data-lec')); }; });
+    var mf = document.getElementById('more-files');
+    if (mf) mf.onclick = function () { S.limit += 60; render(); };
   }
 
   function openLecture(id) {
