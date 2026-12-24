@@ -189,7 +189,13 @@
     return {
       sections: same.filter(function (x) { return x.category === 'section'; }).sort(function (a, b) { return num(a) - num(b); }),
       exams: same.filter(function (x) { return x.category === 'past_exam'; }).sort(function (a, b) { return num(a) - num(b); }),
-      videos: same.filter(function (x) { return isVideo(x) && (num(x) === n || x.title.indexOf(String(n)) >= 0); }),
+      videos: same.filter(function (x) {
+        if (!isVideo(x)) return false;
+        if (x.title === f.title) return true;
+        var owned = same.some(function (y) { return !isVideo(y) && y.title === x.title; });
+        if (owned) return false;
+        return num(x) === n || x.title.indexOf(String(n)) >= 0;
+      }),
       summaries: same.filter(function (x) { return x.category === 'summary'; }).sort(function (a, b) { return num(a) - num(b); })
     };
   }
