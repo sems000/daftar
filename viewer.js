@@ -282,7 +282,12 @@
           cMapUrl: ASSET + 'cmaps/',
           cMapPacked: true,
           standardFontDataUrl: ASSET + 'standard_fonts/',
-          disableFontFace: true
+          disableFontFace: true,
+          // big books: fetch page ranges on demand instead of pulling the whole
+          // file into memory, which is what crashed the tab on the 46 MB one
+          disableAutoFetch: true,
+          disableStream: false,
+          rangeChunkSize: 262144
         });
         if (task.onProgress) {
           task.onProgress = function (p) {
