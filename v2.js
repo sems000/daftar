@@ -74,7 +74,7 @@
     adm: { q: '', url: '', lecture: '', busy: false, msg: '', err: '', limit: 30, confirmDel: '' },
     admTab: 'files', users: [], libOpen: false, upOpen: false,
     up: { kind: 'lec', subject: '', no: '', title: '', busy: false, err: '', msg: '' },
-    usage: null, usageBusy: false, favs: {}, myOpens: [], myUploads: [], acctBusy: false,
+    usage: null, usageBusy: false, act: null, views: {}, favs: {}, myOpens: [], myUploads: [], acctBusy: false,
     rejectFor: '', rejectWhy: '', outAsk: false, vreq: { mine: [], all: [], err: '', msg: '', busy: false },
     teachLang: 'ar', suggBusy: false, suggErr: '', suggMsg: ''
   };
@@ -84,7 +84,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798153800';
+  var BUILD = '1798154400';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -296,6 +296,11 @@
       } catch (e) { S.users = []; }
     }
     S.favs = {}; S.myOpens = []; S.myUploads = [];
+    try {
+      var vc = await sb.from('file_view_counts').select('file_id,views');
+      S.views = {};
+      (vc.data || []).forEach(function (x) { S.views[x.file_id] = x.views; });
+    } catch (e) { S.views = {}; }
     try {
       var fv = await sb.from('favorites').select('file_id').eq('user_id', uid);
       (fv.data || []).forEach(function (x) { S.favs[x.file_id] = 1; });
@@ -1253,6 +1258,8 @@
   }
 
   function recordOpen(id, kind) {
+    // the admin opening a file to check it is not a student view
+    if (isAdmin()) return;
     try {
       var q = sb.from('file_opens').insert({ user_id: S.session.user.id, file_id: id, kind: kind || 'open' });
       if (q && q.then) q.then(function () {}, function () {});
@@ -1313,12 +1320,17 @@
       '</main>';
   }
 
+  function viewsLabel(f) {
+    var n = S.views && S.views[f.id];
+    if (!n) return '';
+    return ' · ' + n + (n === 1 ? ' مشاهدة' : ' مشاهدة');
+  }
   function rowsHTML(list, emptyText) {
     if (!list.length) return '<div class="empty">' + esc(emptyText || 'لسه مفيش ملفات هنا. أول ما تنشر ملف من «إدارة» هيظهر في المكان ده على طول.') + '</div>';
     return '<div class="rows">' + list.map(function (f) {
       return '<div class="row" data-lec="' + f.id + '">' +
         '<span class="tag">' + esc(kindTag(f)) + '</span>' +
-        '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(subjLabel(f.subject)) + '</small></span>' +
+        '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(subjLabel(f.subject)) + viewsLabel(f) + '</small></span>' +
         starHTML(f) + icon('arrow') + '</div>';
     }).join('') + '</div>';
   }
@@ -1341,13 +1353,81 @@
             '<small>' + esc(u.email || '') + ' · سنة ' + esc(String(u.enrolment_year || '—')) +
             (u.created_at ? ' · اشترك ' + fmtDay(u.created_at) : '') +
             (u.blocked ? ' · موقوف' : '') + '</small></span>' +
-          (admin ? '' : '<button class="btn ghost sm" data-block="' + u.id + '" data-to="' + (u.blocked ? '0' : '1') + '">' +
-            (u.blocked ? 'فك الإيقاف' : 'اوقف الحساب') + '</button>') +
+          '<span class="vreq-btns">' +
+            '<button class="btn ghost sm" data-act="' + u.id + '">نشاط</button>' +
+            (admin ? '' : '<button class="btn ghost sm" data-block="' + u.id + '" data-to="' + (u.blocked ? '0' : '1') + '">' +
+              (u.blocked ? 'فك الإيقاف' : 'اوقف الحساب') + '</button>') +
+          '</span>' +
         '</div>';
       }).join('') + '</div>' +
       '<p class="hint" style="margin-top:.9rem">مفيش عندنا عمود لآخر استخدام في قاعدة البيانات، فمش بيتعرض. لو عايزه، محتاج عمود last_seen يتكتب مع كل فتح للموقع.</p>' +
       '</section>';
   }
+  function fmtWhen(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    try {
+      return new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', dateStyle: 'short', timeStyle: 'short' }).format(d);
+    } catch (e) { return fmtDay(iso); }
+  }
+
+  /* one account at a time: what he opened, uploaded, asked for and wrote, newest
+     first. Opens come from the same file_opens rows «ملفاتي» already reads; there is
+     no separate download record, so downloads are not listed. */
+  async function loadUserActivity(uid) {
+    S.act = { uid: uid, busy: true, err: '', opens: [], reqs: [], suggs: [] };
+    S.admTab = 'user'; render();
+    var a = S.act;
+    try {
+      var o = await sb.from('file_opens').select('file_id,kind,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(40);
+      if (o.error) a.err = o.error.message; else a.opens = o.data || [];
+    } catch (e) { a.err = String(e && e.message || e); }
+    try {
+      var r = await sb.from('video_requests').select('id,subject,lectures,status,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(40);
+      if (!r.error) a.reqs = r.data || [];
+    } catch (e) {}
+    try {
+      var g = await sb.from('suggestions').select('id,body,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(40);
+      if (!g.error) a.suggs = g.data || [];
+    } catch (e) {}
+    a.busy = false; render();
+  }
+
+  function userActivityHTML() {
+    var a = S.act || {};
+    var u = (S.users || []).filter(function (x) { return x.id === a.uid; })[0] || {};
+    var ups = (S.files || []).filter(function (f) { return f.owner_id === a.uid; });
+    var ev = [];
+    (a.opens || []).forEach(function (o) {
+      var f = lectureById(o.file_id);
+      ev.push({ t: o.created_at, k: o.kind === 'download' ? 'تحميل' : 'فتح ملف', w: f ? f.title + ' · ' + subjLabel(f.subject) : 'ملف مش موجود دلوقتي' });
+    });
+    ups.forEach(function (f) {
+      ev.push({ t: f.created_at, k: 'رفع ملف', w: f.title + ' · ' + subjLabel(f.subject) + ' · ' + myStatus(f).t });
+    });
+    (a.reqs || []).forEach(function (r) {
+      ev.push({ t: r.created_at, k: 'طلب فيديو', w: subjLabel(r.subject) + ' · محاضرات ' + (r.lectures || '—') + ' · ' + vreqStatus(r.status) });
+    });
+    (a.suggs || []).forEach(function (g) {
+      ev.push({ t: g.created_at, k: 'اقتراح', w: g.body });
+    });
+    ev.sort(function (x, y) { return String(y.t).localeCompare(String(x.t)); });
+    return '<section class="adm-files">' +
+      '<div class="lib-head"><button class="btn ghost sm" id="act-back">→ رجوع</button>' +
+        '<h1>' + esc(u.display_name || u.email || 'حساب') + '</h1><span class="hint">' + ev.length + ' حركة</span></div>' +
+      '<p class="hint" style="margin-bottom:.8rem">' + esc(u.email || '') + ' · سنة ' + esc(String(u.enrolment_year || '—')) + '</p>' +
+      (a.err ? '<p class="err" style="margin-bottom:.8rem">' + esc(a.err) + '</p>' : '') +
+      (a.busy ? '<div class="empty"><p>بجيب النشاط…</p></div>' :
+        (ev.length ? '<div class="rows">' + ev.slice(0, 80).map(function (e) {
+          return '<div class="row"><span class="tag">' + esc(e.k) + '</span>' +
+            '<span class="t"><b>' + esc(e.w) + '</b><small>' + esc(fmtWhen(e.t)) + '</small></span></div>';
+        }).join('') + '</div>'
+        : '<div class="empty"><p>مفيش نشاط متسجل للحساب ده.</p></div>')) +
+      '<p class="hint" style="margin-top:.9rem">الفتح والرفع والطلبات والاقتراحات بتتسجل من وقت ما كل واحدة فيهم اتبنت. التحميل مش متسجل لوحده، فمش بيظهر هنا.</p>' +
+      '</section>';
+  }
+
   function pendingRows() { return (S.files || []).filter(isPending); }
   function kindName(f) {
     var k = kindOf(f);
@@ -1490,11 +1570,12 @@
           return '<button role="tab" data-admtab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + '</button>';
         }).join('') + '</div>';
     if (tab === 'users') return head + usersPaneHTML() + '</main>';
+    if (tab === 'user') return head + userActivityHTML() + '</main>';
     if (tab === 'review') return head + reviewPaneHTML() + '</main>';
     if (tab === 'vreq') return head + vreqPaneHTML() + '</main>';
     if (tab === 'usage') return head + usagePaneHTML() + '</main>';
     return head +
-      '<div class="adm-cards">' +
+      '<div class="adm-cards single">' +
       '<section class="hero">' +
         '<p class="eyebrow">نشر فيديو من لينك</p>' +
         '<h1 style="font-size:clamp(1.2rem,1rem + .8vw,1.7rem)">حط اللينك، اختار المحاضرة، انشر</h1>' +
@@ -1503,26 +1584,11 @@
           'style="width:100%;background:var(--panel);border:1px solid var(--line-2);border-radius:12px;padding:.65rem .9rem;color:var(--ink);font-family:var(--mono);font-size:.85rem;outline:0">' +
         '</div>' +
         '<div class="field"><span class="label">المحاضرة</span>' + sel + '</div>' +
-        '<div class="actions"><button class="btn primary" id="pub-go"' + (p.busy ? ' disabled' : '') + '>' + (p.busy ? 'بنشر…' : 'انشر الفيديو') + '</button>' +
+        '<div class="actions"><button class="btn primary" id="pub-go"' + (p.busy ? ' disabled' : '') + '>' + (p.busy ? 'بيضيف…' : 'ضيف الفيديو') + '</button>' +
           '<span class="hint">يوتيوب بيتشغّل بمشغّل يوتيوب على الصفحة. mp4 بينزل على السيرفر.</span></div>' +
         (p.err ? '<p class="err" style="margin-top:.8rem">' + esc(p.err) + '</p>' : '') +
         (p.msg ? '<p class="hint" style="margin-top:.8rem;color:var(--acc)">' + esc(p.msg) + '</p>' : '') +
       '</section>' +
-
-      '<section class="hero">' +
-        '<p class="eyebrow">فيديو من لينك خارجي</p>' +
-        '<h1 style="font-size:clamp(1.2rem,1rem + .8vw,1.7rem)">لينك يوتيوب أو Drive أو mp4، من غير رفع</h1>' +
-        '<div class="field"><span class="label">لينك الفيديو</span>' +
-          '<input id="adm-url" value="' + esc(ad.url) + '" placeholder="https://www.youtube.com/watch?v=… أو https://drive.google.com/file/d/…" ' +
-          'style="width:100%;background:var(--panel);border:1px solid var(--line-2);border-radius:12px;padding:.65rem .9rem;color:var(--ink);font-family:var(--mono);font-size:.85rem;outline:0">' +
-        '</div>' +
-        '<div class="field"><span class="label">المحاضرة</span>' + sel2 + '</div>' +
-        '<div class="actions"><button class="btn primary" id="adm-vid-go"' + (ad.busy ? ' disabled' : '') + '>' + (ad.busy ? 'بيضيف…' : 'ضيف الفيديو') + '</button>' +
-          '<span class="hint">لينك يوتيوب أو Google Drive أو ملف فيديو مباشر — الفيديو بيفضل مكانه والصفحة بتعرضه من هناك.</span></div>' +
-        (ad.err ? '<p class="err" style="margin-top:.8rem">' + esc(ad.err) + '</p>' : '') +
-        (ad.msg ? '<p class="hint" style="margin-top:.8rem;color:var(--acc)">' + esc(ad.msg) + '</p>' : '') +
-      '</section>' +
-      '</div>' +
 
       '<section class="adm-files">' +
         '<div class="lib-head"><h1>الملفات</h1><span class="hint">' + all.length + ' نتيجة' + (all.length > shown.length ? ' · بيظهر ' + shown.length : '') + '</span></div>' +
@@ -2237,6 +2303,11 @@
     document.querySelectorAll('[data-kind]').forEach(function (b) {
       b.onclick = function () { S.kind = b.getAttribute('data-kind'); S.limit = 60; render(); };
     });
+    document.querySelectorAll('[data-act]').forEach(function (b) {
+      b.onclick = function () { loadUserActivity(b.getAttribute('data-act')); };
+    });
+    var ab2 = document.getElementById('act-back');
+    if (ab2) ab2.onclick = function () { S.admTab = 'users'; S.act = null; render(); };
     document.querySelectorAll('[data-lang]').forEach(function (b) {
       b.onclick = function () {
         var to = b.getAttribute('data-lang');
