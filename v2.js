@@ -209,12 +209,20 @@
      Part 1 and Part 2, a lecture plus its chapter file) are one chip that opens
      all of them, and the list is ordered by the number as a number. */
   function lectureGroups(subject) {
-    var map = {}, order = [];
+    var map = {}, order = [], vids = {};
     visible().forEach(function (f) {
-      if (f.category !== 'lecture' || f.subject !== subject || isVideo(f)) return;
+      if (f.category !== 'lecture' || f.subject !== subject) return;
       var n = num(f);
+      if (isVideo(f)) { if (!vids[n]) vids[n] = []; vids[n].push(f); return; }
       if (!map[n]) { map[n] = []; order.push(n); }
       map[n].push(f);
+    });
+    // a lecture that exists only as a video still gets a chip, so it is reachable
+    // without searching; where a document exists it stays the chip's anchor
+    Object.keys(vids).forEach(function (k) {
+      var n = +k;
+      if (map[n]) return;
+      map[n] = vids[n]; order.push(n);
     });
     order.sort(function (a, b) { return a - b; });
     return order.map(function (n) {
@@ -442,6 +450,10 @@
       S.comboStep = (i + 1) + ' من ' + S.combo.length;
       render();
       try {
+        if (externalUrl(f.storage_path)) {
+          S.comboLessons.push({ f: f, err: NO_DOC });
+          continue;
+        }
         if (f.size_bytes && f.size_bytes > AI_MAX_BYTES) {
           S.comboLessons.push({ f: f, err: 'الملف أكبر من 15 ميجا، فالمساعد مش هيقدر يقراه. افتحه من تاب الملف.' });
           continue;
