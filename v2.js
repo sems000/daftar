@@ -443,10 +443,8 @@
           continue;
         }
         var u = await signed(f.storage_path);
-        var data;
-        try { data = await ai({ mode: 'teach', title: f.title, subject: f.subject, url: u }); }
-        catch (e) { data = await ai({ mode: 'summary', title: f.title, subject: f.subject, url: u }); }
-        var lesson = data.lesson || (data.text ? { sections: [{ heading: 'الشرح', body: data.text }] } : null);
+        var data = await ai({ mode: 'chat', title: f.title, subject: f.subject, url: u, question: TEACH_PROMPT });
+        var lesson = data.text ? { sections: mdSections(data.text) } : (data.lesson || null);
         S.comboLessons.push({ f: f, lesson: lesson, err: lesson ? '' : 'المساعد مرجّعش شرح للمحاضرة دي.' });
       } catch (e) {
         S.comboLessons.push({ f: f, err: e.message || 'مشكلة في الشرح.' });
@@ -1126,6 +1124,29 @@
 
   var AI_MAX_BYTES = 15 * 1024 * 1024;
 
+  /* The deployed function has no teach mode, so teaching goes through chat with
+     this instruction: a lesson with sections, not a summary of the slides. */
+  var TEACH_PROMPT = 'اشرحلي المحاضرة دي زي مدرس مساعد شاطر، مش تلخيص للسلايدات.\n' +
+    '- ابدأ بالفكرة الكبيرة: إيه اللي المحاضرة دي عايزة تعلمهولي في جملة.\n' +
+    '- قسّم الشرح لأقسام، كل قسم عنوانه واضح، واشرح فيه ليه الحاجة كده وإزاي تشتغل.\n' +
+    '- في أي قانون أو مسألة، امشي في الخطوات واحدة واحدة بالأرقام، وقول ليه كل خطوة.\n' +
+    '- اذكر الغلطات اللي الطلبة بيقعوا فيها، وأشهر لبس في المحاضرة دي.\n' +
+    '- اقفل بثلاث نقاط هي اللي لو نسيتهم تبقى ضايع.\n' +
+    'اكتب بالعربي المصري، وبإنجليزي في الأسماء العلمية والرموز. ممنوع تكتفي بسرد عناوين السلايدات.';
+
+  function mdSections(text) {
+    var lines = String(text || '').split('\n'), secs = [], cur = null;
+    lines.forEach(function (ln) {
+      var m = /^#{2,4}\s*(.+?)\s*$/.exec(ln);
+      if (m) { cur = { heading: m[1].replace(/[*#]/g, '').trim(), body: '' }; secs.push(cur); return; }
+      if (!cur) { cur = { heading: 'المقدمة', body: '' }; secs.push(cur); }
+      cur.body += ln + '\n';
+    });
+    secs = secs.filter(function (x) { return String(x.body).trim() || x.heading; });
+    if (!secs.length) secs = [{ heading: 'الشرح', body: String(text || '') }];
+    return secs;
+  }
+
   async function teach() {
     var f = lectureById(S.lectureId);
     if (!f || S.loading === 'teach') return;
@@ -1139,14 +1160,17 @@
       var a = around(f);
       var extra = [];
       for (var i = 0; i < Math.min(2, a.exams.length); i++) extra.push(await signed(a.exams[i].storage_path));
-      var body = { mode: 'teach', title: f.title, subject: f.subject, url: u };
-      if (extra.length) body.urls = [u].concat(extra);
-      var data;
-      try { data = await ai(body); }
-      catch (e) { data = await ai({ mode: 'summary', title: f.title, subject: f.subject, url: u }); }
-      if (data.lesson) S.lesson = data.lesson;
-      else if (data.text) S.lesson = { title: f.title, sections: [{ heading: 'الشرح', body: data.text }], takeaway: '' };
-      else S.error = 'المساعد مرجّعش شرح. جرّب تاني.';
+      var data = await ai({ mode: 'chat', title: f.title, subject: f.subject, url: u, question: TEACH_PROMPT });
+      if (data.text) S.lesson = { title: f.title, sections: mdSections(data.text), takeaway: '' };
+      else {
+        var body = { mode: 'teach', title: f.title, subject: f.subject, url: u };
+        if (extra.length) body.urls = [u].concat(extra);
+        try { data = await ai(body); }
+        catch (e) { data = await ai({ mode: 'summary', title: f.title, subject: f.subject, url: u }); }
+        if (data.lesson) S.lesson = data.lesson;
+        else if (data.text) S.lesson = { title: f.title, sections: mdSections(data.text), takeaway: '' };
+        else S.error = 'المساعد مرجّعش شرح. جرّب تاني.';
+      }
     } catch (e) { S.error = e.message || 'حصلت مشكلة في الشرح.'; }
     S.loading = ''; render();
   }
