@@ -204,9 +204,43 @@
     var m = /part\s*(\d+)/i.exec(String((f && f.title) || ''));
     return m ? m[1] : '';
   }
+  /* One lecture is one number: files that belong to the same number (Lecture 5
+     Part 1 and Part 2, a lecture plus its chapter file) are one chip that opens
+     all of them, and the list is ordered by the number as a number. */
+  function lectureGroups(subject) {
+    var map = {}, order = [];
+    visible().forEach(function (f) {
+      if (f.category !== 'lecture' || f.subject !== subject || isVideo(f)) return;
+      var n = num(f);
+      if (!map[n]) { map[n] = []; order.push(n); }
+      map[n].push(f);
+    });
+    order.sort(function (a, b) { return a - b; });
+    return order.map(function (n) {
+      var files = map[n].sort(function (a, b) {
+        var pa = partOf(a), pb = partOf(b);
+        if (pa && pb) return (+pa) - (+pb);
+        if (pa) return 1;
+        if (pb) return -1;
+        return String(a.title).localeCompare(String(b.title), 'ar');
+      });
+      return { n: n, files: files };
+    });
+  }
   function lecturesOf(subject) {
-    return visible().filter(function (f) { return f.category === 'lecture' && f.subject === subject && !isVideo(f); })
-      .sort(function (a, b) { var d = num(a) - num(b); return d || String(a.title).localeCompare(String(b.title), 'ar'); });
+    var out = [];
+    lectureGroups(subject).forEach(function (g) { out = out.concat(g.files); });
+    return out;
+  }
+  function groupOf(f) {
+    if (!f) return null;
+    var gs = lectureGroups(f.subject), n = num(f);
+    for (var i = 0; i < gs.length; i++) if (gs[i].n === n) return gs[i];
+    return null;
+  }
+  function chipLabel(g) {
+    if (g.n >= 9999) return g.files.length === 1 ? String(g.files[0].title) : g.files.length + ' ملف';
+    return 'Lecture ' + g.n;
   }
   function externalUrl(f) {
     if (!f) return null;
@@ -227,6 +261,23 @@
     return c.files + ' ملف · ' + c.videos + ' فيديو';
   }
   function isDrive(u) { return !!u && /(^|\/\/)drive\.google\.com\//i.test(u); }
+  /* an external video can carry its own fallback and poster:
+     external:https://host/x.mp4#drive=<drive id>&poster=<image url> */
+  function extParts(ext) {
+    var out = { src: String(ext || ''), drive: '', poster: '' };
+    var i = out.src.indexOf('#');
+    if (i >= 0) {
+      var frag = out.src.slice(i + 1);
+      out.src = out.src.slice(0, i);
+      frag.split('&').forEach(function (kv) {
+        var p = kv.split('=');
+        if (p[0] === 'drive') out.drive = decodeURIComponent(p[1] || '');
+        if (p[0] === 'poster') out.poster = decodeURIComponent(p[1] || '');
+      });
+    }
+    return out;
+  }
+  function drivePreview(id) { return 'https://drive.google.com/file/d/' + id + '/preview'; }
   function lectureById(id) { for (var i = 0; i < S.files.length; i++) if (S.files[i].id === id) return S.files[i]; return null; }
   function around(f) {
     if (!f) return { sections: [], exams: [], videos: [], summaries: [], lecture: null };
@@ -344,7 +395,7 @@
 
   function homeHTML() {
     var subs = subjectList();
-    var lects = S.subject ? lecturesOf(S.subject) : [];
+    var groups = S.subject ? lectureGroups(S.subject) : [];
     return '<main class="wrap">' +
       '<section class="hero">' +
         '<p class="eyebrow">جلسة مذاكرة · المساعد</p>' +
@@ -356,12 +407,13 @@
             (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="34" height="34">' : '') +
             '<span>' + esc(subjLabel(n)) + '</span></button>'; }).join('') +
         '</div></div>' +
-        '<div class="field"><span class="label">المحاضرة' + (S.subject ? ' · ' + lects.length + ' محاضرة' : '') + '</span>' +
+        '<div class="field"><span class="label">المحاضرة' + (S.subject ? ' · ' + groups.length + ' محاضرة' : '') + '</span>' +
           (S.subject
-            ? '<div class="lectures">' + (lects.length ? lects.map(function (f) {
-                return '<button class="chip lecture-pick" data-lec="' + f.id + '" aria-pressed="' + (S.lectureId === f.id) + '" title="' + esc(f.title) + '">' +
-                  '<span class="num">' + (num(f) < 9999 ? num(f) : '•') + '</span>' +
-                  '<span class="lt">' + esc(CAT[f.category] || 'Lecture') + (num(f) < 9999 ? ' ' + num(f) : '') + (partOf(f) ? ' · Part ' + partOf(f) : '') + '</span></button>';
+            ? '<div class="lectures">' + (groups.length ? groups.map(function (g) {
+                var f = g.files[0];
+                return '<button class="chip lecture-pick" data-lec="' + f.id + '" aria-pressed="' + (S.lectureId === f.id) + '" title="' + esc(g.files.map(function (x) { return x.title; }).join(' · ')) + '">' +
+                  '<span class="num">' + (g.n < 9999 ? g.n : '•') + '</span>' +
+                  '<span class="lt">' + esc(chipLabel(g)) + (g.files.length > 1 ? ' · ' + g.files.length + ' ملف' : '') + '</span></button>';
               }).join('') : '<span class="hint">مفيش محاضرات مرفوعة للمادة دي لسه.</span>') + '</div>'
             : '<span class="hint">اختار مادة الأول وتظهر لك كل محاضراتها.</span>') +
         '</div>' +
@@ -493,8 +545,14 @@
     if (!f) return '<main class="wrap"><div class="empty">اختار محاضرة الأول.</div></main>';
     var a = around(f);
     var tabs = [['teach', 'الشرح'], ['file', 'الملف'], ['video', 'الفيديو'], ['quiz', 'الأسئلة']];
+    var grp = groupOf(f);
+    var parts = grp && grp.files.length > 1 ? '<div class="chips parts-row">' + grp.files.map(function (x) {
+      return '<button class="chip part-chip" data-part="' + x.id + '" aria-pressed="' + (x.id === f.id) + '">' +
+        esc(partOf(x) ? 'الجزء ' + partOf(x) : x.title) + '</button>';
+    }).join('') + '</div>' : '';
     return '<main class="wrap">' +
       '<div class="lib-head"><button class="btn ghost back-btn" id="back">→ رجوع</button><h1>' + esc(f.title) + '</h1><span class="hint">' + esc(f.subject) + ' · ' + esc(CAT[f.category] || '') + '</span></div>' +
+      parts +
       '<div class="session' + ((S.lesson || S.loading === 'teach') ? '' : ' no-rail') + '">' +
         (S.lesson || S.loading === 'teach' ? '<aside class="rail">' +
           '<h3>خطة الشرح</h3>' +
@@ -593,8 +651,13 @@
       if (!a.videos.length) return '<div class="empty">مفيش فيديو للمحاضرة دي لسه.</div>';
       return a.videos.map(function (v) {
         var ext = externalUrl(v);
+        var ep = extParts(ext);
         var inner;
-        if (isDrive(ext)) {
+        if (!isDrive(ep.src) && ep.src) {
+          inner = '<video controls playsinline preload="metadata" src="' + esc(ep.src) + '"' +
+            (ep.poster ? ' poster="' + esc(ep.poster) + '"' : '') +
+            (ep.drive ? ' data-drive="' + esc(ep.drive) + '"' : '') + '></video>';
+        } else if (isDrive(ext)) {
           var src = ext.replace('/view', '/preview').replace('/edit', '/preview');
           if (!/\/preview/.test(src)) src = 'https://drive.google.com/file/d/' + (src.match(/[-\w]{20,}/) || [''])[0] + '/preview';
           inner = '<div class="vid-frame"><iframe src="' + esc(src) + '" title="' + esc(v.title) + '" ' +
@@ -708,6 +771,9 @@
     });
     document.querySelectorAll('[data-sub]').forEach(function (b) {
       b.onclick = function () { S.subject = b.getAttribute('data-sub'); S.lectureId = ''; S.limit = 60; render(); };
+    });
+    document.querySelectorAll('[data-part]').forEach(function (b) {
+      b.onclick = function () { S.lectureId = b.getAttribute('data-part'); render(); };
     });
     document.querySelectorAll('[data-lec]').forEach(function (b) {
       b.onclick = function () { openLecture(b.getAttribute('data-lec')); };
@@ -1125,7 +1191,18 @@
       var id = node.getAttribute('data-vid');
       var f = lectureById(id);
       var el = node.querySelector('video');
-      if (!f || !el || el.getAttribute('src') || externalUrl(f)) continue;
+      if (!f || !el) continue;
+      if (el.getAttribute('data-drive') && !el.getAttribute('data-fb')) {
+        el.setAttribute('data-fb', '1');
+        el.addEventListener('error', function () {
+          var host = this.parentNode;
+          var fr = document.createElement('div');
+          fr.className = 'vid-frame';
+          fr.innerHTML = '<iframe src="' + drivePreview(this.getAttribute('data-drive')) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" referrerpolicy="no-referrer"></iframe>';
+          if (host) host.replaceChild(fr, this);
+        });
+      }
+      if (el.getAttribute('src') || externalUrl(f)) continue;
       try {
         var u = await signed(f.storage_path);
         el.src = u;
