@@ -49,7 +49,7 @@
     view: 'home', subject: '', lectureId: '', term: '1', tab: 'teach', sel: [], selMode: false, selMsg: '', selCopied: '',
     combo: [], comboLessons: [], comboBusy: false, comboStep: '', comboPlan: '', comboPlanBusy: false, comboPlanErr: '', comboErr: '',
     lesson: null, quiz: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '',
-    signin: { email: '', password: '', mode: 'in', err: '', info: '', busy: false },
+    signin: { email: '', password: '', mode: 'in', err: '', info: '', busy: false, year: '1' },
     limit: 60, acctOpen: false, answers: [],
     chat: [], chatBusy: false, recovery: false, recPass: '', recErr: '', recBusy: false, admin: false, pub: { url: '', lecture: '', busy: false, msg: '', err: '' },
     adm: { q: '', url: '', lecture: '', busy: false, msg: '', err: '', limit: 30, confirmDel: '' }
@@ -394,6 +394,10 @@
       '<label>الإيميل</label><input id="g-email" type="email" value="' + esc(g.email) + '" autocomplete="username">' +
       '<label>الباسورد</label><input id="g-pass" type="password" autocomplete="' + (g.mode === 'in' ? 'current-password' : 'new-password') + '">' +
       (g.mode === 'up' ? '<label>الباسورد تاني</label><input id="g-pass2" type="password" autocomplete="new-password">' : '') +
+      (g.mode === 'up' ? '<label>إنت في سنة كام؟</label><div class="chips year-chips">' +
+        [['1', 'السنة الأولى'], ['2', 'السنة التانية'], ['3', 'السنة التالتة'], ['4', 'السنة الرابعة']].map(function (y) {
+          return '<button class="chip year-chip" data-year="' + y[0] + '" aria-pressed="' + (g.year === y[0]) + '">' + y[1] + '</button>';
+        }).join('') + '</div>' : '') +
       (g.err ? '<p class="err">' + esc(g.err) + '</p>' : '') +
       '<div class="actions"><button class="btn primary" id="g-go"' + (g.busy ? ' disabled' : '') + '>' + (g.busy ? 'لحظة…' : (g.mode === 'in' ? 'دخول' : 'تسجيل')) + '</button>' +
       '<button class="btn ghost" id="g-toggle">' + (g.mode === 'in' ? 'معنديش حساب' : 'عندي حساب') + '</button>' +
@@ -938,8 +942,25 @@
         render(); return;
       }
       if (!r.data.session) { S.signin.err = 'اتأكد من الإيميل الأول وبعدها ادخل.'; render(); return; }
-      S.session = r.data.session; await loadAll(); render();
+      S.session = r.data.session;
+      // the year he picked becomes his enrolment year, and the profiles_with_year
+      // view turns that into academic_year: year N today = current year - (N - 1)
+      if (S.signin.mode === 'up') {
+        try {
+          var y = parseInt(S.signin.year, 10) || 1;
+          var enrol = new Date().getFullYear() - (y - 1);
+          await sb.from('profiles').update({ enrolment_year: enrol }).eq('id', r.data.session.user.id);
+        } catch (e) { /* the default year is still there if this fails */ }
+      }
+      await loadAll(); render();
     };
+    document.querySelectorAll('[data-year]').forEach(function (b) {
+      b.onclick = function () {
+        S.signin.year = b.getAttribute('data-year');
+        S.signin.email = (document.getElementById('g-email') || {}).value || S.signin.email;
+        render();
+      };
+    });
     var t = document.getElementById('g-toggle');
     if (t) t.onclick = function () { S.signin.mode = S.signin.mode === 'in' ? 'up' : 'in'; S.signin.err = ''; S.signin.info = ''; render(); };
     var f = document.getElementById('g-forgot');
