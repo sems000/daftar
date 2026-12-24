@@ -822,6 +822,10 @@
   }
 
   function openLecture(id) {
+    // follow the file into its own term, so a deep link or a back button lands
+    // in the term that file belongs to instead of the one that was open
+    var lf = lectureById(id);
+    if (lf) { S.term = termOf(lf.subject); S.subject = lf.subject; }
     S.lectureId = id; S.view = 'session'; S.tab = 'teach'; S.lesson = null; S.quiz = null; S.error = ''; S.chat = [];
     try { history.pushState({ lecture: id }, '', '?lecture=' + id); } catch (e) {}
     render();
