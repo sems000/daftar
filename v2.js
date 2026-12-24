@@ -240,6 +240,9 @@
   }
   function chipLabel(g) {
     if (g.n >= 9999) return g.files.length === 1 ? String(g.files[0].title) : g.files.length + ' ملف';
+    // a file that covers two lectures keeps both numbers on its chip
+    var m = /(?:lecture|chapter|ch)\s*(\d+)\s*(?:[&,\-\u2013]|and)\s*(\d+)/i.exec(String(g.files[0].title || ''));
+    if (m) return 'Lecture ' + m[1] + '&' + m[2];
     return 'Lecture ' + g.n;
   }
   function externalUrl(f) {
