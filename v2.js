@@ -78,7 +78,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798141526';
+  var BUILD = '1798141598';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1670,15 +1670,14 @@
         var ext = externalUrl(v);
         var ep = extParts(ext);
         var inner;
-        if (!isDrive(ep.src) && ep.src) {
+        if (isYouTube(ep.src) || isYouTube(ext)) {
+          inner = '<div class="vid-frame vid-yt"><iframe src="' + esc(ytEmbed(ytId(ep.src) || ytId(ext))) + '" title="' + esc(v.title) + '" ' +
+            'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" ' +
+            'allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+        } else if (!isDrive(ep.src) && ep.src) {
           inner = '<video controls playsinline preload="metadata" src="' + esc(ep.src) + '"' +
             (ep.poster ? ' poster="' + esc(ep.poster) + '"' : '') +
             (ep.drive ? ' data-drive="' + esc(ep.drive) + '"' : '') + '></video>';
-        } else if (isYouTube(ext)) {
-          var yid = ytId(ext);
-          inner = '<div class="vid-frame vid-yt"><iframe src="' + esc(ytEmbed(yid)) + '" title="' + esc(v.title) + '" ' +
-            'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" ' +
-            'allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
         } else if (isDrive(ext)) {
           var src = ext.replace('/view', '/preview').replace('/edit', '/preview');
           if (!/\/preview/.test(src)) src = 'https://drive.google.com/file/d/' + (src.match(/[-\w]{20,}/) || [''])[0] + '/preview';
