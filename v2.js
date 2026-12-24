@@ -538,11 +538,16 @@
       var toks = fileTokens(f), keys = Object.keys(toks), score = 0, all = true;
       for (var i = 0; i < qt.length; i++) {
         var t = qt[i], hit = 0;
-        if (toks[t]) hit = 3;
-        else if (t.length >= 4) {
-          for (var k = 0; k < keys.length; k++) {
-            var kk = keys[k];
-            if (kk.indexOf(t) === 0 || (t.length >= 5 && edit1(t, kk))) { hit = 2; break; }
+        // the word he typed, plus the words it usually means in the library
+        var variants = [t].concat((SYN[t] || '').split(' ').filter(Boolean));
+        for (var v = 0; v < variants.length && !hit; v++) {
+          var tv = variants[v];
+          if (toks[tv]) { hit = 3; break; }
+          if (tv.length >= 4) {
+            for (var k = 0; k < keys.length; k++) {
+              var kk = keys[k];
+              if (kk.indexOf(tv) === 0 || (tv.length >= 5 && edit1(tv, kk))) { hit = 2; break; }
+            }
           }
         }
         if (!hit) { all = false; break; }
