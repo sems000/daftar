@@ -397,3 +397,4 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 .vid-frame.vid-yt iframe{width:100%;aspect-ratio:16/9;border:0;display:block}
 .vid-frame.vid-yt{background:#000}
 .vid-frame.vid-yt iframe{width:100%;aspect-ratio:16/9;border:0;display:block}
+.who-name{color:var(--ink)}

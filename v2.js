@@ -78,7 +78,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798141894';
+  var BUILD = '1798142120';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -507,6 +507,12 @@
         var all = await sb.from('video_requests').select('id,user_id,subject,term,lectures,sentence,status,note,created_at')
           .order('created_at', { ascending: false }).limit(100);
         S.vreq.all = all.data || [];
+        var need = [];
+        S.vreq.all.forEach(function (r) { if (r.user_id && !S.names[r.user_id] && need.indexOf(r.user_id) < 0) need.push(r.user_id); });
+        if (need.length) {
+          var dn = await sb.from('directory').select('id,display_name').in('id', need);
+          (dn.data || []).forEach(function (x) { if (x.display_name) S.names[x.id] = x.display_name; });
+        }
       } catch (e) { S.vreq.all = []; }
     }
   }
@@ -1335,7 +1341,7 @@
       (list.length ? '<div class="rows">' + list.map(function (r) {
         return '<div class="row vreq-row"><span class="tag st-' + (r.status === 'done' ? 'approved' : r.status === 'working' ? 'pending' : 'rejected') + '">' +
             esc(vreqStatus(r.status)) + '</span>' +
-          '<span class="t"><b>' + esc(r.sentence) + '</b><small>' + esc(S.names[r.user_id] || 'طالب') + ' · ' + fmtDay(r.created_at) + '</small>' + vreqBar(r) + '</span>' +
+          '<span class="t"><b>' + esc(r.sentence) + '</b><small><b class="who-name">' + esc(S.names[r.user_id] || 'طالب') + '</b> · ' + esc(subjLabel(r.subject)) + ' · ' + fmtDay(r.created_at) + '</small>' + vreqBar(r) + '</span>' +
           '<span class="vreq-btns">' +
             ['requested', 'working', 'done'].map(function (s) {
               return '<button class="btn sm' + (r.status === s ? ' primary' : ' ghost') + '" data-vreq="' + r.id + '" data-to="' + s + '">' + VREQ_STATUS[s] + '</button>';
