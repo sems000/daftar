@@ -72,7 +72,7 @@
     usage: null, usageBusy: false, favs: {}, myOpens: [], myUploads: [], acctBusy: false,
     rejectFor: '', rejectWhy: '', outAsk: false
   };
-  var BUILD = '1798139210';
+  var BUILD = '1798139277';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -477,7 +477,8 @@
 
   async function ai(body) {
     var r = null, data = {};
-    for (var attempt = 0; attempt < 2; attempt++) {
+    for (var attempt = 0; attempt < 3; attempt++) {
+      if (attempt === 2) { try { await new Promise(function (ok) { setTimeout(ok, 400); }); } catch (e) {} }
       var tok = await freshToken(attempt > 0);
       r = await fetch(SB_URL + '/functions/v1/ai', {
         method: 'POST',
@@ -486,7 +487,7 @@
       });
       data = await r.json().catch(function () { return {}; });
       // a signed-in user must never be told to sign in: refresh once and retry before showing anything
-      if (r.status === 401 && attempt === 0) continue;
+      if (r.status === 401 && attempt < 2) continue;
       break;
     }
     logAi(r.ok ? (data.provider || 'auto') : 'failed', r.ok);
@@ -511,6 +512,12 @@
       var r = await sb.auth.refreshSession();
       var ns = r && r.data && r.data.session;
       if (ns && ns.access_token) { S.session = ns; return ns.access_token; }
+    } catch (e) {}
+    // another tab may have refreshed and rotated the token already: read what is stored
+    try {
+      var g2 = await sb.auth.getSession();
+      var s2 = g2 && g2.data && g2.data.session;
+      if (s2 && s2.access_token) { S.session = s2; return s2.access_token; }
     } catch (e) {}
     return (S.session && S.session.access_token) || '';
   }
