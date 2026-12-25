@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213209';
+  var BUILD = '1798213210';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -3327,7 +3327,9 @@
         window.scrollTo(0, keepY);
         if (S.tab === 'summaries') loadSummary(lectureById(S.lectureId));
         if (S.tab === 'teach' && !S.lesson) teach();
-        if (S.tab === 'quiz' && S.quiz === null) runQuiz();
+        /* only fetch when there is nothing to show yet: a re-render after choosing
+           the number of questions used to restart the fetch and wipe the choice */
+        if (S.tab === 'quiz' && S.quiz === null && !(S.quizPool && S.quizPool.length)) runQuiz();
       };
     });
     var tgo = document.getElementById('teach-go');
