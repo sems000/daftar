@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213211';
+  var BUILD = '1798213212';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1807,11 +1807,11 @@
             return '<button class="chip kind-chip" data-kind="' + k[0] + '" aria-pressed="' + (S.kind === k[0]) + '">' + k[1] + ' <span class="cnt">' + kc[k[0]] + '</span></button>';
           }).join('') + '</div>';
       })()) +
-      '<div class="filters subj-row" style="margin-bottom:1rem">' +
+      (q ? '' : '<div class="filters subj-row" style="margin-bottom:1rem">' +
         '<button class="chip" data-sub="" aria-pressed="' + (!S.subject) + '">All Subjects</button>' +
         subs.map(function (n) { return '<button class="chip sub-chip sm" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' +
           (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="22" height="22">' : '') + '<span>' + esc(subjLabel(n)) + '</span></button>'; }).join('') +
-      '</div>' +
+      '</div>') +
       ((q && !list.length
         ? '<div class="empty"><p>مفيش حاجة اسمها «' + esc(S.q.trim()) + '» في مكتبتك. البحث بيدوّر في أسماء الملفات والمواد وعناوين المحاضرات، مش جوّه الـ PDF. جرّب كلمة تانية أو مادة من دول:</p>' +
           '<div class="chips" style="justify-content:center;margin-top:.6rem">' +
@@ -3467,7 +3467,7 @@
     if (!host) { render(); focusSearch(); return; }
     var q = S.q.trim().toLowerCase();
     /* one scope everywhere: a typed query searches the whole year and ignores the subject chip */
-    var pool = q ? yearFiles() : visible();
+    var pool = q ? searchPool() : visible();
     var list = pool.filter(function (f) {
       if (!q && S.subject && f.subject !== S.subject) return false;
       if (isVideo(f) && !reviewRow(f)) return false;
