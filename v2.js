@@ -1205,7 +1205,7 @@
             parts[idx] = '';
           }
           S.comboDone++;
-          S.comboStep = 'بذاكر ' + Math.min(S.comboDone + 1, usable.length) + ' من ' + usable.length + '…';
+          S.comboStep = 'بكتب المراجعة…';
           render();
         }
       }
