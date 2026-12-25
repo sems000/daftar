@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798187000';
+  var BUILD = '1798188000';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1870,6 +1870,12 @@
 
   /* a set of real files (past papers, practice): chips + the chosen one inside the
      page. Nothing at all is drawn when the set is empty. */
+  function isVideoFile(u) { return /\.(mp4|webm|m4v|mov)(\?|#|$)/i.test(String(u || '')); }
+  function fileVideo(u, title) {
+    return '<div class="night-embed"><video controls preload="metadata" playsinline style="width:100%;height:100%;background:#000" title="' +
+      esc(title) + '"><source src="' + esc(u) + '"></video></div>';
+  }
+
   function nightSet(label, items, key, picked) {
     var list = items || [];
     if (!list.length) return '';
@@ -1908,7 +1914,8 @@
     var solId = ytId(cur.solution_url);
     var solDrive = driveIdOf(cur.solution_url);
     var sol = solId ? ytFrame(cur.solution_url, 'حل الأسئلة · ' + name)
-      : (solDrive ? driveFrame(solDrive, 'حل الأسئلة · ' + name) : '');
+      : (solDrive ? driveFrame(solDrive, 'حل الأسئلة · ' + name)
+      : (isVideoFile(cur.solution_url) ? fileVideo(cur.solution_url, 'حل الأسئلة · ' + name) : ''));
 
     var extras = cur.extras || [];
     var pick = String(S.nightExtra || '');
