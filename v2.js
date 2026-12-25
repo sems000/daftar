@@ -77,7 +77,7 @@
     usage: null, usageBusy: false, act: null, views: {}, favs: {}, myOpens: [], myUploads: [], acctBusy: false,
     rejectFor: '', rejectWhy: '', outAsk: false, vreq: { mine: [], all: [], err: '', msg: '', busy: false },
     teachLang: 'ar', suggBusy: false, suggErr: '', suggMsg: '',
-    nights: null, nightsErr: '', nightSubject: '', nightNotice: false, nightExtra: ''
+    nights: null, nightsErr: '', nightSubject: '', nightNotice: false, nightExtra: '', nightPast: '', nightPrac: ''
   };
   /* Drive read directly from the folder, so a file he drops in shows up on load.
      The key is restricted to this origin and to the Drive API. */
@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798186000';
+  var BUILD = '1798187000';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1868,6 +1868,24 @@
       '<div class="night-slot"><p class="hint" style="margin:0">' + esc(note) + '</p></div></div>';
   }
 
+  /* a set of real files (past papers, practice): chips + the chosen one inside the
+     page. Nothing at all is drawn when the set is empty. */
+  function nightSet(label, items, key, picked) {
+    var list = items || [];
+    if (!list.length) return '';
+    var pick = String(picked || '');
+    var chosen = list.filter(function (e, i) { return String(i) === pick; })[0] || list[0];
+    var cid = driveIdOf(chosen.url);
+    var body = cid ? driveFrame(cid, chosen.label)
+      : (ytId(chosen.url) ? ytFrame(chosen.url, chosen.label) : nightCard('', chosen.url, '', 'افتح'));
+    return '<div class="night-block"><div class="night-block-head"><b>' + esc(label) + '</b></div>' +
+      (list.length > 1 ? '<div class="chips night-extras">' + list.map(function (e, i) {
+        return '<button class="chip" data-nset="' + key + '" data-nidx="' + i + '" aria-pressed="' +
+          (e === chosen) + '">' + esc(e.label) + '</button>';
+      }).join('') + '</div>' : '') +
+      body + '</div>';
+  }
+
   function nightsHTML() {
     var head = '<div class="lib-head"><button class="btn ghost back-btn" id="nights-back">→ رجوع</button><h1>ليالي الامتحان</h1></div>';
     if (S.nights === null) return '<main class="wrap nights-page">' + head + '<div class="loader" style="min-height:40vh"><div class="spin"></div></div></main>';
@@ -1919,8 +1937,10 @@
         (sol ? '<div class="night-block"><div class="night-block-head"><b>فيديو حل الأسئلة</b></div>' + sol + '</div>'
              : (String(cur.solution_url || '').trim()
                 ? '<div class="night-block"><div class="night-block-head"><b>فيديو حل الأسئلة</b></div>' + nightCard('', cur.solution_url, '', 'افتح') + '</div>'
-                : '<div class="night-block"><div class="night-block-head"><b>فيديو حل الأسئلة</b></div><div class="night-slot"><p class="hint" style="margin:0">لسه.</p></div></div>')) +
+                : '')) +
         extrasHTML +
+        nightSet('امتحانات سابقة', cur.past_exams, 'past', S.nightPast) +
+        nightSet('تدريب', cur.practice, 'prac', S.nightPrac) +
         (cur.notebooklm_url
           ? '<div class="night-block"><div class="night-block-head"><b>NotebookLM</b></div>' +
             nightCard('', cur.notebooklm_url, '', 'افتح NotebookLM') +
@@ -1956,12 +1976,20 @@
     var on = document.getElementById('open-nights');
     if (on) on.onclick = function () { S.view = 'nights'; render(); };
     document.querySelectorAll('[data-nsub]').forEach(function (b) {
-      b.onclick = function () { S.nightSubject = b.getAttribute('data-nsub'); S.nightExtra = ''; render(); };
+      b.onclick = function () { S.nightSubject = b.getAttribute('data-nsub'); S.nightExtra = ''; S.nightPast = ''; S.nightPrac = ''; render(); };
     });
     document.querySelectorAll('[data-nextra]').forEach(function (b) {
       b.onclick = function () {
         var i = b.getAttribute('data-nextra');
         S.nightExtra = (S.nightExtra === i) ? '' : i; render();
+      };
+    });
+    document.querySelectorAll('[data-nset]').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.getAttribute('data-nset'), i = b.getAttribute('data-nidx');
+        if (k === 'past') S.nightPast = (S.nightPast === i) ? '' : i;
+        else S.nightPrac = (S.nightPrac === i) ? '' : i;
+        render();
       };
     });
     var ng = document.getElementById('night-go');

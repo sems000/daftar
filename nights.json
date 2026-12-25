@@ -11,7 +11,18 @@
   "solution_url": "https://www.youtube.com/watch?v=5vqgBh6LAS4",
   "bank_url": null,
   "bank_solutions_url": null,
-  "extras": []
+  "extras": [],
+  "past_exams": [
+   {
+    "label": "فاينل 2025-2026",
+    "url": "https://drive.google.com/file/d/10SK7JK__pdrafmJAAE6PzadQIFx90W88/view"
+   },
+   {
+    "label": "ميدتيرم 2022-2023 (بالحل)",
+    "url": "https://drive.google.com/file/d/1N7P9ocX6hnE9w_KRZPv3gZNodedqY6Vn/view"
+   }
+  ],
+  "practice": []
  },
  {
   "subject_key": "programming1",
@@ -25,7 +36,35 @@
   "solution_url": "https://www.youtube.com/watch?v=AjAyEy3d8eY",
   "bank_url": null,
   "bank_solutions_url": null,
-  "extras": []
+  "extras": [],
+  "past_exams": [
+   {
+    "label": "فاينل 2025-2026",
+    "url": "https://drive.google.com/file/d/1t1NbYA7ABnL8283gQuIbkFlNQnQQz47l/view"
+   },
+   {
+    "label": "ميدتيرم 2020",
+    "url": "https://drive.google.com/file/d/1OSn40L7fzibcgt-Ie2VuNyBORyuYfrGh/view"
+   }
+  ],
+  "practice": [
+   {
+    "label": "تدريب · امتحان 1",
+    "url": "https://drive.google.com/file/d/15kcu_o5ETB-3U61vM3xyfNUx_B6PaHVG/view"
+   },
+   {
+    "label": "تدريب · امتحان 2",
+    "url": "https://drive.google.com/file/d/1SrP2R05QEP1l83RxxP7WD2l7GFoR39Dn/view"
+   },
+   {
+    "label": "تدريب · امتحان 3",
+    "url": "https://drive.google.com/file/d/1bCTTLzSxeZM_SNc0EFjbC5fSKPh4B4aa/view"
+   },
+   {
+    "label": "تدريب · امتحان 4",
+    "url": "https://drive.google.com/file/d/1r7kfqCEuBj65kaZ81UXmm5ZryqWbrXYC/view"
+   }
+  ]
  },
  {
   "subject_key": "math1",
@@ -39,7 +78,34 @@
   "solution_url": "https://www.youtube.com/watch?v=oa-HQoaf230",
   "bank_url": null,
   "bank_solutions_url": null,
-  "extras": []
+  "extras": [],
+  "past_exams": [
+   {
+    "label": "فاينل · ورقة 1",
+    "url": "https://drive.google.com/file/d/1F1qBy4DPa2kn56sI_hbHLq9iqP_4ruJe/view"
+   },
+   {
+    "label": "فاينل · ورقة 2",
+    "url": "https://drive.google.com/file/d/1MBcpuvPWIT8tVJ4BAiXWTPHTDQBVQ-41/view"
+   },
+   {
+    "label": "فاينل · ورقة 3",
+    "url": "https://drive.google.com/file/d/18rqzkqh4Nno77UMINBwJ3Km_Mfxl8ycM/view"
+   },
+   {
+    "label": "فاينل · ورقة 4",
+    "url": "https://drive.google.com/file/d/1lyRXAEqQEH60hK7aZb7TsexANV4Dx8Ua/view"
+   },
+   {
+    "label": "ميدتيرم 2022",
+    "url": "https://drive.google.com/file/d/1-TjnHGDMnAqb3aUyhbRcWwWoau6gImU8/view"
+   },
+   {
+    "label": "ميدتيرم 2023",
+    "url": "https://drive.google.com/file/d/1AFzkNJY7io0t5Jx5EVMc6aBD76JBElGc/view"
+   }
+  ],
+  "practice": []
  },
  {
   "subject_key": "english1",
@@ -53,7 +119,18 @@
   "solution_url": "https://www.youtube.com/watch?v=vZcYnV-erCs",
   "bank_url": null,
   "bank_solutions_url": null,
-  "extras": []
+  "extras": [],
+  "past_exams": [],
+  "practice": [
+   {
+    "label": "ميدتيرم · أسئلة وأجوبة",
+    "url": "https://drive.google.com/file/d/1GDI6IfYFYuZC9ZBmWOR3qXd0sMjP9vHA/view"
+   },
+   {
+    "label": "ميدتيرم · إرشادات",
+    "url": "https://drive.google.com/file/d/1-1pCdQv-VOw8ymXmZTbYhALhCqeTDELX/view"
+   }
+  ]
  },
  {
   "subject_key": "basics_cs",
@@ -67,7 +144,27 @@
   "solution_url": "https://www.youtube.com/watch?v=3FB8ZkQ5ERQ",
   "bank_url": null,
   "bank_solutions_url": null,
-  "extras": []
+  "extras": [],
+  "past_exams": [
+   {
+    "label": "فاينل 2025-2026",
+    "url": "https://drive.google.com/file/d/1ZhoDcHI2ZExEq_14Esj_51P-rIwWlTOe/view"
+   },
+   {
+    "label": "ميدتيرم",
+    "url": "https://drive.google.com/file/d/1R5Lq7Ztc9ZLX0Vv1LZkvL5iTe8Pke5Hv/view"
+   }
+  ],
+  "practice": [
+   {
+    "label": "تدريب · امتحانات محاضرات 1-4",
+    "url": "https://drive.google.com/file/d/12-nfMhEJzmMB-wTKADc6F9R4AnV2d6o3/view"
+   },
+   {
+    "label": "تدريب · CS_4 Final Practice",
+    "url": "https://drive.google.com/file/d/1FchwiO7Z6k--XbMW6MghKE3XPEvD3njD/view"
+   }
+  ]
  },
  {
   "subject_key": "ai",
@@ -127,7 +224,9 @@
     "drive_id": "1S4RJfCVYSHUgJdrat1wy1lgOZWeEBLrf",
     "kind": "video"
    }
-  ]
+  ],
+  "past_exams": [],
+  "practice": []
  },
  {
   "subject_key": "electronics",
@@ -141,6 +240,21 @@
   "solution_url": "https://www.youtube.com/watch?v=OH1b1xogS0E",
   "bank_url": null,
   "bank_solutions_url": null,
-  "extras": []
+  "extras": [],
+  "past_exams": [
+   {
+    "label": "فاينل 2025-2026 · صور",
+    "url": "https://drive.google.com/drive/folders/1PFCQG2yy7uE67trIwlC5FTz9r06tzU5x"
+   },
+   {
+    "label": "ميدتيرم · الامتحان",
+    "url": "https://drive.google.com/file/d/1DhdxXB-TqnjNjDquoamD8_ehbsGBmYaV/view"
+   },
+   {
+    "label": "ميدتيرم · الحل 2021-2022",
+    "url": "https://drive.google.com/file/d/1ruYt4AnI0lUv9ksCrRVFchJjZQMMcoZO/view"
+   }
+  ],
+  "practice": []
  }
 ]
