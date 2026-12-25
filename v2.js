@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213227';
+  var BUILD = '1798213228';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -319,6 +319,24 @@
       S.driveErr = 'مش قادر أقرا فولدر Drive دلوقتي. الملفات المحفوظة في المكتبة زي ما هي.';
     }
     S.drive = out;
+  }
+
+  /* the copy of the library he already saw, so a returning visit paints at once.
+     Keyed by his own id, so one account can never see another's list. */
+  var LIB_CACHE = 'yn_lib_v1_';
+  function readLibCache(uid) {
+    try {
+      var raw = localStorage.getItem(LIB_CACHE + uid);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || !o.files || !o.files.length) return null;
+      return o;
+    } catch (e) { return null; }
+  }
+  function writeLibCache(uid, profile, files, drive) {
+    try {
+      localStorage.setItem(LIB_CACHE + uid, JSON.stringify({ t: Date.now(), profile: profile, files: files, drive: drive || [] }));
+    } catch (e) {}
   }
 
   async function loadAll() {
