@@ -1894,6 +1894,7 @@
     '11MOPo_c6hwwtRpfaHJ_H6s_Wqpl4vTiy': ['english1-questions', 16],
     '1eXz0clJ5-Mf_QymhKoaNQdLL56odrZv-': ['basics_cs-summary', 9],
     '12p_ZRXW_uRQIo6hGObpNbhmrei115vjs': ['basics_cs-questions', 29],
+    '1FchwiO7Z6k--XbMW6MghKE3XPEvD3njD': ['basics_cs-bank', 30],
     '1SOchVeGHdV3z0cv9MkI5C9NLDwYdR9Vv': ['ai-summary', 22],
     '1vRATFEiyZ18KbQlWd3QuScr46B-XIUVL': ['ai-questions', 18],
     '1CNHjG5ib1eYmDQjyPKJUyrEK1SAhXCQB': ['ai-bank', 30],
