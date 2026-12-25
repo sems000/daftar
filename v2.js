@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798188000';
+  var BUILD = '1798189000';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -3078,6 +3078,21 @@
     return { text: out.join('\n').slice(0, maxChars), pagesRead: read, pagesTotal: total };
   }
 
+  /* the contract asks for an example per big idea; when the model skips them the
+     explanation is asked for once more, and only a version with examples wins. */
+  async function withExamples(text, ctx) {
+    if (!text) return text;
+    if (/مثال/.test(text)) return text;
+    try {
+      var ask = TEACH_PROMPT + '\n\nالشرح اللي فات مفيهوش ولا مثال واحد. أعد كتابة نفس الشرح، وكل فكرة كبيرة يبقى معاها مثال محسوس من دنيا الطالب (كود، جهاز، مسألة، رقم)، بالتفصيل.';
+      var payload = { mode: 'chat', title: ctx.title, subject: ctx.subject, question: ask + (ctx.body ? '\n\nنص المحاضرة:\n' + ctx.body : '') };
+      if (!ctx.body && ctx.url) payload.url = ctx.url;
+      var again = await ai(payload);
+      if (again && again.text && /مثال/.test(again.text)) return again.text;
+    } catch (e) {}
+    return text;
+  }
+
   async function teach() {
     var f = lectureById(S.lectureId);
     if (!f || S.loading === 'teach') return;
@@ -3094,7 +3109,10 @@
             render();
             var dt = await ai({ mode: 'chat', title: f.title, subject: f.subject,
               question: TEACH_PROMPT + '\n\nنص المحاضرة (صفحات ' + ex.pagesRead + ' من ' + ex.pagesTotal + '):\n' + ex.text });
-            if (dt && dt.text) { S.lesson = { title: f.title, sections: mdSections(dt.text), takeaway: '' }; }
+            if (dt && dt.text) {
+              var dtText = await withExamples(dt.text, { title: f.title, subject: f.subject, body: ex.text });
+              S.lesson = { title: f.title, sections: mdSections(dtText), takeaway: '' };
+            }
             else S.error = 'المساعد مرجّعش شرح. جرّب تاني.';
             S.loading = ''; render(); return;
           }
@@ -3117,7 +3135,10 @@
       // slides, so the explanation is asked for through our own prompt
       var data = null;
       try { data = await ai({ mode: 'chat', title: f.title, subject: f.subject, url: u, question: TEACH_PROMPT }); } catch (e) { data = null; }
-      if (data && data.text) S.lesson = { title: f.title, sections: mdSections(data.text), takeaway: '' };
+      if (data && data.text) {
+        var dataText = await withExamples(data.text, { title: f.title, subject: f.subject, url: u });
+        S.lesson = { title: f.title, sections: mdSections(dataText), takeaway: '' };
+      }
       else {
         var d2 = await ai({ mode: 'teach', title: f.title, subject: f.subject, url: u });
         if (d2 && d2.lesson && d2.lesson.sections && d2.lesson.sections.length) S.lesson = d2.lesson;
