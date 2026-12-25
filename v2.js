@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213210';
+  var BUILD = '1798213211';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -669,6 +669,16 @@
     var c = counts(list);
     return c.files + ' ملف · ' + c.videos + ' فيديو';
   }
+  /* the set a typed query actually searches: the whole year, videos folded into their
+     kind except reviews — the same rule the results list applies, so the number after
+     «من» is the set being searched and not a different one */
+  function searchPool() {
+    return yearFiles().filter(function (f) { return !isVideo(f) || reviewRow(f); });
+  }
+  function countsLabelCompact(list) {
+    var c = counts(list);
+    return c.files + ' ملف' + (c.videos ? ' · ' + c.videos + ' فيديو' : '');
+  }
   function isDrive(u) { return !!u && /(^|\/\/)drive\.google\.com\//i.test(u); }
   function isYouTube(u) { return /(^|\/\/)(www\.|m\.)?(youtube\.com|youtube-nocookie\.com|youtu\.be)\//i.test(String(u || '')); }
   function ytId(u) {
@@ -1021,9 +1031,9 @@
     return '<div class="gate"><div class="card">' +
       '<p class="eyebrow">يلا نذاكر</p>' +
       '<h1>' + (g.mode === 'in' ? 'ادخل المكتبة' : 'اعمل حساب جديد') + '</h1>' +
-      '<label>الإيميل</label><input id="g-email" type="email" value="' + esc(g.email) + '" autocomplete="username">' +
-      '<label>الباسورد</label><input id="g-pass" type="password" value="' + esc(g.password || '') + '" autocomplete="' + (g.mode === 'in' ? 'current-password' : 'new-password') + '">' +
-      (g.mode === 'up' ? '<label>الباسورد تاني</label><input id="g-pass2" type="password" value="' + esc(g.password2 || '') + '" autocomplete="new-password">' : '') +
+      '<label>الإيميل</label><input id="g-email" class="' + (g.bad === 'email' ? 'bad' : '') + '" type="email" value="' + esc(g.email) + '" autocomplete="username"' + (g.bad === 'email' ? ' aria-invalid="true"' : '') + '>' +
+      '<label>الباسورد</label><input id="g-pass" class="' + (g.bad === 'pass' ? 'bad' : '') + '" type="password" value="' + esc(g.password || '') + '" autocomplete="' + (g.mode === 'in' ? 'current-password' : 'new-password') + '"' + (g.bad === 'pass' ? ' aria-invalid="true"' : '') + '>' +
+      (g.mode === 'up' ? '<label>الباسورد تاني</label><input id="g-pass2" class="' + (g.bad === 'pass2' ? 'bad' : '') + '" type="password" value="' + esc(g.password2 || '') + '" autocomplete="new-password"' + (g.bad === 'pass2' ? ' aria-invalid="true"' : '') + '>' : '') +
       (g.mode === 'up' ? '<label>إنت في سنة كام؟</label><div class="chips year-chips">' +
         [['1', 'السنة الأولى'], ['2', 'السنة التانية'], ['3', 'السنة التالتة'], ['4', 'السنة الرابعة']].map(function (y) {
           return '<button class="chip year-chip" data-year="' + y[0] + '" aria-pressed="' + (g.year === y[0]) + '">' + y[1] + '</button>';
@@ -1765,7 +1775,7 @@
   function libraryHTML() {
     var q = S.q.trim().toLowerCase();
     // a search looks through both terms of his year; browsing stays inside one term
-    var pool = q ? yearFiles() : visible();
+    var pool = q ? searchPool() : visible();
     var list = pool.filter(function (f) {
       if (!q && S.subject && f.subject !== S.subject) return false;
       if (!q && S.kind && kindOf(f) !== S.kind) return false;
@@ -1779,10 +1789,10 @@
     var more = list.length - shown.length;
     /* the number beside the title counts the same set the kind chips count, so the
        two never disagree: one term, videos folded into their kind except reviews */
-    var base = visible().filter(function (f) { return !isVideo(f) || reviewRow(f); });
+    var base = q ? searchPool() : visible().filter(function (f) { return !isVideo(f) || reviewRow(f); });
     var kp = base.filter(function (f) { return !S.subject || f.subject === S.subject; });
     return '<main class="wrap">' +
-      '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + (q ? list.length + ' نتيجة من ' + countsLabel(base) : countsLabel(kp)) + '</span>' +
+      '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + (q ? list.length + ' نتيجة من ' + countsLabelCompact(base) : countsLabel(kp)) + '</span>' +
         '<button class="btn ghost sm" id="up-open">' + (S.upOpen ? 'Close' : 'Upload') + '</button></div>' +
       (S.upOpen ? uploadHTML() : '') +
       '<div style="margin-bottom:.7rem">' + (q ? '<p class="hint" id="scope-note">بيدوّر في الترمين وفي الأنواع الأربعة — البحث مش متقيد بترم ولا بنوع ملف.</p>' : termBar()) + '</div>' +
@@ -1797,7 +1807,7 @@
             return '<button class="chip kind-chip" data-kind="' + k[0] + '" aria-pressed="' + (S.kind === k[0]) + '">' + k[1] + ' <span class="cnt">' + kc[k[0]] + '</span></button>';
           }).join('') + '</div>';
       })()) +
-      '<div class="filters" style="margin-bottom:1rem">' +
+      '<div class="filters subj-row" style="margin-bottom:1rem">' +
         '<button class="chip" data-sub="" aria-pressed="' + (!S.subject) + '">All Subjects</button>' +
         subs.map(function (n) { return '<button class="chip sub-chip sm" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' +
           (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="22" height="22">' : '') + '<span>' + esc(subjLabel(n)) + '</span></button>'; }).join('') +
@@ -2543,6 +2553,9 @@
     /* wrap the latin runs first and escape each piece: escaping first and then running a
        regex over the result used to split "&gt;" into "&<span>gt</span>;" and show it raw */
     var s = supify(deEnt(deTex(t == null ? '' : t)));
+    /* an interval like ]-∞, ∞[ is all neutrals and symbols, so an RTL line mirrors its
+       brackets. Isolate the whole interval as LTR and it draws as written. */
+    s = String(s).replace(/([\[\]][^\[\]\n]{0,40}[\[\]])/g, '\u2066$1\u2069');
     return String(s).split(/([A-Za-z0-9][A-Za-z0-9 .,%\/+\-=()\u00b2\u00b3\u2074-\u2079\u207b]*)/).map(function (part, i) {
       /* unicode-bidi:isolate, not just dir: without it the latin run's direction
          leaks into the Arabic around it and splits words apart on the line */
@@ -2629,7 +2642,7 @@
       ? '<p class="hint big-note">' + esc(S.readNote) + '</p>'
       : ((lf && lf.size_bytes && lf.size_bytes > 10 * 1024 * 1024)
         ? '<p class="hint big-note">الملف كبير، والمساعد بيقرا أول جزء منه بس — الشرح ممكن ميغطيش آخر الملف.</p>' : '');
-    return '<div class="lesson">' + langBar() + bigNote +
+    return '<div class="lesson' + (S.teachLang === 'en' ? ' en' : '') + '">' + langBar() + bigNote +
       (L.title ? '<h2>' + esc(L.title) + '</h2>' : '') +
       L.sections.map(function (s, i) {
         return '<div class="sec" id="sec-' + i + '"><h4>' + esc(s.heading) + '</h4><div class="prose">' + mdToHtml(s.body) + '</div></div>';
@@ -3082,11 +3095,21 @@
       S.signin.email = (document.getElementById('g-email') || {}).value || S.signin.email || '';
       S.signin.password = (document.getElementById('g-pass') || {}).value || S.signin.password || '';
       S.signin.password2 = (document.getElementById('g-pass2') || {}).value || S.signin.password2 || '';
+      /* check the fields here, in Arabic: sending empty ones used to hand Supabase an
+         anonymous request and come back with an English «Anonymous sign-ins are disabled» */
+      var em0 = String(S.signin.email || '').trim();
+      var pw0 = String(S.signin.password || '');
+      S.signin.bad = '';
+      if (!em0) { S.signin.bad = 'email'; S.signin.err = 'اكتب إيميلك الأول.'; render(); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em0)) { S.signin.bad = 'email'; S.signin.err = 'الإيميل مش مكتوب صح — شوفه تاني.'; render(); return; }
+      if (!pw0) { S.signin.bad = 'pass'; S.signin.err = 'اكتب الباسورد.'; render(); return; }
+      if (pw0.length < 6) { S.signin.bad = 'pass'; S.signin.err = 'الباسورد لازم ٦ حروف على الأقل.'; render(); return; }
       S.signin.busy = true; S.signin.err = ''; render();
       if (S.signin.mode === 'up') {
         var p2 = (document.getElementById('g-pass2') || {}).value || S.signin.password2 || '';
+        if (!p2) { S.signin.busy = false; S.signin.bad = 'pass2'; S.signin.err = 'اكتب الباسورد تاني.'; render(); return; }
         if (S.signin.password !== p2) {
-          S.signin.busy = false; S.signin.err = 'الباسوردين مش زي بعض.'; render(); return;
+          S.signin.busy = false; S.signin.bad = 'pass2'; S.signin.err = 'الباسوردين مش زي بعض.'; render(); return;
         }
       }
       var r = S.signin.mode === 'in'
@@ -3141,7 +3164,7 @@
   function wire() {
     var q = document.getElementById('q');
     if (q) {
-      q.oninput = function () { S.q = q.value; S.limit = 60; if (S.view !== 'library') { S.view = 'library'; render(); var n = document.getElementById('q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } } else { refreshList(); } };
+      q.oninput = function () { S.q = q.value; S.subject = ''; S.limit = 60; if (S.view !== 'library') { S.view = 'library'; render(); var n = document.getElementById('q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } } else { refreshList(); } };
     }
     document.querySelectorAll('[data-term]').forEach(function (b) {
       b.onclick = function () { S.term = b.getAttribute('data-term'); S.subject = ''; S.lectureId = ''; S.limit = 60; render(); };
@@ -3453,12 +3476,14 @@
     });
     list = list.slice().sort(courseOrder);
     var h = document.querySelector('.lib-head .hint');
-    if (h) h.textContent = (q || S.subject ? list.length + ' نتيجة من ' + countsLabel(pool) : countsLabel(pool));
+    if (h) h.textContent = (q ? list.length + ' نتيجة من ' + countsLabelCompact(pool) : (S.subject ? list.length + ' نتيجة من ' + countsLabel(pool) : countsLabel(pool)));
     /* the results are the whole year while a query is typed, so the term chips must not
        sit above them claiming a term that is not being applied */
     var tb = document.querySelector('.term-bar'), note = document.getElementById('scope-note');
     var kr = document.querySelector('.kind-row');
+    var sr = document.querySelector('.subj-row');
     if (q) {
+      if (sr) sr.style.display = 'none';
       if (tb) tb.style.display = 'none';
       /* the kind chips claim a filter the query does not apply, so they go too */
       if (kr) kr.style.display = 'none';
@@ -3470,6 +3495,7 @@
         if (anchor && anchor.parentElement) anchor.parentElement.insertBefore(note, anchor);
       }
     } else {
+      if (sr) sr.style.display = '';
       if (tb) tb.style.display = '';
       if (kr) kr.style.display = '';
       if (note) note.remove();

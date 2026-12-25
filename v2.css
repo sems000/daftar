@@ -547,3 +547,9 @@ html.night-reader-open{overflow:hidden}
 
 /* the chosen number of questions, same pressed look as the rest of the site */
 .chip.picked{border-color:var(--acc);background:var(--acc-dim);color:var(--acc-2);font-weight:600}
+
+/* the field that failed the check is the one marked, not just a message below */
+.gate input.bad{border-color:var(--danger);box-shadow:0 0 0 3px rgba(192,57,43,.12)}
+/* an all-English explanation reads left to right, numbers included */
+.lesson.en .prose,.lesson.en .sec h4,.lesson.en h2,.lesson.en .takeaway,.lesson.en .why{direction:ltr;text-align:left}
+.lesson.en .prose.inline{display:inline}
