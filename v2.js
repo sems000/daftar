@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213216';
+  var BUILD = '1798213217';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -2664,7 +2664,10 @@
       (L.takeaway ? '<div class="takeaway"><b>الخلاصة:</b> <span class="prose inline">' + mdToHtml(L.takeaway) + '</span></div>' : '') +
       '<div class="ask"><input id="askq" placeholder="اسأل عن أي حاجة في المحاضرة…"><button class="btn" id="askgo">اسأل</button></div>' +
       '<div id="chat">' + S.chat.map(function (c) {
-        return '<div class="q"><p class="stem" style="direction:rtl;text-align:right">' + esc(c.q) + '</p><div class="why prose">' + mdToHtml(c.a) + '</div></div>';
+        /* the question is echoed back as he typed it, so it goes through the same
+           text renderer as a quiz stem: an interval he wrote as ]-inf, 3[ must not
+           come back mirrored as ]3-,inf[ */
+        return '<div class="q"><p class="stem" style="direction:rtl;text-align:right">' + mathText(c.q) + '</p><div class="why prose">' + mdToHtml(c.a) + '</div></div>';
       }).join('') + '</div>' +
       '<div class="exam-cta"><button class="btn primary" id="exam-start">اختبرني</button>' +
       '<p class="hint">امتحان من المحاضرة دي، والحل النموذجي خطوة بخطوة. في الآخر، أي سؤال تغلط فيه تقدر تطلب فيديو يشرحه.</p></div>' +
