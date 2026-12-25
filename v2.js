@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213238';
+  var BUILD = '1798213244';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -434,6 +434,14 @@
       if (isAdmin()) return true;
       return String(f.academic_year) === myYear();
     });
+  }
+  /* ليالي الامتحان بتتقسط على السنين: الطالب بيشوف مواد سنته بس، والأدمن بيشوف الكل.
+     الصفوف اللي اتضافت قبل ما يبقى فيه عمود السنة بتتحسب سنة أولى. */
+  function nightsRows() {
+    var all = S.nights || [];
+    if (isAdmin()) return all;
+    var y = myYear();
+    return all.filter(function (r) { return String(r.academic_year || '1') === y; });
   }
   function isPending(f) { return String((f && f.status) || '') === 'pending'; }
   function visible() {
@@ -2591,7 +2599,7 @@
   function nightsHTML() {
     var head = '<div class="lib-head"><button class="btn ghost back-btn" id="nights-back">→ رجوع</button><h1>ليالي الامتحان</h1></div>';
     if (S.nights === null) return '<main class="wrap nights-page">' + head + '<div class="loader" style="min-height:40vh"><div class="spin"></div></div></main>';
-    var rows = S.nights;
+    var rows = nightsRows();
     if (!rows.length) {
       return '<main class="wrap nights-page">' + head + '<div class="empty"><p>' +
         (S.nightsErr ? 'مش قادر أجيب بيانات الصفحة دلوقتي.' : 'الصفحة لسه بتتجهز.') + '</p></div></main>';
