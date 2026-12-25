@@ -2084,14 +2084,14 @@
         nightFile('بنك الأسئلة', cur.questions_url, 'ملف الأسئلة لسه مش متاح.') +
         (cur.bank_url ? nightFile('بنك أسئلة جديد', cur.bank_url, '') : '') +
         (cur.bank_solutions_url ? nightFile('حل بنك الأسئلة', cur.bank_solutions_url, '') : '') +
-        (sol ? '<div class="night-block"><div class="night-block-head"><b>فيديو الحلول</b></div>' + sol +
+        nightSet('امتحانات سابقة', cur.past_exams, 'past', S.nightPast) +
+        (sol ? '<div class="night-block"><div class="night-block-head"><b>فيديو حل امتحانات السنين السابقة</b></div>' + sol +
                ((cur.solution_parts || []).length && String(cur.solution_url || '').trim()
                  ? nightCard('', cur.solution_url, '', 'افتح') : '') + '</div>'
-             : (String(cur.solution_url || '').trim()
-                ? '<div class="night-block"><div class="night-block-head"><b>فيديو الحلول</b></div>' + nightCard('', cur.solution_url, '', 'افتح') + '</div>'
+             : (String(cur.solution_url || '').trim() && !(cur.solution_parts || []).length
+                ? '<div class="night-block"><div class="night-block-head"><b>فيديو حل امتحانات السنين السابقة</b></div>' + nightCard('', cur.solution_url, '', 'افتح') + '</div>'
                 : '')) +
         extrasHTML +
-        nightSet('امتحانات سابقة', cur.past_exams, 'past', S.nightPast) +
         nightSet('تدريب', cur.practice, 'prac', S.nightPrac) +
         (cur.notebooklm_url
           ? '<div class="night-block"><div class="night-block-head"><b>NotebookLM</b></div>' +
