@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798190000';
+  var BUILD = '1798191000';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1876,6 +1876,102 @@
       esc(title) + '"><source src="' + esc(u) + '"></video></div>';
   }
 
+  /* ---------- one video out of many parts ----------
+     A finished review can be stored as transport parts. The student must never see
+     parts: one play button, one bar across the whole thing, auto-advance, and a
+     click anywhere on the bar seeks to that point even across a part boundary. */
+  function seqTotal(parts) {
+    return (parts || []).reduce(function (a, p) { return a + (Number(p.dur) || 0); }, 0);
+  }
+  function fmtClock(sec) {
+    var t = Math.max(0, Math.floor(sec || 0));
+    var h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), ss = t % 60;
+    return (h ? h + ':' : '') + (m < 10 && h ? '0' : '') + m + ':' + (ss < 10 ? '0' : '') + ss;
+  }
+  function seqPlayerHTML(parts, title) {
+    var total = seqTotal(parts);
+    return '<div class="seq" data-seq="1">' +
+      '<video id="seq-video" class="seq-video" playsinline preload="metadata" title="' + esc(title) + '"' +
+        ' src="' + esc(parts[0].url || '') + '"></video>' +
+      '<div class="seq-bar">' +
+        '<button class="btn primary sm seq-play" id="seq-play" aria-label="تشغيل">▶</button>' +
+        '<input class="seq-seek" id="seq-seek" type="range" min="0" max="' + Math.round(total) + '" value="0" step="1" aria-label="مقدّم الفيديو">' +
+        '<span class="seq-time" id="seq-time">0:00 / ' + fmtClock(total) + '</span>' +
+      '</div></div>';
+  }
+  function wireSeqPlayer(parts) {
+    var v = document.getElementById('seq-video');
+    var btn = document.getElementById('seq-play');
+    var seek = document.getElementById('seq-seek');
+    var lbl = document.getElementById('seq-time');
+    if (!v || !btn || !seek || !lbl) return;
+    var total = seqTotal(parts);
+    var i = 0, offset = 0, ready = false;
+    // Six hours covers a full watch with pauses; re-signed if it runs low.
+    var TTL = 21600, FRESH = 900;
+    function signOne(p) {
+      if (!p.path) return Promise.resolve(p);
+      return sb.storage.from('library').createSignedUrl(p.path, TTL).then(function (r) {
+        if (r && r.data && r.data.signedUrl) {
+          p.url = r.data.signedUrl;
+          p.exp = Date.now() + (TTL - FRESH) * 1000;
+        }
+        return p;
+      }, function () { return p; });
+    }
+    function ensure(idx) {
+      var p = parts[idx];
+      if (!p) return Promise.resolve(null);
+      if (p.path && (!p.url || (p.exp && Date.now() > p.exp))) return signOne(p);
+      return Promise.resolve(p);
+    }
+    function paint() {
+      var g = offset + (v.currentTime || 0);
+      if (document.activeElement !== seek) seek.value = String(Math.round(g));
+      lbl.textContent = fmtClock(g) + ' / ' + fmtClock(total);
+      btn.textContent = v.paused ? '▶' : '❚❚';
+    }
+    function load(idx, at, play) {
+      ensure(idx).then(function (p) {
+        if (!p || !p.url) { lbl.textContent = 'الفيديو مش متاح دلوقتي'; return; }
+        i = idx;
+        offset = parts.slice(0, idx).reduce(function (a, q) { return a + (Number(q.dur) || 0); }, 0);
+        v.src = p.url;
+        v.addEventListener('loadedmetadata', function once() {
+          v.removeEventListener('loadedmetadata', once);
+          if (at > 0) v.currentTime = Math.min(at, (v.duration || parts[idx].dur) - 0.2);
+          if (play) v.play();
+          paint();
+        });
+        ready = true;
+        paint();
+      });
+    }
+    v.addEventListener('timeupdate', paint);
+    v.addEventListener('play', paint);
+    v.addEventListener('pause', paint);
+    v.addEventListener('ended', function () {
+      if (i < parts.length - 1) load(i + 1, 0, true);
+      else paint();
+    });
+    btn.onclick = function () { if (v.paused) v.play(); else v.pause(); };
+    seek.oninput = function () {
+      var t = Number(seek.value) || 0, acc = 0, idx = 0;
+      for (var k = 0; k < parts.length; k++) {
+        var dd = Number(parts[k].dur) || 0;
+        if (t < acc + dd) { idx = k; break; }
+        acc += dd; idx = k;
+      }
+      load(idx, t - acc, !v.paused);
+      lbl.textContent = fmtClock(t) + ' / ' + fmtClock(total);
+    };
+    // Warm the first part so the play button works without a second click.
+    ensure(0).then(function (p) {
+      if (p && p.url && !v.getAttribute('src')) v.src = p.url;
+      paint();
+    });
+  }
+
   function nightSet(label, items, key, picked) {
     var list = items || [];
     if (!list.length) return '';
@@ -1913,9 +2009,11 @@
     /* فيديو الحل: يوتيوب، وإلا درايف، وإلا سطر قصير */
     var solId = ytId(cur.solution_url);
     var solDrive = driveIdOf(cur.solution_url);
-    var sol = solId ? ytFrame(cur.solution_url, 'حل الأسئلة · ' + name)
+    var seqParts = cur.solution_parts || [];
+    var sol = seqParts.length ? seqPlayerHTML(seqParts, 'حل الأسئلة · ' + name)
+      : (solId ? ytFrame(cur.solution_url, 'حل الأسئلة · ' + name)
       : (solDrive ? driveFrame(solDrive, 'حل الأسئلة · ' + name)
-      : (isVideoFile(cur.solution_url) ? fileVideo(cur.solution_url, 'حل الأسئلة · ' + name) : ''));
+      : (isVideoFile(cur.solution_url) ? fileVideo(cur.solution_url, 'حل الأسئلة · ' + name) : '')));
 
     var extras = cur.extras || [];
     var pick = String(S.nightExtra || '');
@@ -1999,6 +2097,10 @@
         render();
       };
     });
+    if (document.querySelector('[data-seq]')) {
+      var cur0 = (S.nights || []).filter(function (r) { return r.subject_key === (S.nightSubject || ((S.nights || [])[0] || {}).subject_key); })[0];
+      if (cur0 && (cur0.solution_parts || []).length) wireSeqPlayer(cur0.solution_parts);
+    }
     var ng = document.getElementById('night-go');
     if (ng) ng.onclick = function () { nightMarkSeen(); S.nightNotice = false; S.view = 'nights'; render(); };
     var ns = document.getElementById('night-skip');
@@ -3043,6 +3145,7 @@
     '- الأقسام بعناوين واضحة مسموحة، بس كل عنوان تحته شرح حقيقي مش عنوان وخلاص.\n';
 
   var TEACH_PROMPT = TEACH_CONTRACT +
+    'حتى لو المحاضرة قصيرة والشرح طلع قصير، لازم يبقى فيه مثال محلول واحد على الأقل بالأرقام أو الكود.\n' +
     'ابدأ بجملة واحدة تقول المحاضرة دي بتعلم إيه.\n' +
     'بعد كده اشرح المحاضرة كلها بالأقسام. اقفل بخلاصة قصيرة: 3 نقاط لو نسيهم الطالب يبقى ضايع.\n' +
     'اكتب بالعربي المصري، والمصطلحات العلمية بالإنجليزي.';
@@ -3080,6 +3183,14 @@
 
   /* the contract asks for an example per big idea; when the model skips them the
      explanation is asked for once more, and only a version with examples wins. */
+  function noteExamples(count, have, need, why) {
+    try {
+      window.__teachExamples = window.__teachExamples || [];
+      window.__teachExamples.push({ at: Date.now(), count: count, have: have, need: need, why: why });
+      if (window.console && console.warn) console.warn('[teach] examples short:', why, have + '/' + need);
+    } catch (e) {}
+  }
+
   async function withExamples(text, ctx) {
     if (!text) return text;
     /* proportional: a short explanation needs one example, a long one needs about
@@ -3088,8 +3199,25 @@
     var need = String(text).length < 2000 ? 1 : Math.max(2, sections);
     var have = (String(text).match(/مثال/g) || []).length;
     if (have >= need) return text;
+    if (have === 0) noteExamples(0, have, need, 'first-answer-zero');
     try {
-      var ask = TEACH_PROMPT + '\n\nالشرح اللي فات فيه ' + have + ' مثال بس على ' + sections + ' فكرة كبيرة. أعد كتابة نفس الشرح، وكل فكرة كبيرة يبقى معاها مثال محسوس من دنيا الطالب (كود، جهاز، مسألة، رقم)، بالتفصيل.';
+      /* a general "add examples" nudge gets ignored, so the sections are named and
+         the answer has to answer them one by one */
+      var heads = [];
+      String(text).split('\n').forEach(function (ln) {
+        var m = /^#{2,4}\s*(.+?)\s*$/.exec(ln);
+        if (m) heads.push(m[1].replace(/[*#]/g, '').trim());
+      });
+      if (!heads.length) {
+        String(text).split('\n').forEach(function (ln) {
+          var m = /^\s*(\d+[.)]\s*\S.{2,70})$/.exec(ln);
+          if (m && heads.length < 16) heads.push(m[1].trim());
+        });
+      }
+      var ask = TEACH_PROMPT + '\n\nالشرح اللي فات فيه ' + have + ' مثال بس على ' + sections + ' فكرة كبيرة. ' +
+        'أعد كتابة نفس الشرح، وحط مثال محلول (بالأرقام أو بالكود) لكل قسم من الأقسام دي، واحد واحد وبالترتيب' +
+        (heads.length ? ':\n' + heads.map(function (h) { return '- ' + h; }).join('\n') : '.') + '\n' +
+        'كل مثال يبقى محسوب أو متكتب خطوة خطوة، مش سطر عام.';
       var payload = { mode: 'chat', title: ctx.title, subject: ctx.subject, question: ask + (ctx.body ? '\n\nنص المحاضرة:\n' + ctx.body : '') };
       if (!ctx.body && ctx.url) payload.url = ctx.url;
       var again = await ai(payload);
@@ -3098,8 +3226,13 @@
         var s2 = (again.text.match(/^#{2,4}\s+/gm) || []).length || 1;
         var n2 = again.text.length < 2000 ? 1 : Math.max(2, s2);
         if (g2 >= n2) return again.text;
+        noteExamples(0, have, need, 'retry-short');
+        return text;
       }
-    } catch (e) {}
+      noteExamples(0, have, need, 'retry-empty');
+    } catch (e) {
+      noteExamples(0, have, need, 'retry-error:' + ((e && e.message) || e));
+    }
     return text;
   }
 
@@ -3151,7 +3284,14 @@
       }
       else {
         var d2 = await ai({ mode: 'teach', title: f.title, subject: f.subject, url: u });
-        if (d2 && d2.lesson && d2.lesson.sections && d2.lesson.sections.length) S.lesson = d2.lesson;
+        if (d2 && d2.lesson && d2.lesson.sections && d2.lesson.sections.length) {
+          var flat = d2.lesson.sections.map(function (s) {
+            return '## ' + String(s.heading || '') + '\n' + String(s.body || '');
+          }).join('\n\n');
+          var fixed = await withExamples(flat, { title: f.title, subject: f.subject, url: u });
+          S.lesson = (fixed === flat) ? d2.lesson
+            : { title: f.title, sections: mdSections(fixed), takeaway: '' };
+        }
         else if (d2 && d2.text) S.lesson = { title: f.title, sections: mdSections(d2.text), takeaway: '' };
         else S.error = 'المساعد مرجّعش شرح. جرّب تاني.';
       }
