@@ -803,7 +803,7 @@
   /* an external video can carry its own fallback and poster:
      external:https://host/x.mp4#drive=<drive id>&poster=<image url> */
   function extParts(ext) {
-    var out = { src: String(ext || ''), drive: '', poster: '' };
+    var out = { src: String(ext || ''), drive: '', poster: '', light: '' };
     var i = out.src.indexOf('#');
     if (i >= 0) {
       var frag = out.src.slice(i + 1);
@@ -812,6 +812,7 @@
         var p = kv.split('=');
         if (p[0] === 'drive') out.drive = decodeURIComponent(p[1] || '');
         if (p[0] === 'poster') out.poster = decodeURIComponent(p[1] || '');
+        if (p[0] === 'light') out.light = decodeURIComponent(p[1] || '');
       });
     }
     return out;
@@ -3052,7 +3053,9 @@
       inner = '<video controls playsinline preload="metadata" src="' + esc(ep.src) + '"' +
         (ep.poster ? ' poster="' + esc(ep.poster) + '"' : '') +
         (ep.drive ? ' data-drive="' + esc(ep.drive) + '"' : '') + '></video>' +
-        '<a class="vid-dl" href="' + esc(ep.src) + '" target="_blank" rel="noopener" download>↓ نزّل الفيديو</a>';
+        '<a class="vid-dl" href="' + esc(ep.src) + '" target="_blank" rel="noopener" download>↓ نزّل الفيديو</a>' +
+        (ep.light ? ' <select class="seq-rate seq-q" data-light="' + esc(ep.light) + '" data-normal="' + esc(ep.src) + '" aria-label="جودة الفيديو">' +
+          '<option value="normal">عادي</option><option value="light">أخف</option></select>' : '');
     } else if (isDrive(ext)) {
       var src = ext.replace('/view', '/preview').replace('/edit', '/preview');
       if (!/\/preview/.test(src)) src = 'https://drive.google.com/file/d/' + (src.match(/[-\w]{20,}/) || [''])[0] + '/preview';
@@ -3691,6 +3694,23 @@
     if (hd) hd.onclick = function () { downloadFile(lectureById(S.lectureId)); };
     /* the lecture player gets the same «تكبير» control the night and request players have */
     wireNightVideoButtons();
+    /* «عادي / أخف»: a video that has a lighter copy carries its url in #light=, and the
+       switch keeps the place in the lecture instead of starting over */
+    document.querySelectorAll('select[data-light]').forEach(function (sel) {
+      sel.onchange = function () {
+        var box = sel.closest('.vid');
+        var video = box ? box.querySelector('video') : null;
+        if (!video) return;
+        var at = video.currentTime, playing = !video.paused;
+        video.src = sel.value === 'light' ? sel.getAttribute('data-light') : sel.getAttribute('data-normal');
+        video.addEventListener('loadedmetadata', function once() {
+          video.removeEventListener('loadedmetadata', once);
+          video.currentTime = at;
+          if (playing) { var p = video.play(); if (p && p.catch) p.catch(function () {}); }
+        });
+        video.load();
+      };
+    });
     var as = document.getElementById('ann-sugg');
     if (as) as.onclick = function () { S.suggErr = ''; S.suggMsg = ''; S.view = 'sugg'; render(); window.scrollTo(0, 0); };
     var ax = document.getElementById('ann-x');
