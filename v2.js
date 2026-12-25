@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798190000';
+  var BUILD = '1798191000';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -3089,7 +3089,23 @@
     var have = (String(text).match(/مثال/g) || []).length;
     if (have >= need) return text;
     try {
-      var ask = TEACH_PROMPT + '\n\nالشرح اللي فات فيه ' + have + ' مثال بس على ' + sections + ' فكرة كبيرة. أعد كتابة نفس الشرح، وكل فكرة كبيرة يبقى معاها مثال محسوس من دنيا الطالب (كود، جهاز، مسألة، رقم)، بالتفصيل.';
+      /* a general "add examples" nudge gets ignored, so the sections are named and
+         the answer has to answer them one by one */
+      var heads = [];
+      String(text).split('\n').forEach(function (ln) {
+        var m = /^#{2,4}\s*(.+?)\s*$/.exec(ln);
+        if (m) heads.push(m[1].replace(/[*#]/g, '').trim());
+      });
+      if (!heads.length) {
+        String(text).split('\n').forEach(function (ln) {
+          var m = /^\s*(\d+[.)]\s*\S.{2,70})$/.exec(ln);
+          if (m && heads.length < 16) heads.push(m[1].trim());
+        });
+      }
+      var ask = TEACH_PROMPT + '\n\nالشرح اللي فات فيه ' + have + ' مثال بس على ' + sections + ' فكرة كبيرة. ' +
+        'أعد كتابة نفس الشرح، وحط مثال محلول (بالأرقام أو بالكود) لكل قسم من الأقسام دي، واحد واحد وبالترتيب' +
+        (heads.length ? ':\n' + heads.map(function (h) { return '- ' + h; }).join('\n') : '.') + '\n' +
+        'كل مثال يبقى محسوب أو متكتب خطوة خطوة، مش سطر عام.';
       var payload = { mode: 'chat', title: ctx.title, subject: ctx.subject, question: ask + (ctx.body ? '\n\nنص المحاضرة:\n' + ctx.body : '') };
       if (!ctx.body && ctx.url) payload.url = ctx.url;
       var again = await ai(payload);
