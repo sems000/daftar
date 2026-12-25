@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798206000';
+  var BUILD = '1798213201';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -957,7 +957,10 @@
   function header() {
     var initials = (S.profile && S.profile.display_name ? S.profile.display_name : '؟').slice(0, 2);
     return '<header class="top"><div class="wrap top-in">' +
-      '<a class="brand" href="?"><img src="assets/mark-light.svg" alt="" width="30" height="30"><span>يلا <b>نذاكر</b></span></a>' +
+      '<div class="brand-wrap">' +
+        '<a class="brand" href="?"><img src="assets/mark-light.svg" alt="" width="30" height="30"><span>يلا <b>نذاكر</b></span></a>' +
+        '<span class="credit-top">Developer: Mohamed Saym · <a href="mailto:mohamedsaym10@gmail.com">mohamedsaym10@gmail.com</a></span>' +
+      '</div>' +
       '<label class="searchbox">' + icon('search') +
         '<input id="q" type="search" aria-label="ابحث في المكتبة" placeholder="دوّر على محاضرة، سكشن، امتحان…" value="' + esc(S.q) + '" autocomplete="off">' +
         '<kbd aria-hidden="true">/</kbd></label>' +
@@ -2302,15 +2305,20 @@
       '<div class="card"><p class="eyebrow">يلا نذاكر</p>' +
       '<h2 style="margin:.2rem 0 .5rem">مراجعات ليالي الامتحان نزلت</h2>' +
       '<p class="hint">مراجعة فيديو وملخص وبنك أسئلة وفيديو حل لكل مادة، مجمّعين في صفحة واحدة.</p>' +
+      '<p class="hint">وكمان جدول امتحانات الترم الأول نزل: كل امتحان بيومه ولجنته وقاعته، في صفحة واحدة.</p>' +
       '<div class="actions"><button class="btn primary" id="night-go">افتح ليالي الامتحان</button>' +
+      '<a class="btn primary" id="exams-go" href="./exams.html">افتح جدول الامتحانات</a>' +
       '<button class="btn ghost" id="night-skip">بعدين</button></div></div></div>';
   }
 
   /* التابات: المكتبة، ليالي الامتحان، الاقتراحات — في نفس الصف في كل صفحة */
   function navBar() {
-    var items = [['library', 'المكتبة'], ['nights', 'ليالي الامتحان'], ['sugg', 'الاقتراحات']];
+    var items = [['library', 'المكتبة'], ['nights', 'ليالي الامتحان'], ['exams', 'جدول الامتحانات'], ['sugg', 'الاقتراحات']];
     return '<div class="wrap sitenav" role="tablist">' + items.map(function (it) {
       var on = S.view === it[0];
+      if (it[0] === 'exams') {
+        return '<a class="chip nav-chip" href="./exams.html" role="tab">' + esc(it[1]) + '</a>';
+      }
       return '<button class="chip nav-chip" data-nav="' + it[0] + '" role="tab" aria-selected="' + on + '" aria-pressed="' + on + '">' + esc(it[1]) + '</button>';
     }).join('') + '</div>';
   }
@@ -2430,6 +2438,8 @@
     }
     var ng = document.getElementById('night-go');
     if (ng) ng.onclick = function () { nightMarkSeen(); S.nightNotice = false; S.view = 'nights'; render(); };
+    var eg = document.getElementById('exams-go');
+    if (eg) eg.onclick = function () { nightMarkSeen(); };
     var ns = document.getElementById('night-skip');
     if (ns) ns.onclick = function () { nightMarkSeen(); S.nightNotice = false; render(); };
   }

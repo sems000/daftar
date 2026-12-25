@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>جدول الامتحانات — يلا نذاكر</title>
+<style>
+  @font-face{font-family:"IBM Plex Sans Arabic";src:url(./fonts/plex-ar-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+  @font-face{font-family:"IBM Plex Sans Arabic";src:url(./fonts/plex-ar-600.woff2) format('woff2');font-weight:600;font-style:normal;font-display:swap}
+  @font-face{font-family:"JetBrains Mono";src:url(./fonts/jetbrains-400.woff2) format('woff2');font-weight:400;font-style:normal;font-display:swap}
+  :root{
+    --bg:#f9fbfc;--panel:#fff;--line:#e3e9ee;--line-2:#d7e0e7;
+    --ink:#14243d;--ink-2:#334a63;--soft:#495970;--muted:#5d6b80;
+    --acc:#00796b;--acc-2:#00695c;--acc-dim:#e7f7f3;
+    --heroR:#e3f8f2;--heroL:#d4f5f1;
+    --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+    --sans:"IBM Plex Sans Arabic",Tahoma,system-ui,sans-serif;
+    --r:14px;--shadow:0 3px 9px rgba(20,55,85,.05);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6}
+  .pv-bar{background:#fff7e6;border-bottom:1px solid #f0d9a8;color:#8a5a00;font-size:12px;text-align:center;padding:6px 8px}
+  .pv-wrap{width:100%;max-width:1080px;margin:0 auto;padding:0 14px}
+  .pv-top{position:sticky;top:0;z-index:5;background:rgba(249,251,252,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+  .pv-top-in{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;flex-wrap:wrap}
+  .pv-brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;color:var(--ink)}
+  .pv-brand i{width:26px;height:26px;border-radius:8px;background:var(--acc-dim);color:var(--acc);display:grid;place-items:center;font-style:normal;font-size:14px}
+  .pv-nav{display:flex;gap:6px;flex-wrap:wrap}
+  .pv-chip{font-size:13px;padding:6px 12px;border:1px solid var(--line-2);border-radius:999px;background:var(--panel);color:var(--ink-2);white-space:nowrap}
+  .pv-chip.on{border-color:var(--acc);background:var(--acc-dim);color:var(--acc-2);font-weight:600}
+  .pv-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0 12px}
+  .pv-head h1{margin:0;font-size:23px;font-weight:700}
+  .pv-head span{color:var(--muted);font-size:13px}
+  .pv-count{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,var(--heroR),var(--heroL));border:1px solid #bfe9e0;border-radius:16px;padding:14px 16px;margin:0 0 16px;box-shadow:var(--shadow)}
+  .pv-count .ic{width:34px;height:34px;border-radius:50%;background:#fff;color:var(--acc);display:grid;place-items:center;font-size:16px;flex:0 0 auto}
+  .pv-count p{margin:0;font-size:15px;font-weight:600}
+  .pv-count b{color:var(--acc-2)}
+  .pv-grid{display:grid;grid-template-columns:1fr;gap:12px;margin:0 0 28px;padding:0}
+  @media(min-width:760px){.pv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .pv-ex{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+  .pv-ex.past{opacity:.55;filter:saturate(.55)}
+  .pv-row1{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .pv-name{font-size:16px;font-weight:700}
+  .pv-code{display:block;margin-top:2px;font-family:var(--mono);font-size:11.5px;color:var(--muted);direction:ltr;text-align:right}
+  .pv-tag{font-family:var(--mono);font-size:11px;border:1px solid transparent;border-radius:999px;padding:2px 9px;white-space:nowrap}
+  .pv-tag.soon{background:#fff3d6;border-color:#f0d9a8;color:#8a5a00}
+  .pv-tag.done{background:#eef1f4;color:#5d6b80}
+  .pv-tag.plain{background:var(--acc-dim);color:var(--acc-2)}
+  .pv-when{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;color:var(--ink-2)}
+  .pv-when b{font-weight:600}
+  .pv-meta{display:flex;flex-wrap:wrap;gap:6px}
+  .pv-foot{display:flex;align-items:center;justify-content:flex-end;margin-top:2px}
+  .pv-btn{border-radius:10px;padding:8px 14px;font-size:13.5px;font-family:inherit;cursor:pointer}
+  .pv-btn.primary{background:var(--acc);border:1px solid var(--acc);color:#fff;font-weight:600}
+  .pv-btn.ghost{background:var(--panel);border:1px solid var(--line-2);color:var(--ink-2)}
+</style>
+</head>
+<body>
+
+<header class="pv-top">
+  <div class="pv-wrap pv-top-in">
+    <a class="pv-brand" href="./" style="text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00796b" stroke-width="1.8" stroke-linecap="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H19v16H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M8 8h7M8 12h5"/></svg>يلا نذاكر</a>
+    <nav class="pv-nav">
+      <a class="pv-chip" href="./" style="text-decoration:none">المكتبة</a>
+      <a class="pv-chip" href="./" style="text-decoration:none">ليالي الامتحان</a>
+      <span class="pv-chip on">جدول الامتحانات</span>
+    </nav>
+  </div>
+</header>
+
+<main class="pv-wrap">
+  <div class="pv-head">
+    <h1>جدول الامتحانات</h1>
+    <span>كل امتحانات الترم الأول · لجنة ١ قاعة ١</span>
+  </div>
+
+  <div class="pv-count">
+    <span class="ic">⏳</span>
+    <p>فاضل <b>٣ أيام</b> على <b>أساسيات الحاسب</b> — الأتنين ٢٨/١٢، ٩:٣٠ص</p>
+  </div>
+
+  <div class="pv-grid">
+    <article data-name="البرمجة" data-start="2026-12-24T09:30:00+02:00" data-end="2026-12-24T11:30:00+02:00" class="pv-ex past">
+      <div class="pv-row1"><div><span class="pv-name">البرمجة</span><span class="pv-code">ACS 141 · Programming 1</span></div><span class="pv-tag done">خلص</span></div>
+      <div class="pv-when"><span><b>الخميس ٢٤/١٢/٢٠٢٦</b></span><span>٩:٣٠ص — ١١:٣٠ص</span></div>
+      <div class="pv-meta"><span class="pv-tag plain">لجنة ١</span><span class="pv-tag plain">قاعة ١</span></div>
+      <div class="pv-foot"><a class="pv-btn ghost" href="./" style="text-decoration:none;display:inline-block">افتح المادة</a></div>
+    </article>
+
+    <article data-name="أساسيات الحاسب" data-start="2026-12-28T09:30:00+02:00" data-end="2026-12-28T11:30:00+02:00" class="pv-ex">
+      <div class="pv-row1"><div><span class="pv-name">أساسيات الحاسب</span><span class="pv-code">ACS101 · Basics of Computer Science</span></div><span class="pv-tag soon">بعد ٣ أيام</span></div>
+      <div class="pv-when"><span><b>الأتنين ٢٨/١٢/٢٠٢٦</b></span><span>٩:٣٠ص — ١١:٣٠ص</span></div>
+      <div class="pv-meta"><span class="pv-tag plain">لجنة ١</span><span class="pv-tag plain">قاعة ١</span></div>
+      <div class="pv-foot"><a class="pv-btn primary" href="./" style="text-decoration:none;display:inline-block">افتح المادة</a></div>
+    </article>
+
+    <article data-name="اللغة الإنجليزية" data-start="2026-12-31T09:30:00+02:00" data-end="2026-12-31T11:30:00+02:00" class="pv-ex">
+      <div class="pv-row1"><div><span class="pv-name">اللغة الإنجليزية</span><span class="pv-code">AHU111 · English-1</span></div><span class="pv-tag soon">جاي</span></div>
+      <div class="pv-when"><span><b>الخميس ٣١/١٢/٢٠٢٦</b></span><span>٩:٣٠ص — ١١:٣٠ص</span></div>
+      <div class="pv-meta"><span class="pv-tag plain">لجنة ١</span><span class="pv-tag plain">قاعة ١</span></div>
+      <div class="pv-foot"><a class="pv-btn primary" href="./" style="text-decoration:none;display:inline-block">افتح المادة</a></div>
+    </article>
+
+    <article data-name="الرياضيات" data-start="2027-01-04T09:30:00+02:00" data-end="2027-01-04T11:30:00+02:00" class="pv-ex">
+      <div class="pv-row1"><div><span class="pv-name">الرياضيات</span><span class="pv-code">ABS111 · Math 1</span></div><span class="pv-tag soon">جاي</span></div>
+      <div class="pv-when"><span><b>الأتنين ٤/١/٢٠٢٧</b></span><span>٩:٣٠ص — ١١:٣٠ص</span></div>
+      <div class="pv-meta"><span class="pv-tag plain">لجنة ١</span><span class="pv-tag plain">قاعة ١</span></div>
+      <div class="pv-foot"><a class="pv-btn primary" href="./" style="text-decoration:none;display:inline-block">افتح المادة</a></div>
+    </article>
+
+    <article data-name="الفيزياء" data-start="2027-01-11T09:30:00+02:00" data-end="2027-01-11T11:30:00+02:00" class="pv-ex">
+      <div class="pv-row1"><div><span class="pv-name">الفيزياء</span><span class="pv-code">ABS 121 · Physics 1</span></div><span class="pv-tag soon">جاي</span></div>
+      <div class="pv-when"><span><b>الأتنين ١١/١/٢٠٢٧</b></span><span>٩:٣٠ص — ١١:٣٠ص</span></div>
+      <div class="pv-meta"><span class="pv-tag plain">لجنة ١</span><span class="pv-tag plain">قاعة ١</span></div>
+      <div class="pv-foot"><a class="pv-btn primary" href="./" style="text-decoration:none;display:inline-block">افتح المادة</a></div>
+    </article>
+
+    <article data-name="الإلكترونيات" data-start="2027-01-14T09:30:00+02:00" data-end="2027-01-14T11:30:00+02:00" class="pv-ex">
+      <div class="pv-row1"><div><span class="pv-name">الإلكترونيات</span><span class="pv-code">ABS105 · Electronics</span></div><span class="pv-tag soon">جاي</span></div>
+      <div class="pv-when"><span><b>الخميس ١٤/١/٢٠٢٧</b></span><span>٩:٣٠ص — ١١:٣٠ص</span></div>
+      <div class="pv-meta"><span class="pv-tag plain">لجنة ١</span><span class="pv-tag plain">قاعة ١</span></div>
+      <div class="pv-foot"><a class="pv-btn primary" href="./" style="text-decoration:none;display:inline-block">افتح المادة</a></div>
+    </article>
+
+    <article data-name="الذكاء الاصطناعي" data-start="2027-01-17T12:30:00+02:00" data-end="2027-01-17T14:30:00+02:00" class="pv-ex">
+      <div class="pv-row1"><div><span class="pv-name">الذكاء الاصطناعي</span><span class="pv-code">UNI014E · Artificial Intelligence</span></div><span class="pv-tag soon">جاي</span></div>
+      <div class="pv-when"><span><b>الأحد ١٧/١/٢٠٢٧</b></span><span>١٢:٣٠م — ٢:٣٠م</span></div>
+      <div class="pv-meta"><span class="pv-tag plain">لجنة ١</span><span class="pv-tag plain">قاعة ١</span></div>
+      <div class="pv-foot"><a class="pv-btn primary" href="./" style="text-decoration:none;display:inline-block">افتح المادة</a></div>
+    </article>
+  </div>
+</main>
+
+<script>
+(function(){
+  var DAYS=['الأحد','الأتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
+  function ar(v){return String(v).replace(/[0-9]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[+d];});}
+  function dstr(d){return DAYS[d.getDay()]+' '+ar(d.getDate())+'/'+ar(d.getMonth()+1)+'/'+ar(d.getFullYear());}
+  function tstr(d){var h=d.getHours(),m=d.getMinutes(),suf=h<12?'ص':'م',h12=h%12;if(h12===0)h12=12;return ar(h12)+':'+ar(('0'+m).slice(-2))+suf;}
+  function dd(a,b){var A=new Date(a.getFullYear(),a.getMonth(),a.getDate()),B=new Date(b.getFullYear(),b.getMonth(),b.getDate());return Math.round((A-B)/86400000);}
+  var now=new Date(), next=null;
+  Array.prototype.forEach.call(document.querySelectorAll('.pv-ex'),function(c){
+    var start=new Date(c.getAttribute('data-start')), end=new Date(c.getAttribute('data-end'));
+    var tag=c.querySelector('.pv-tag.soon, .pv-tag.done'), btn=c.querySelector('.pv-btn');
+    if(end<=now){ c.classList.add('past'); if(tag){tag.className='pv-tag done';tag.textContent='خلص';} if(btn){btn.className='pv-btn ghost';} return; }
+    if(!next){ next={start:start,name:c.getAttribute('data-name')}; }
+    var n=dd(start,now);
+    if(tag){ tag.className='pv-tag soon'; tag.textContent = n<=0?'النهاردة':(n===1?'بكره':'بعد '+ar(n)+' أيام'); }
+  });
+  var line=document.querySelector('.pv-count p');
+  if(line){
+    if(next){
+      var n=dd(next.start,now);
+      var lead = n<=0 ? 'النهاردة امتحان ' : (n===1 ? 'بكره امتحان ' : 'فاضل '+ar(n)+' أيام على ');
+      line.innerHTML = lead+'<b>'+next.name+'</b> — <b>'+dstr(next.start)+'</b>، '+tstr(next.start);
+    } else {
+      line.innerHTML = 'خلصت امتحانات الترم الأول — بالتوفيق.';
+    }
+  }
+})();
+</script>
+</body>
+</html>
