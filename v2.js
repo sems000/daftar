@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798205400';
+  var BUILD = '1798206000';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -2192,7 +2192,13 @@
     if (ytVid) items.push(['blk-yt', 'الشرح']);
     if ((revParts || []).length) items.push(['blk-rev', 'مراجعة شاملة']);
     if (driveIdOf(cur.summary_url)) items.push(['blk-sum', 'الملخص']);
-    if (driveIdOf(cur.questions_url)) items.push(['blk-q', 'بنك الأسئلة']);
+    var qid = driveIdOf(cur.questions_url);
+    var bankName = 'بنك الأسئلة', newBankName = 'بنك أسئلة جديد';
+    if (qid && cur.bank_url && NIGHT_PAGES[qid]) bankName += ' · ' + NIGHT_PAGES[qid][1] + ' صفحة';
+    var bid = driveIdOf(cur.bank_url);
+    if (qid && NIGHT_PAGES[bid]) newBankName += ' · ' + NIGHT_PAGES[bid][1] + ' صفحة';
+    if (qid) items.push(['blk-q', bankName]);
+    if (cur.bank_url) items.push(['blk-bank', newBankName]);
     if ((cur.past_exams || []).length) items.push(['blk-exams', 'امتحانات']);
     if ((cur.solution_parts || []).length || String(cur.solution_url || '').trim()) items.push(['blk-sol', 'فيديو الحل']);
     if (cur.notebooklm_url) items.push(['blk-nb', 'النوتبوك']);
@@ -2378,7 +2384,12 @@
     document.querySelectorAll('[data-jump]').forEach(function (b) {
       b.onclick = function () {
         var t = document.getElementById(b.getAttribute('data-jump'));
-        if (t) t.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        if (!t) return;
+        var header = document.querySelector('header.top');
+        var page = t.closest('.nights-page');
+        // The extra pixel keeps fractional scroll rounding from clipping the heading.
+        if (header && page) page.style.setProperty('--night-jump-offset', (Math.ceil(header.getBoundingClientRect().height) + 1) + 'px');
+        t.scrollIntoView({ block: 'start', behavior: 'smooth' });
       };
     });
     document.querySelectorAll('.night-facade[data-yt]').forEach(function (b) {
