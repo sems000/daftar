@@ -23,6 +23,11 @@
   .pv-wrap{width:100%;max-width:1080px;margin:0 auto;padding:0 14px}
   .pv-top{position:sticky;top:0;z-index:5;background:rgba(249,251,252,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
   .pv-top-in{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;flex-wrap:wrap}
+  .pv-brand-wrap{display:flex;flex-direction:column;align-items:flex-start;gap:.05rem}
+  .pv-credit{font-size:.68rem;line-height:1.2;color:var(--muted);white-space:nowrap}
+  .pv-credit a{color:inherit;text-decoration:none}
+  .pv-credit a:hover{color:var(--acc-2);text-decoration:underline}
+  @media(max-width:600px){.pv-credit{font-size:.6rem}}
   .pv-brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px;color:var(--ink)}
   .pv-brand i{width:26px;height:26px;border-radius:8px;background:var(--acc-dim);color:var(--acc);display:grid;place-items:center;font-style:normal;font-size:14px}
   .pv-nav{display:flex;gap:6px;flex-wrap:wrap}
@@ -59,7 +64,9 @@
 
 <header class="pv-top">
   <div class="pv-wrap pv-top-in">
-    <a class="pv-brand" href="./" style="text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00796b" stroke-width="1.8" stroke-linecap="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H19v16H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M8 8h7M8 12h5"/></svg>يلا نذاكر</a>
+    <div class="pv-brand-wrap"><a class="pv-brand" href="./" style="text-decoration:none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#00796b" stroke-width="1.8" stroke-linecap="round"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H19v16H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M8 8h7M8 12h5"/></svg>يلا نذاكر</a>
+      <span class="pv-credit">Developer: Mohamed Saym · <a href="mailto:mohamedsaym10@gmail.com">mohamedsaym10@gmail.com</a></span>
+    </div>
     <nav class="pv-nav">
       <a class="pv-chip" href="./" style="text-decoration:none">المكتبة</a>
       <a class="pv-chip" href="./" style="text-decoration:none">ليالي الامتحان</a>
