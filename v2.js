@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213220';
+  var BUILD = '1798213221';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1166,28 +1166,56 @@
         parts.push('## محاضرة ' + cn.join(' و') + '\n' + String(d.text || ''));
       }
       var text = parts.join('\n\n');
+      /* The merge used to receive `text.slice(0, 24000)` and the rest of the lectures
+         never reached it, so a ten-lecture review came back covering three. Every part
+         now carries a marker, the merge runs per chunk so each chunk's lectures are
+         inside that call by construction, and any part whose marker is missing from
+         its chunk's output goes back in verbatim. Coverage stops depending on a
+         character count or on the model remembering what it was given. */
       if (usable.length > 1) {
-        S.comboStep = 'بلم المراجعة في حاجة واحدة…'; render();
-        var first = await signed(usable[0].storage_path);
-        var merged = await ai({
-          mode: 'chat',
-          title: 'مراجعة نهائية',
-          subject: usable[0].subject,
-          urls: [first],
-          question: 'تحت مراجعات مجزأة لمحاضرات ' + nums.join(' و') + ' في مادة ' + subj + ':\n\n' + text.slice(0, 24000) +
-            '\n\nادمجهم في مراجعة واحدة مترابطة من غير تكرار، بنفس الترتيب: النقاط الأساسية، التعريفات، المقارنات، الأخطاء الشائعة، وأسئلة متوقعة. ' +
-            'حط رقم المحاضرة جنب كل نقطة، ومتشرحش من جديد، ده مراجعة.'
+        var CHUNK = 16000;
+        var marked = parts.map(function (pp, pi) {
+          var lab = num(usable[pi]) < 9999 ? String(num(usable[pi])) : String(usable[pi].title || '');
+          return { label: lab, mark: '[[LEC:' + lab + ']]', text: '[[LEC:' + lab + ']]\n' + pp };
         });
-        if (merged.text) text = merged.text;
+        var chunks = [], cur = [], curLen = 0;
+        marked.forEach(function (m) {
+          if (curLen && curLen + m.text.length > CHUNK) { chunks.push(cur); cur = []; curLen = 0; }
+          cur.push(m); curLen += m.text.length;
+        });
+        if (cur.length) chunks.push(cur);
+        var first = await signed(usable[0].storage_path);
+        var outText = [];
+        for (var gi = 0; gi < chunks.length; gi++) {
+          var g = chunks[gi];
+          S.comboStep = chunks.length > 1
+            ? ('بلم المراجعة ' + (gi + 1) + ' من ' + chunks.length + '…')
+            : 'بلم المراجعة في حاجة واحدة…';
+          render();
+          var gLabels = g.map(function (m) { return m.label; });
+          var gText = g.map(function (m) { return m.text; }).join('\n\n');
+          var piece = '';
+          try {
+            var merged = await ai({
+              mode: 'chat',
+              title: 'مراجعة نهائية',
+              subject: usable[0].subject,
+              urls: [first],
+              question: 'تحت مراجعات مجزأة لمحاضرات ' + gLabels.join(' و') + ' في مادة ' + subj + ':\n\n' + gText +
+                '\n\nادمجهم في مراجعة واحدة مترابطة من غير تكرار، بنفس الترتيب: النقاط الأساسية، التعريفات، المقارنات، الأخطاء الشائعة، وأسئلة متوقعة. ' +
+                'حط رقم المحاضرة جنب كل نقطة، ومتشرحش من جديد، ده مراجعة. سيب علامات [[LEC:n]] اللي في أول كل جزء زي ما هي.'
+            });
+            piece = String((merged && merged.text) || '');
+          } catch (eMerge) { piece = ''; }
+          var lost = g.filter(function (m) { return piece.indexOf(m.mark) < 0; });
+          if (lost.length) {
+            piece = (piece ? piece + '\n\n' : '') + lost.map(function (m) { return m.text; }).join('\n\n');
+          }
+          if (piece.trim()) outText.push(piece);
+        }
+        var mergedAll = outText.join('\n\n').replace(/\[\[LEC:[^\]]*\]\]\s*/g, '');
+        if (mergedAll.trim()) text = mergedAll;
       }
-      /* coverage: every lecture he picked has to be in the result. If the merge
-         dropped one, its own section goes back in verbatim. */
-      var missingParts = [];
-      for (var mi = 0; mi < usable.length; mi++) {
-        var mlabel = num(usable[mi]) < 9999 ? String(num(usable[mi])) : String(usable[mi].title || '');
-        if (mlabel && text.indexOf(mlabel) < 0) missingParts.push(mi);
-      }
-      if (missingParts.length) text += '\n\n' + missingParts.map(function (mi2) { return parts[mi2]; }).join('\n\n');
       var lesson = { sections: mdSections(text) };
       S.comboAr = text; S.comboEn = ''; S.comboLang = 'ar'; S.comboFiles = usable;
       if (!text || !lesson.sections.length) {
