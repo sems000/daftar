@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798189000';
+  var BUILD = '1798190000';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -3082,13 +3082,23 @@
      explanation is asked for once more, and only a version with examples wins. */
   async function withExamples(text, ctx) {
     if (!text) return text;
-    if (/مثال/.test(text)) return text;
+    /* proportional: a short explanation needs one example, a long one needs about
+       one per major section, because the contract asks for an example per big idea */
+    var sections = (String(text).match(/^#{2,4}\s+/gm) || []).length || 1;
+    var need = String(text).length < 2000 ? 1 : Math.max(2, sections);
+    var have = (String(text).match(/مثال/g) || []).length;
+    if (have >= need) return text;
     try {
-      var ask = TEACH_PROMPT + '\n\nالشرح اللي فات مفيهوش ولا مثال واحد. أعد كتابة نفس الشرح، وكل فكرة كبيرة يبقى معاها مثال محسوس من دنيا الطالب (كود، جهاز، مسألة، رقم)، بالتفصيل.';
+      var ask = TEACH_PROMPT + '\n\nالشرح اللي فات فيه ' + have + ' مثال بس على ' + sections + ' فكرة كبيرة. أعد كتابة نفس الشرح، وكل فكرة كبيرة يبقى معاها مثال محسوس من دنيا الطالب (كود، جهاز، مسألة، رقم)، بالتفصيل.';
       var payload = { mode: 'chat', title: ctx.title, subject: ctx.subject, question: ask + (ctx.body ? '\n\nنص المحاضرة:\n' + ctx.body : '') };
       if (!ctx.body && ctx.url) payload.url = ctx.url;
       var again = await ai(payload);
-      if (again && again.text && /مثال/.test(again.text)) return again.text;
+      if (again && again.text) {
+        var g2 = (again.text.match(/مثال/g) || []).length;
+        var s2 = (again.text.match(/^#{2,4}\s+/gm) || []).length || 1;
+        var n2 = again.text.length < 2000 ? 1 : Math.max(2, s2);
+        if (g2 >= n2) return again.text;
+      }
     } catch (e) {}
     return text;
   }
