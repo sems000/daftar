@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213237';
+  var BUILD = '1798213238';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -2427,7 +2427,7 @@
             '</select>'
           : '') +
         '<span class="seq-time" dir="ltr" id="seq-time-' + k + '">0:00 / ' + fmtClock(total) + '</span>' +
-        '<a class="seq-dl" id="seq-dl-' + k + '" href="' + esc(partSrc(parts[0], qGet())) + '" target="_blank" rel="noopener" download aria-label="تنزيل الفيديو" title="تنزيل الفيديو">↓</a>' +
+        '<a class="seq-dl" id="seq-dl-' + k + '" href="' + esc(partSrc(parts[0], qGet())) + '" target="_blank" rel="noopener" download aria-label="تنزيل الفيديو" title="تنزيل الفيديو">↓ تنزيل</a>' +
       '</div>' + videoExpandButton() + '</div>';
   }
   function wireSeqPlayer(parts, key, meta) {
