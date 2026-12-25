@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798182000';
+  var BUILD = '1798183000';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1847,10 +1847,10 @@
   }
   function ytFrame(url, title) {
     var id = ytId(url);
-    return id ? '<div class="night-ratio"><iframe src="' + ytEmbed(id) + '" title="' + esc(title) + '" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>' : '';
+    return id ? '<div class="night-ratio"><iframe src="' + ytEmbed(id) + '" title="' + esc(title) + '" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>' : '';
   }
   function driveFrame(id, title) {
-    return '<div class="night-embed"><iframe src="' + 'https://drive.google.com/file/d/' + id + '/preview' + '" title="' + esc(title) + '" loading="lazy" allow="autoplay"></iframe></div>';
+    return '<div class="night-embed"><iframe src="' + 'https://drive.google.com/file/d/' + id + '/preview' + '" title="' + esc(title) + '" allow="autoplay"></iframe></div>';
   }
 
   /* a file slot: the file itself opens and scrolls inside the tab.
