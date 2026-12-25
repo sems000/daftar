@@ -64,7 +64,7 @@
   var TERM_LIST = [['1', 'الترم الأول'], ['2', 'الترم التاني']];
 
   var S = {
-    session: null, profile: null, files: [], names: {}, ready: false, fromCache: false,
+    session: null, profile: null, files: [], names: {}, ready: false, fromCache: false, countsReady: false,
     view: 'home', subject: '', kind: '', lectureId: '', term: '1', tab: 'teach', sel: [], selMode: false, selMsg: '', selSent: false, vreqBusy: false, selCopied: '',
     combo: [], comboLessons: [], comboBusy: false, comboStep: '', comboPlan: '', comboPlanBusy: false, comboPlanErr: '', comboErr: '', comboLang: 'ar', comboAr: '', comboEn: '', comboFiles: [], comboEnBusy: false,
     lesson: null, readNote: '', quiz: null, quizPool: null, quizWant: 0, lessonAr: {}, quizTiming: 'each', quizReq: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '', exam: null, quizErr: '', sum: null, sumBusy: false, sumErr: '', sumNote: '',
@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213221';
+  var BUILD = '1798213222';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -336,6 +336,7 @@
       S.files = cached.files || [];
       S.drive = cached.drive || [];
       S.fromCache = true;
+      S.countsReady = true;
       S.ready = true;
       render();
     }
@@ -346,6 +347,9 @@
     S.profile = (head[0] && head[0].data) || null;
     S.files = (head[1] && head[1].data) || [];
     S.fromCache = false;
+    /* the file list is in, but the Drive merge and the rest are still landing: the
+       counts wait for the whole set rather than printing a number that changes */
+    S.countsReady = false;
     /* the library is drawable now: the eight other reads below finish after this */
     S.ready = true;
     render();
@@ -396,6 +400,7 @@
     S.myUploads = (S.files || []).filter(function (x) { return x.owner_id === uid; });
     writeLibCache(uid, S.profile, S.files, S.drive);
     S.fromCache = false;
+    S.countsReady = true;
     render();
   }
 
@@ -1887,7 +1892,7 @@
     var base = q ? searchPool() : visible().filter(function (f) { return !isVideo(f) || reviewRow(f); });
     var kp = base.filter(function (f) { return !S.subject || f.subject === S.subject; });
     return '<main class="wrap">' +
-      '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + (q ? list.length + ' نتيجة من ' + countsLabelCompact(base) : countsLabel(kp)) + (S.fromCache ? ' · نسخة محفوظة، بتتحدّث دلوقتي' : '') + '</span>' +
+      '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + (!S.countsReady ? '···' : (q ? list.length + ' نتيجة من ' + countsLabelCompact(base) : countsLabel(kp))) + (S.fromCache ? ' · نسخة محفوظة، بتتحدّث دلوقتي' : '') + '</span>' +
         '<button class="btn ghost sm" id="up-open">' + (S.upOpen ? 'Close' : 'Upload') + '</button></div>' +
       (S.upOpen ? uploadHTML() : '') +
       '<div style="margin-bottom:.7rem">' + (q ? '<p class="hint" id="scope-note">بيدوّر في الترمين وفي الأنواع الأربعة — البحث مش متقيد بترم ولا بنوع ملف.</p>' : termBar()) + '</div>' +
