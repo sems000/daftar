@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213228';
+  var BUILD = '1798213229';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -589,6 +589,18 @@
     if (h < 24) return 'من ' + h + ' ساعة';
     return 'من ' + Math.floor(h / 24) + ' يوم';
   }
+  /* a request whose video came back as parts: the same sequential player the subject
+     reviews use, so two halves play as one with one timeline */
+  function vreqParts(r) {
+    var u = String((r && r.video_url) || '').trim();
+    if (!u || u.charAt(0) !== '[') return [];
+    try {
+      var a = JSON.parse(u);
+      if (!Array.isArray(a)) return [];
+      return a.filter(function (x) { return x && x.url; });
+    } catch (e) { return []; }
+  }
+
   function vreqBar(r) {
     var pct = r.status === 'done' ? 100 : r.status === 'working' ? 66 : 33;
     return '<div class="vprog"><span class="vbar"><i style="width:' + pct + '%"></i></span>' +
@@ -599,6 +611,7 @@
      being made, and the link arrives by email. The same words show right after sending
      and on «حسابي», so the state reads the same wherever he looks. */
   function vreqSay(r) {
+    if (vreqParts(r).length) return 'تم تنفيذ طلبك — الفيديو جاهز، شغّله من هنا.';
     if (r.status === 'done') return 'تم تنفيذ طلبك، ورابط الفيديو اتبعت على الميل.';
     if (r.status === 'working') return 'جاري تنفيذ طلبك، وستجد رابط الفيديو على الميل.';
     return 'تم تأكيد طلبك. جاري تنفيذ طلبك، وستجد رابط الفيديو على الميل.';
@@ -1612,6 +1625,9 @@
         ((S.vreq.mine || []).length ? '<div class="rows">' + S.vreq.mine.map(function (r) {
           return '<div class="row"><span class="tag st-' + (r.status === 'done' ? 'approved' : r.status === 'working' ? 'pending' : 'rejected') + '">' +
             esc(vreqStatus(r.status)) + '</span><span class="t"><b>' + esc(r.sentence) + '</b>' + vreqBar(r) +
+            (vreqParts(r).length
+              ? '<div class="night-video" style="margin:.7rem 0">' + seqPlayerHTML(vreqParts(r), 'مراجعة طلبك · محاضرات ' + String(r.lectures || ''), 'vreq' + String(r.id).slice(0, 8)) + '</div>'
+              : '') +
             '<small class="vreq-state">' + esc(vreqSay(r)) + '</small></span></div>';
         }).join('') + '</div>' : '<div class="empty"><p>مفيش طلبات. من «هل عندك امتحان؟» اختار محاضرات ودوس «اطلب فيديو».</p></div>') + '</section>' +
       '<section class="acct-sec"><div class="lib-head"><h1>رفعاتي</h1><span class="hint">' + ups.length + '</span></div>' +
@@ -3378,6 +3394,10 @@
     });
     var ab = document.getElementById('acct-back');
     if (ab) ab.onclick = function () { S.view = 'home'; S.upOpen = false; render(); };
+    (S.vreq.mine || []).forEach(function (r) {
+      var ps = vreqParts(r);
+      if (ps.length) wireSeqPlayer(ps, 'vreq' + String(r.id).slice(0, 8));
+    });
     var au = document.getElementById('acct-up');
     if (au) au.onclick = function () { S.upOpen = !S.upOpen; S.up.err = ''; S.up.msg = ''; render(); };
     var ao = document.getElementById('acct-out');
