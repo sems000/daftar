@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213226';
+  var BUILD = '1798213227';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -323,20 +323,13 @@
 
   async function loadAll() {
     var uid = S.session.user.id;
-    /* the tables are independent of each other, so they go out together instead of one
-       after another: the library used to wait for eight round trips in a row before it
-       could draw. Only the profile and the file list are read first, because the rest of
-       the load is keyed off them. */
-    /* first paint: the list he saw last time, if there is one. It is marked as a
-       cached copy so the page can say so, and the real list replaces it below. */
+    /* the saved copy first, so a returning visit paints before the network */
     var cached = readLibCache(uid);
     if (cached) {
       S.profile = cached.profile || null;
       S.files = cached.files || [];
       S.drive = cached.drive || [];
       S.fromCache = true;
-      /* not even the saved copy's count goes on screen: the real one lands a moment
-         later and a number that changes under the reader reads as a bug */
       S.countsReady = false;
       S.ready = true;
       render();
@@ -348,24 +341,25 @@
     S.profile = (head[0] && head[0].data) || null;
     S.files = (head[1] && head[1].data) || [];
     S.fromCache = false;
-    /* the file list is in, but the Drive merge and the rest are still landing: the
-       counts wait for the whole set rather than printing a number that changes */
     S.countsReady = false;
-    /* the library is drawable now: the eight other reads below finish after this */
     S.ready = true;
     render();
-    /* ليالي الامتحان: كل اللينكات في جدول exam_nights، فتتعدل من غير نشر */
+    /* Everything below is deferred and deliberately NOT awaited: boot and sign-in
+       finish on the profile and the file list alone, so no deferred read — Drive,
+       counts, requests, suggestions — can ever hold the page. Each of them is also
+       raced against a timeout inside read(). */
+    loadRest(uid).catch(function () {});
+  }
+
+  async function loadRest(uid) {
     S.nights = null; S.nightsErr = '';
     loadNights();
     var ids = [];
     S.files.forEach(function (x) { if (x.owner_id && ids.indexOf(x.owner_id) < 0) ids.push(x.owner_id); });
     var admin = isAdmin();
     S.favs = {}; S.myOpens = []; S.myUploads = []; S.views = {};
-    /* each read keeps its own failure: one table being down must not empty the others */
     function read(fn) {
-      /* a deferred read can never hold the load: if it hangs, it resolves empty and
-         the page carries on. One hung Drive request used to freeze the whole app,
-         sign-in included. */
+      /* a deferred read can never hold the load: if it hangs it resolves empty */
       return Promise.race([
         Promise.resolve().then(fn).catch(function () {}),
         new Promise(function (res) { setTimeout(function () { res(null); }, 12000); })
