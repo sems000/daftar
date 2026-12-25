@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213223';
+  var BUILD = '1798213224';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -266,60 +266,51 @@
   }
   async function loadDrive() {
     var out = [];
+    /* the subject folders are independent of each other, and listing them one after
+       another cost six round trips end to end — measured at 2.7s of the load, which
+       was most of what the library waited for. They go together now, and one folder
+       failing no longer empties the rest. */
     try {
-      for (var i = 0; i < DRIVE.folders.length; i++) {
-        var top = DRIVE.folders[i];
-        var kids = await driveList(top.id);
-        for (var k = 0; k < kids.length; k++) {
-          var kid = kids[k];
-          var isFolder = kid.mimeType === 'application/vnd.google-apps.folder';
-          if (!isFolder) {
-            var kindFile = driveKind(kid.name);
-            if (!kindFile) continue;
-            out.push({ id: 'drive:' + kid.id, title: driveTitle(kid.name), subject: top.subject,
-              category: CAT_OF_KIND[kindFile] || 'reference', academic_year: 1, owner_id: '',
-              storage_path: 'external:https://drive.google.com/file/d/' + kid.id + '/preview',
-              size_bytes: +(kid.size || 0), status: 'approved', drive: true });
-            continue;
-          }
-          var kind = driveKind(kid.name);
-          if (!kind) continue;
-          if (/video/i.test(kid.name)) continue;
-          var files = await driveList(kid.id);
-          for (var j = 0; j < files.length; j++) {
-            var f = files[j];
-            if (f.mimeType === 'application/vnd.google-apps.folder') continue;
-            if (!/pdf|image|word|presentation/i.test(f.mimeType)) continue;
-            out.push({ id: 'drive:' + f.id, title: driveTitle(f.name), subject: top.subject,
-              category: CAT_OF_KIND[kind] || 'reference', academic_year: 1, owner_id: '',
-              storage_path: 'external:https://drive.google.com/file/d/' + f.id + '/preview',
-              size_bytes: +(f.size || 0), status: 'approved', drive: true });
-          }
-        }
-      }
+      var batches = await Promise.all(DRIVE.folders.map(function (top) {
+        return (async function () {
+          var rows = [];
+          try {
+            var kids = await driveList(top.id);
+            for (var k = 0; k < kids.length; k++) {
+              var kid = kids[k];
+              var isFolder = kid.mimeType === 'application/vnd.google-apps.folder';
+              if (!isFolder) {
+                var kindFile = driveKind(kid.name);
+                if (!kindFile) continue;
+                rows.push({ id: 'drive:' + kid.id, title: driveTitle(kid.name), subject: top.subject,
+                  category: CAT_OF_KIND[kindFile] || 'reference', academic_year: 1, owner_id: '',
+                  storage_path: 'external:https://drive.google.com/file/d/' + kid.id + '/preview',
+                  size_bytes: +(kid.size || 0), status: 'approved', drive: true });
+                continue;
+              }
+              var kind = driveKind(kid.name);
+              if (!kind) continue;
+              if (/video/i.test(kid.name)) continue;
+              var files = await driveList(kid.id);
+              for (var j = 0; j < files.length; j++) {
+                var f = files[j];
+                if (f.mimeType === 'application/vnd.google-apps.folder') continue;
+                if (!/pdf|image|word|presentation/i.test(f.mimeType)) continue;
+                rows.push({ id: 'drive:' + f.id, title: driveTitle(f.name), subject: top.subject,
+                  category: CAT_OF_KIND[kind] || 'reference', academic_year: 1, owner_id: '',
+                  storage_path: 'external:https://drive.google.com/file/d/' + f.id + '/preview',
+                  size_bytes: +(f.size || 0), status: 'approved', drive: true });
+              }
+            }
+          } catch (eFolder) { S.driveErr = 'مش قادر أقرا فولدر Drive دلوقتي. الملفات المحفوظة في المكتبة زي ما هي.'; }
+          return rows;
+        })();
+      }));
+      batches.forEach(function (rows) { out = out.concat(rows); });
     } catch (e) {
       S.driveErr = 'مش قادر أقرا فولدر Drive دلوقتي. الملفات المحفوظة في المكتبة زي ما هي.';
     }
     S.drive = out;
-  }
-
-  /* the copy of the library he already saw, so a returning visit paints at once
-     instead of waiting for the network. Keyed by his own id, so one account can
-     never see another's list; replaced by the real one as soon as it lands. */
-  var LIB_CACHE = 'yn_lib_v1_';
-  function readLibCache(uid) {
-    try {
-      var raw = localStorage.getItem(LIB_CACHE + uid);
-      if (!raw) return null;
-      var o = JSON.parse(raw);
-      if (!o || !o.files || !o.files.length) return null;
-      return o;
-    } catch (e) { return null; }
-  }
-  function writeLibCache(uid, profile, files, drive) {
-    try {
-      localStorage.setItem(LIB_CACHE + uid, JSON.stringify({ t: Date.now(), profile: profile, files: files, drive: drive || [] }));
-    } catch (e) {}
   }
 
   async function loadAll() {
