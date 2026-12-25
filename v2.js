@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213205';
+  var BUILD = '1798213206';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -234,6 +234,8 @@
     S.ready = true;
     var deep = new URLSearchParams(location.search).get('lecture');
     if (deep) openLecture(deep);
+    var qs = new URLSearchParams(location.search);
+    if (!deep && qs.get('view') === 'nights') { S.view = 'nights'; S.nightSubject = qs.get('subject') || ''; }
     render();
   }
 
