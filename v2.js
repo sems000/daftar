@@ -1892,7 +1892,7 @@
     var total = seqTotal(parts);
     return '<div class="seq" data-seq="1">' +
       '<video id="seq-video" class="seq-video" playsinline preload="metadata" title="' + esc(title) + '"' +
-        ' src="' + esc(parts[0].url) + '"></video>' +
+        ' src="' + esc(parts[0].url || '') + '"></video>' +
       '<div class="seq-bar">' +
         '<button class="btn primary sm seq-play" id="seq-play" aria-label="تشغيل">▶</button>' +
         '<input class="seq-seek" id="seq-seek" type="range" min="0" max="' + Math.round(total) + '" value="0" step="1" aria-label="مقدّم الفيديو">' +
@@ -1906,7 +1906,25 @@
     var lbl = document.getElementById('seq-time');
     if (!v || !btn || !seek || !lbl) return;
     var total = seqTotal(parts);
-    var i = 0, offset = 0;
+    var i = 0, offset = 0, ready = false;
+    // Six hours covers a full watch with pauses; re-signed if it runs low.
+    var TTL = 21600, FRESH = 900;
+    function signOne(p) {
+      if (!p.path) return Promise.resolve(p);
+      return sb.storage.from('library').createSignedUrl(p.path, TTL).then(function (r) {
+        if (r && r.data && r.data.signedUrl) {
+          p.url = r.data.signedUrl;
+          p.exp = Date.now() + (TTL - FRESH) * 1000;
+        }
+        return p;
+      }, function () { return p; });
+    }
+    function ensure(idx) {
+      var p = parts[idx];
+      if (!p) return Promise.resolve(null);
+      if (p.path && (!p.url || (p.exp && Date.now() > p.exp))) return signOne(p);
+      return Promise.resolve(p);
+    }
     function paint() {
       var g = offset + (v.currentTime || 0);
       if (document.activeElement !== seek) seek.value = String(Math.round(g));
@@ -1914,13 +1932,18 @@
       btn.textContent = v.paused ? '▶' : '❚❚';
     }
     function load(idx, at, play) {
-      i = idx;
-      offset = parts.slice(0, idx).reduce(function (a, p) { return a + (Number(p.dur) || 0); }, 0);
-      v.src = parts[idx].url;
-      v.addEventListener('loadedmetadata', function once() {
-        v.removeEventListener('loadedmetadata', once);
-        if (at > 0) v.currentTime = Math.min(at, (v.duration || parts[idx].dur) - 0.2);
-        if (play) v.play();
+      ensure(idx).then(function (p) {
+        if (!p || !p.url) { lbl.textContent = 'الفيديو مش متاح دلوقتي'; return; }
+        i = idx;
+        offset = parts.slice(0, idx).reduce(function (a, q) { return a + (Number(q.dur) || 0); }, 0);
+        v.src = p.url;
+        v.addEventListener('loadedmetadata', function once() {
+          v.removeEventListener('loadedmetadata', once);
+          if (at > 0) v.currentTime = Math.min(at, (v.duration || parts[idx].dur) - 0.2);
+          if (play) v.play();
+          paint();
+        });
+        ready = true;
         paint();
       });
     }
@@ -1935,14 +1958,18 @@
     seek.oninput = function () {
       var t = Number(seek.value) || 0, acc = 0, idx = 0;
       for (var k = 0; k < parts.length; k++) {
-        var d = Number(parts[k].dur) || 0;
-        if (t < acc + d) { idx = k; break; }
-        acc += d; idx = k;
+        var dd = Number(parts[k].dur) || 0;
+        if (t < acc + dd) { idx = k; break; }
+        acc += dd; idx = k;
       }
       load(idx, t - acc, !v.paused);
       lbl.textContent = fmtClock(t) + ' / ' + fmtClock(total);
     };
-    paint();
+    // Warm the first part so the play button works without a second click.
+    ensure(0).then(function (p) {
+      if (p && p.url && !v.getAttribute('src')) v.src = p.url;
+      paint();
+    });
   }
 
   function nightSet(label, items, key, picked) {
