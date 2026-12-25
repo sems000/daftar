@@ -611,10 +611,12 @@
      being made, and the link arrives by email. The same words show right after sending
      and on «حسابي», so the state reads the same wherever he looks. */
   function vreqSay(r) {
+    /* nothing is emailed from this setup, so the page never promises an email: the
+       player on this row is the delivery */
     if (vreqParts(r).length) return 'تم تنفيذ طلبك — الفيديو جاهز، شغّله من هنا.';
-    if (r.status === 'done') return 'تم تنفيذ طلبك، ورابط الفيديو اتبعت على الميل.';
-    if (r.status === 'working') return 'جاري تنفيذ طلبك، وستجد رابط الفيديو على الميل.';
-    return 'تم تأكيد طلبك. جاري تنفيذ طلبك، وستجد رابط الفيديو على الميل.';
+    if (r.status === 'done') return 'تم تنفيذ طلبك.';
+    if (r.status === 'working') return 'جاري تنفيذ طلبك.';
+    return 'تم تأكيد طلبك. جاري تنفيذ طلبك.';
   }
 
   async function saveVideoRequest(sentence) {
@@ -3111,7 +3113,7 @@
     try {
       var r = await sb.from('video_requests').insert(row);
       if (r.error) throw r.error;
-      S.quizReq.msg = 'تم تأكيد طلبك. جاري تنفيذ طلبك، وستجد رابط الفيديو على الميل.';
+      S.quizReq.msg = 'تم تأكيد طلبك. جاري تنفيذ طلبك.';
       if (typeof loadVideoRequests === 'function') loadVideoRequests();
     } catch (e) {
       S.quizReq.err = 'مقدرتش أسجّل الطلب دلوقتي. جرّب تاني بعد شوية.';
