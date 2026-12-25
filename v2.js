@@ -3145,6 +3145,9 @@
     '- الأقسام بعناوين واضحة مسموحة، بس كل عنوان تحته شرح حقيقي مش عنوان وخلاص.\n';
 
   var TEACH_PROMPT = TEACH_CONTRACT +
+    /* the examples requirement goes in the first ask, not only in the retry: a short
+       answer is exactly where the model drops examples altogether. */
+    'حتى لو المحاضرة قصيرة والشرح طلع قصير، لازم يبقى فيه مثال محلول واحد على الأقل بالأرقام أو الكود.\n' +
     'ابدأ بجملة واحدة تقول المحاضرة دي بتعلم إيه.\n' +
     'بعد كده اشرح المحاضرة كلها بالأقسام. اقفل بخلاصة قصيرة: 3 نقاط لو نسيهم الطالب يبقى ضايع.\n' +
     'اكتب بالعربي المصري، والمصطلحات العلمية بالإنجليزي.';
@@ -3182,6 +3185,17 @@
 
   /* the contract asks for an example per big idea; when the model skips them the
      explanation is asked for once more, and only a version with examples wins. */
+  /* A failed example retry used to vanish into an empty catch, which is how two
+     lectures shipped with no worked example and nothing recorded it. Keep a record on
+     the window (and in the console) instead of swallowing it. */
+  function noteExamples(count, have, need, why) {
+    try {
+      window.__teachExamples = window.__teachExamples || [];
+      window.__teachExamples.push({ at: Date.now(), count: count, have: have, need: need, why: why });
+      if (window.console && console.warn) console.warn('[teach] examples short:', why, have + '/' + need);
+    } catch (e) {}
+  }
+
   async function withExamples(text, ctx) {
     if (!text) return text;
     /* proportional: a short explanation needs one example, a long one needs about
@@ -3190,6 +3204,7 @@
     var need = String(text).length < 2000 ? 1 : Math.max(2, sections);
     var have = (String(text).match(/مثال/g) || []).length;
     if (have >= need) return text;
+    if (have === 0) noteExamples(0, have, need, 'first-answer-zero');
     try {
       /* a general "add examples" nudge gets ignored, so the sections are named and
          the answer has to answer them one by one */
@@ -3216,8 +3231,13 @@
         var s2 = (again.text.match(/^#{2,4}\s+/gm) || []).length || 1;
         var n2 = again.text.length < 2000 ? 1 : Math.max(2, s2);
         if (g2 >= n2) return again.text;
+        noteExamples(0, have, need, 'retry-short');
+        return text;
       }
-    } catch (e) {}
+      noteExamples(0, have, need, 'retry-empty');
+    } catch (e) {
+      noteExamples(0, have, need, 'retry-error:' + ((e && e.message) || e));
+    }
     return text;
   }
 
