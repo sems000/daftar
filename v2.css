@@ -493,6 +493,12 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 .seq-bar{display:flex;align-items:center;gap:.6rem;margin-top:.5rem}
 .seq-seek{flex:1;accent-color:var(--acc)}
 .seq-time{font-size:.8rem;color:var(--soft);white-space:nowrap}
+.seq-dl{flex:none;display:grid;place-items:center;width:2rem;height:2rem;border:1px solid #cbd5da;border-radius:8px;background:#fff;color:#173c43;font:700 1rem/1 system-ui,sans-serif;text-decoration:none}
+.seq-dl:hover,.seq-dl:focus-visible{background:#eef4f6;color:#173c43}
+.seq.night-player-shell:is(:fullscreen, :-webkit-full-screen) .seq-dl{background:#1e343c;color:#fff;border-color:#50676f}
+.file-tools{display:flex;justify-content:flex-start;margin:0 0 .5rem}
+.vid-dl{display:inline-block;margin:.35rem 0 0;font-size:.82rem;font-weight:600;color:var(--acc);text-decoration:none}
+.vid-dl:hover{text-decoration:underline}
 .announce{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:.7rem 0 0;padding:.6rem .85rem;border:0;border-radius:12px;background:var(--acc-2);color:#fff;box-shadow:0 2px 10px rgba(0,105,92,.28)}
 .announce p{margin:0;font-size:.9rem;line-height:1.55;min-width:0;flex:1;color:#fff}
 .announce b{font-weight:800;color:#fff}
@@ -509,6 +515,7 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
   .seq-seek{order:9;flex:1 1 100%}
   .seq-time{margin-inline-start:auto;font-size:.76rem}
   .seq-rate{font-size:.74rem;max-width:4.1rem}
+  .seq-dl{width:1.9rem;height:1.9rem}
 }
 
 /* The corner control is outside the scrollport so it stays in place. */

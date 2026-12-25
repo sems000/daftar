@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213236';
+  var BUILD = '1798213237';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -2427,6 +2427,7 @@
             '</select>'
           : '') +
         '<span class="seq-time" dir="ltr" id="seq-time-' + k + '">0:00 / ' + fmtClock(total) + '</span>' +
+        '<a class="seq-dl" id="seq-dl-' + k + '" href="' + esc(partSrc(parts[0], qGet())) + '" target="_blank" rel="noopener" download aria-label="تنزيل الفيديو" title="تنزيل الفيديو">↓</a>' +
       '</div>' + videoExpandButton() + '</div>';
   }
   function wireSeqPlayer(parts, key, meta) {
@@ -2486,6 +2487,8 @@
         i = idx;
         offset = parts.slice(0, idx).reduce(function (a, q) { return a + (Number(q.dur) || 0); }, 0);
         v.src = partSrc(p, quality);
+        var dl = document.getElementById('seq-dl-' + k);
+        if (dl) dl.href = partSrc(p, quality);
         rateApply(v, rateGet());
         v.addEventListener('loadedmetadata', function once() {
           v.removeEventListener('loadedmetadata', once);
@@ -3042,7 +3045,8 @@
     } else if (!isDrive(ep.src) && ep.src) {
       inner = '<video controls playsinline preload="metadata" src="' + esc(ep.src) + '"' +
         (ep.poster ? ' poster="' + esc(ep.poster) + '"' : '') +
-        (ep.drive ? ' data-drive="' + esc(ep.drive) + '"' : '') + '></video>';
+        (ep.drive ? ' data-drive="' + esc(ep.drive) + '"' : '') + '></video>' +
+        '<a class="vid-dl" href="' + esc(ep.src) + '" target="_blank" rel="noopener" download>↓ نزّل الفيديو</a>';
     } else if (isDrive(ext)) {
       var src = ext.replace('/view', '/preview').replace('/edit', '/preview');
       if (!/\/preview/.test(src)) src = 'https://drive.google.com/file/d/' + (src.match(/[-\w]{20,}/) || [''])[0] + '/preview';
@@ -3089,7 +3093,8 @@
         '<section class="sum-block"><h3>ملخص المحاضرة</h3>' + ai + '</section>' +
         '<section class="sum-block"><h3>ملفات المحاضر</h3>' + ownHtml + '</section></div>';
     }
-    if (S.tab === 'file') return '<div id="pdfhost" style="min-height:60vh"></div>';
+    if (S.tab === 'file') return '<div class="file-tools"><button class="btn ghost sm" id="file-dl">↓ نزّل الملف</button></div>' +
+      '<div id="pdfhost" style="min-height:60vh"></div>';
     if (S.tab === 'video') {
       if (!a.videos.length) return '<div class="empty">مفيش فيديو للمحاضرة دي لسه.</div>';
       return a.videos.map(videoHTML).join('');
@@ -3673,6 +3678,8 @@
     });
     var so = document.getElementById('sugg-open');
     if (so) so.onclick = function () { S.suggErr = ''; S.suggMsg = ''; S.view = 'sugg'; render(); };
+    var fd = document.getElementById('file-dl');
+    if (fd) fd.onclick = function () { downloadFile(lectureById(S.lectureId)); };
     var as = document.getElementById('ann-sugg');
     if (as) as.onclick = function () { S.suggErr = ''; S.suggMsg = ''; S.view = 'sugg'; render(); window.scrollTo(0, 0); };
     var ax = document.getElementById('ann-x');
@@ -4469,6 +4476,26 @@
       l.rel = 'prefetch'; l.as = x[0]; l.href = x[1];
       document.head.appendChild(l);
     });
+  }
+
+  /* «نزّل الملف»: our own files live in a private bucket, so a plain link cannot save
+     them — the button asks for a short signed link that the browser saves instead of
+     opening. Anything hosted elsewhere is just its own link. */
+  async function downloadFile(f) {
+    if (!f) return;
+    var path = String(f.storage_path || '');
+    var name = String(f.title || 'file');
+    if (/^external:/i.test(path)) {
+      var u = externalUrl(f) || path.replace(/^external:/i, '');
+      u = String(u).split('#')[0];
+      if (u) window.open(u, '_blank', 'noopener');
+      return;
+    }
+    var ext = (path.match(/\.[a-z0-9]{2,5}$/i) || [''])[0];
+    var r = await sb.storage.from('library').createSignedUrl(path, 300, { download: name + ext });
+    var url = r && r.data && r.data.signedUrl;
+    if (!url) { S.adm.err = (r && r.error && r.error.message) || 'مش قادر أنزّل الملف.'; render(); return; }
+    window.open(url, '_blank', 'noopener');
   }
 
   async function mountPdf() {
