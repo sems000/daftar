@@ -1957,7 +1957,7 @@
       '<div class="seq-bar">' +
         '<button class="btn primary sm seq-play" id="seq-play-' + k + '" aria-label="تشغيل">▶</button>' +
         '<input class="seq-seek" id="seq-seek-' + k + '" type="range" min="0" max="' + Math.round(total) + '" value="0" step="1" aria-label="مقدّم الفيديو">' +
-        '<span class="seq-time" id="seq-time-' + k + '">0:00 / ' + fmtClock(total) + '</span>' +
+        '<span class="seq-time" dir="ltr" id="seq-time-' + k + '">0:00 / ' + fmtClock(total) + '</span>' +
       '</div></div>';
   }
   function wireSeqPlayer(parts, key) {
