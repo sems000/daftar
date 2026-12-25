@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213222';
+  var BUILD = '1798213223';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -336,7 +336,9 @@
       S.files = cached.files || [];
       S.drive = cached.drive || [];
       S.fromCache = true;
-      S.countsReady = true;
+      /* not even the saved copy's count goes on screen: the real one lands a moment
+         later and a number that changes under the reader reads as a bug */
+      S.countsReady = false;
       S.ready = true;
       render();
     }
