@@ -77,7 +77,7 @@
     usage: null, usageBusy: false, act: null, views: {}, favs: {}, myOpens: [], myUploads: [], acctBusy: false,
     rejectFor: '', rejectWhy: '', outAsk: false, vreq: { mine: [], all: [], err: '', msg: '', busy: false },
     teachLang: 'ar', suggBusy: false, suggErr: '', suggMsg: '',
-    nights: null, nightsErr: '', nightSubject: '', nightNotice: false
+    nights: null, nightsErr: '', nightSubject: '', nightNotice: false, nightExtra: ''
   };
   /* Drive read directly from the folder, so a file he drops in shows up on load.
      The key is restricted to this origin and to the Drive API. */
@@ -1837,6 +1837,37 @@
           : '<p class="hint">' + esc(note || 'لسه مش متاح.') + '</p>') + '</div>';
   }
 
+  /* the id inside a Drive file link, so the file can open inside the page */
+  function driveIdOf(u) {
+    var s = String(u || '');
+    var m = /drive\.google\.com\/file\/d\/([A-Za-z0-9_-]{10,})/.exec(s);
+    if (m) return m[1];
+    m = /[?&]id=([A-Za-z0-9_-]{10,})/.exec(s);
+    return m ? m[1] : '';
+  }
+  function drivePreview(id) { return 'https://drive.google.com/file/d/' + id + '/preview'; }
+  function ytFrame(url, title) {
+    var id = ytId(url);
+    return id ? '<div class="night-ratio"><iframe src="' + ytEmbed(id) + '" title="' + esc(title) + '" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>' : '';
+  }
+  function driveFrame(id, title) {
+    return '<div class="night-embed"><iframe src="' + drivePreview(id) + '" title="' + esc(title) + '" loading="lazy" allow="autoplay"></iframe></div>';
+  }
+
+  /* a file slot: the file itself opens and scrolls inside the tab.
+     Only when there is no file yet does the slot say so. */
+  function nightFile(label, url, note) {
+    var id = driveIdOf(url);
+    if (id) {
+      return '<div class="night-block"><div class="night-block-head"><b>' + esc(label) + '</b>' +
+        '<a class="btn ghost sm" href="' + esc(url) + '" target="_blank" rel="noopener">افتح في تاب</a></div>' +
+        driveFrame(id, label) + '</div>';
+    }
+    if (String(url || '').trim()) return nightCard(label, url, note, 'افتح');
+    return '<div class="night-block"><div class="night-block-head"><b>' + esc(label) + '</b></div>' +
+      '<div class="night-slot"><p class="hint" style="margin:0">' + esc(note) + '</p></div></div>';
+  }
+
   function nightsHTML() {
     var head = '<div class="lib-head"><button class="btn ghost back-btn" id="nights-back">→ رجوع</button><h1>ليالي الامتحان</h1></div>';
     if (S.nights === null) return '<main class="wrap nights-page">' + head + '<div class="loader" style="min-height:40vh"><div class="spin"></div></div></main>';
@@ -1847,8 +1878,30 @@
     }
     var key = S.nightSubject || rows[0].subject_key;
     var cur = rows.filter(function (r) { return r.subject_key === key; })[0] || rows[0];
-    var yid = ytId(cur.youtube_url);
     var name = cur.subject_ar || cur.subject_key;
+    var revDrive = driveIdOf(cur.youtube_url);
+
+    /* فيديو المراجعة: يوتيوب لو اللينك يوتيوب، وإلا فيديو درايف في نفس الإطار */
+    var video = ytFrame(cur.youtube_url, 'مراجعة ' + name) ||
+      (revDrive ? driveFrame(revDrive, 'مراجعة ' + name) : '') ||
+      '<div class="night-slot"><p class="hint" style="margin:0">فيديو المراجعة لسه مش متاح.</p></div>';
+
+    /* فيديو الحل: يوتيوب، وإلا درايف، وإلا سطر قصير */
+    var solId = ytId(cur.solution_url);
+    var solDrive = driveIdOf(cur.solution_url);
+    var sol = solId ? ytFrame(cur.solution_url, 'حل الأسئلة · ' + name)
+      : (solDrive ? driveFrame(solDrive, 'حل الأسئلة · ' + name) : '');
+
+    var extras = cur.extras || [];
+    var pick = String(S.nightExtra || '');
+    var chosen = extras.filter(function (e, i) { return String(i) === pick; })[0] || null;
+    var extrasHTML = extras.length
+      ? '<div class="night-block"><div class="chips night-extras">' + extras.map(function (e, i) {
+          return '<button class="chip" data-nextra="' + i + '" aria-pressed="' + (String(i) === pick) + '">' + esc(e.label) + '</button>';
+        }).join('') + '</div>' +
+        (chosen ? driveFrame(chosen.drive_id, chosen.label) : '') + '</div>'
+      : '';
+
     return '<main class="wrap nights-page">' + head +
       '<p class="hint" style="margin:0 0 .7rem">مراجعة الفيديو والملخص وبنك الأسئلة وفيديو الحل لكل مادة، في مكان واحد.</p>' +
       '<div class="chips subj-grid" style="margin-bottom:.9rem">' + rows.map(function (r) {
@@ -1858,16 +1911,19 @@
       '<section class="night-set">' +
         '<div class="night-head"><h2>' + esc(name) + '</h2>' +
           (cur.folder_url ? '<a class="btn ghost sm" href="' + esc(cur.folder_url) + '" target="_blank" rel="noopener">افتح الفولدر</a>' : '') + '</div>' +
-        '<div class="night-video">' +
-          (yid ? '<div class="night-ratio"><iframe src="' + ytEmbed(yid) + '" title="' + esc('مراجعة ' + name) + '" loading="lazy" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>'
-               : '<div class="night-slot"><p class="hint" style="margin:0">فيديو المراجعة لسه مش متاح.</p></div>') +
-        '</div>' +
-        '<div class="night-grid">' +
-          nightCard('الملخص', cur.summary_url, 'ملف الملخص لسه مش متاح.', 'افتح الملخص') +
-          nightCard('بنك الأسئلة', cur.questions_url, 'ملف الأسئلة لسه مش متاح.', 'افتح الأسئلة') +
-          nightCard('NotebookLM', cur.notebooklm_url, 'لينك NotebookLM لسه مش متاح.', 'افتح') +
-          nightCard('فيديو حل الأسئلة', cur.solution_url, 'فيديو الحل لسه مش متاح.', 'افتح') +
-        '</div>' +
+        '<div class="night-video">' + video + '</div>' +
+        nightFile('الملخص', cur.summary_url, 'ملف الملخص لسه مش متاح.') +
+        nightFile('بنك الأسئلة', cur.questions_url, 'ملف الأسئلة لسه مش متاح.') +
+        (cur.bank_url ? nightFile('بنك أسئلة جديد', cur.bank_url, '') : '') +
+        (cur.bank_solutions_url ? nightFile('حل بنك الأسئلة', cur.bank_solutions_url, '') : '') +
+        (sol ? '<div class="night-block"><div class="night-block-head"><b>فيديو حل الأسئلة</b></div>' + sol + '</div>'
+             : (String(cur.solution_url || '').trim()
+                ? '<div class="night-block"><div class="night-block-head"><b>فيديو حل الأسئلة</b></div>' + nightCard('', cur.solution_url, '', 'افتح') + '</div>'
+                : '<div class="night-block"><div class="night-block-head"><b>فيديو حل الأسئلة</b></div><div class="night-slot"><p class="hint" style="margin:0">لسه.</p></div></div>')) +
+        extrasHTML +
+        (cur.notebooklm_url
+          ? '<div class="night-block"><div class="night-block-head"><b>NotebookLM</b></div>' + nightCard('', cur.notebooklm_url, '', 'افتح NotebookLM') + '</div>'
+          : '') +
       '</section></main>';
   }
 
@@ -1898,7 +1954,13 @@
     var on = document.getElementById('open-nights');
     if (on) on.onclick = function () { S.view = 'nights'; render(); };
     document.querySelectorAll('[data-nsub]').forEach(function (b) {
-      b.onclick = function () { S.nightSubject = b.getAttribute('data-nsub'); render(); };
+      b.onclick = function () { S.nightSubject = b.getAttribute('data-nsub'); S.nightExtra = ''; render(); };
+    });
+    document.querySelectorAll('[data-nextra]').forEach(function (b) {
+      b.onclick = function () {
+        var i = b.getAttribute('data-nextra');
+        S.nightExtra = (S.nightExtra === i) ? '' : i; render();
+      };
     });
     var ng = document.getElementById('night-go');
     if (ng) ng.onclick = function () { nightMarkSeen(); S.nightNotice = false; S.view = 'nights'; render(); };

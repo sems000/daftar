@@ -8,7 +8,10 @@
   "questions_url": "https://drive.google.com/file/d/1jVXoUPaQfizIGhxXev4Lz3-gv59HNKmB/view",
   "youtube_url": "https://www.youtube.com/watch?v=-shgBXsnLTU",
   "notebooklm_url": null,
-  "solution_url": "https://www.youtube.com/watch?v=5vqgBh6LAS4"
+  "solution_url": "https://www.youtube.com/watch?v=5vqgBh6LAS4",
+  "bank_url": null,
+  "bank_solutions_url": null,
+  "extras": []
  },
  {
   "subject_key": "programming1",
@@ -19,7 +22,10 @@
   "questions_url": "https://drive.google.com/file/d/1FYEncyHzmTvTyQCyhamngDKovru_gNul/view",
   "youtube_url": "https://www.youtube.com/watch?v=3Uq4mAiWiW8",
   "notebooklm_url": "https://notebooklm.google.com/notebook/06d97b86-43c7-4860-bf86-bbf5f8c2dfcc",
-  "solution_url": "https://www.youtube.com/watch?v=AjAyEy3d8eY"
+  "solution_url": "https://www.youtube.com/watch?v=AjAyEy3d8eY",
+  "bank_url": null,
+  "bank_solutions_url": null,
+  "extras": []
  },
  {
   "subject_key": "math1",
@@ -30,7 +36,10 @@
   "questions_url": "https://drive.google.com/file/d/1bFh1Vp2HE9SQMd7i2jvh88F1bHA0Qz3z/view",
   "youtube_url": "https://www.youtube.com/watch?v=tzjgy92uHis",
   "notebooklm_url": "https://notebooklm.google.com/notebook/a27376bd-a0b6-4e9d-80d8-7285c0bd8ab0",
-  "solution_url": "https://www.youtube.com/watch?v=oa-HQoaf230"
+  "solution_url": "https://www.youtube.com/watch?v=oa-HQoaf230",
+  "bank_url": null,
+  "bank_solutions_url": null,
+  "extras": []
  },
  {
   "subject_key": "english1",
@@ -41,7 +50,10 @@
   "questions_url": "https://drive.google.com/file/d/11MOPo_c6hwwtRpfaHJ_H6s_Wqpl4vTiy/view",
   "youtube_url": "https://www.youtube.com/watch?v=QhFXN2kv5so",
   "notebooklm_url": "https://notebooklm.google.com/notebook/859c8783-a62d-42e4-8d63-f50f42418ee6",
-  "solution_url": "https://www.youtube.com/watch?v=vZcYnV-erCs"
+  "solution_url": "https://www.youtube.com/watch?v=vZcYnV-erCs",
+  "bank_url": null,
+  "bank_solutions_url": null,
+  "extras": []
  },
  {
   "subject_key": "basics_cs",
@@ -52,7 +64,10 @@
   "questions_url": "https://drive.google.com/file/d/12p_ZRXW_uRQIo6hGObpNbhmrei115vjs/view",
   "youtube_url": "https://www.youtube.com/watch?v=rgFlMCIHIMM",
   "notebooklm_url": null,
-  "solution_url": "https://www.youtube.com/watch?v=3FB8ZkQ5ERQ"
+  "solution_url": "https://www.youtube.com/watch?v=3FB8ZkQ5ERQ",
+  "bank_url": null,
+  "bank_solutions_url": null,
+  "extras": []
  },
  {
   "subject_key": "ai",
@@ -63,7 +78,91 @@
   "questions_url": "https://drive.google.com/file/d/1vRATFEiyZ18KbQlWd3QuScr46B-XIUVL/view",
   "youtube_url": "https://www.youtube.com/watch?v=tCSEG1bR-rs",
   "notebooklm_url": null,
-  "solution_url": null
+  "solution_url": null,
+  "bank_url": null,
+  "bank_solutions_url": null,
+  "extras": [
+   {
+    "label": "شرح محاضرة 1",
+    "drive_id": "1sojm5d2gHNoz9j_DRX8VU9ln6gvMt4-k",
+    "kind": "video"
+   },
+   {
+    "label": "شرح محاضرة 2",
+    "drive_id": "13rq0jgK6rgd3iP-9Cvse5_K6OJNsMTAa",
+    "kind": "video"
+   },
+   {
+    "label": "شرح محاضرة 3",
+    "drive_id": "18XMRqsd1pUP5noYkBrW5gf7QciqvRSpo",
+    "kind": "video"
+   },
+   {
+    "label": "شرح محاضرة 4",
+    "drive_id": "1WTQDAHEZ6lCMR-n_y6l_UZ1OY_4kESrs",
+    "kind": "video"
+   },
+   {
+    "label": "شرح محاضرة 5",
+    "drive_id": "1SnaDUv183BHBl3s3VbNjBBV4nHuvtrfM",
+    "kind": "video"
+   },
+   {
+    "label": "شرح محاضرة 6",
+    "drive_id": "19XcT9EW8mYSufXtJeGlcDpqheTg2ARdK",
+    "kind": "video"
+   },
+   {
+    "label": "شرح محاضرة 7",
+    "drive_id": "1F602sUlVoiJv8-jsGGZL5OJBTFlUlfLw",
+    "kind": "video"
+   },
+   {
+    "label": "شرح محاضرة 8",
+    "drive_id": "1doH9icMaLoAugcgrirwEPtT92olvT6c4",
+    "kind": "video"
+   },
+   {
+    "label": "شرح محاضرة 9",
+    "drive_id": "1S4RJfCVYSHUgJdrat1wy1lgOZWeEBLrf",
+    "kind": "video"
+   },
+   {
+    "label": "مراجعة كاملة · جزء 1",
+    "drive_id": "14eZJ3sTi7hX-57lc9s5wGHo_aXR2yaiR",
+    "kind": "video"
+   },
+   {
+    "label": "مراجعة كاملة · جزء 2",
+    "drive_id": "1LWAXgfiQcBRpLznevPhdaR7yPylmHEgM",
+    "kind": "video"
+   },
+   {
+    "label": "مراجعة كاملة · جزء 3",
+    "drive_id": "1H96a25eo2xDTT7ZjvWxzD1xtEbgvdHWT",
+    "kind": "video"
+   },
+   {
+    "label": "مراجعة كاملة · جزء 4",
+    "drive_id": "1dwHxRE3pWIphd_4jASupYlUH76cz9KKp",
+    "kind": "video"
+   },
+   {
+    "label": "مراجعة كاملة · جزء 5",
+    "drive_id": "1MyOF6Tn9hfk7mYrM-46s7mvu78-ludq4",
+    "kind": "video"
+   },
+   {
+    "label": "مراجعة كاملة · جزء 6",
+    "drive_id": "1cP_1D7IiZUQrxCHJXlD6zxjRQ4gQT0MM",
+    "kind": "video"
+   },
+   {
+    "label": "مراجعة كاملة · جزء 7",
+    "drive_id": "1dRnzPQfAy21eSUOXBfS7bQWU7OxeE_zr",
+    "kind": "video"
+   }
+  ]
  },
  {
   "subject_key": "electronics",
@@ -74,6 +173,9 @@
   "questions_url": "https://drive.google.com/file/d/1b20FgpXsbTigLLmAaNfNjp5OztdRIC6s/view",
   "youtube_url": "https://www.youtube.com/watch?v=uQNKXcP7GvI",
   "notebooklm_url": null,
-  "solution_url": "https://www.youtube.com/watch?v=OH1b1xogS0E"
+  "solution_url": "https://www.youtube.com/watch?v=OH1b1xogS0E",
+  "bank_url": null,
+  "bank_solutions_url": null,
+  "extras": []
  }
 ]
