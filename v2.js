@@ -1469,6 +1469,8 @@
     var us = S.users || [];
     return '<section class="adm-files">' +
       '<div class="lib-head"><h1>المستخدمين</h1><span class="hint">' + us.length + ' حساب</span></div>' +
+      (S.adm.err ? '<p class="err" style="margin-bottom:.8rem">' + esc(S.adm.err) + '</p>' : '') +
+      (S.adm.msg ? '<p class="hint" style="margin-bottom:.8rem;color:var(--acc)">' + esc(S.adm.msg) + '</p>' : '') +
       '<div class="rows">' + us.map(function (u) {
         var admin = u.role === 'admin';
         return '<div class="row">' +
@@ -3168,8 +3170,13 @@
       b.onclick = async function () {
         var to = b.getAttribute('data-to') === '1';
         b.disabled = true;
-        var r = await sb.from('profiles').update({ blocked: to }).eq('id', b.getAttribute('data-block'));
+        S.adm.err = ''; S.adm.msg = '';
+        /* one call does both halves: the profile flag the badge reads, and the real
+           auth ban that keeps the account out. it is a definer function that refuses
+           anyone who is not an admin, so the service key never reaches the browser. */
+        var r = await sb.rpc('admin_set_block', { target: b.getAttribute('data-block'), block: to });
         if (r.error) { b.disabled = false; S.adm.err = r.error.message || 'مش قادر أغيّر حالة الحساب.'; render(); return; }
+        S.adm.msg = to ? 'الحساب اتوقف.' : 'الحساب رجع يشتغل.';
         await loadAll(); render();
       };
     });
