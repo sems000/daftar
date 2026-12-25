@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213217';
+  var BUILD = '1798213218';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -305,36 +305,52 @@
 
   async function loadAll() {
     var uid = S.session.user.id;
-    var p = await sb.from('profiles_with_year').select('id,display_name,role,academic_year').eq('id', uid).maybeSingle();
-    S.profile = p.data || null;
-    var f = await sb.from('files').select('id,title,subject,category,academic_year,owner_id,storage_path,size_bytes,created_at,status,reject_reason').order('created_at', { ascending: false });
-    S.files = f.data || [];
+    /* the tables are independent of each other, so they go out together instead of one
+       after another: the library used to wait for eight round trips in a row before it
+       could draw. Only the profile and the file list are read first, because the rest of
+       the load is keyed off them. */
+    var head = await Promise.all([
+      sb.from('profiles_with_year').select('id,display_name,role,academic_year').eq('id', uid).maybeSingle(),
+      sb.from('files').select('id,title,subject,category,academic_year,owner_id,storage_path,size_bytes,created_at,status,reject_reason').order('created_at', { ascending: false })
+    ]);
+    S.profile = (head[0] && head[0].data) || null;
+    S.files = (head[1] && head[1].data) || [];
     /* ليالي الامتحان: كل اللينكات في جدول exam_nights، فتتعدل من غير نشر */
     S.nights = null; S.nightsErr = '';
     loadNights();
     var ids = [];
     S.files.forEach(function (x) { if (x.owner_id && ids.indexOf(x.owner_id) < 0) ids.push(x.owner_id); });
-    if (isAdmin()) {
-      try {
-        var u = await sb.from('profiles').select('id,display_name,email,role,enrolment_year,created_at,blocked').order('created_at', { ascending: false });
-        S.users = (u && u.data) || [];
-      } catch (e) { S.users = []; }
-    }
-    S.favs = {}; S.myOpens = []; S.myUploads = [];
-    try {
-      var vc = await sb.from('file_view_counts').select('file_id,views');
-      S.views = {};
-      (vc.data || []).forEach(function (x) { S.views[x.file_id] = x.views; });
-    } catch (e) { S.views = {}; }
-    try {
-      var fv = await sb.from('favorites').select('file_id').eq('user_id', uid);
-      (fv.data || []).forEach(function (x) { S.favs[x.file_id] = 1; });
-    } catch (e) {}
-    try {
-      var op = await sb.from('file_opens').select('file_id,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(20);
-      S.myOpens = op.data || [];
-    } catch (e) {}
-    await loadDrive();
+    var admin = isAdmin();
+    S.favs = {}; S.myOpens = []; S.myUploads = []; S.views = {};
+    /* each read keeps its own failure: one table being down must not empty the others */
+    function read(fn) { return Promise.resolve().then(fn).catch(function () {}); }
+    await Promise.all([
+      admin ? read(function () {
+        return sb.from('profiles').select('id,display_name,email,role,enrolment_year,created_at,blocked').order('created_at', { ascending: false })
+          .then(function (u) { S.users = (u && u.data) || []; });
+      }) : null,
+      read(function () {
+        return sb.from('file_view_counts').select('file_id,views').then(function (vc) {
+          (vc.data || []).forEach(function (x) { S.views[x.file_id] = x.views; });
+        });
+      }),
+      read(function () {
+        return sb.from('favorites').select('file_id').eq('user_id', uid).then(function (fv) {
+          (fv.data || []).forEach(function (x) { S.favs[x.file_id] = 1; });
+        });
+      }),
+      read(function () {
+        return sb.from('file_opens').select('file_id,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(20)
+          .then(function (op) { S.myOpens = op.data || []; });
+      }),
+      read(loadDrive),
+      read(loadVideoRequests),
+      ids.length ? read(function () {
+        return sb.from('directory').select('id,display_name').in('id', ids).then(function (d) {
+          (d.data || []).forEach(function (x) { S.names[x.id] = x.display_name; });
+        });
+      }) : null
+    ]);
     if ((S.drive || []).length) {
       var seen = {};
       S.files.forEach(function (x) { seen[normT(x.title) + '|' + x.subject] = 1; });
@@ -344,11 +360,6 @@
       });
     }
     S.myUploads = (S.files || []).filter(function (x) { return x.owner_id === uid; });
-    await loadVideoRequests();
-    if (ids.length) {
-      var d = await sb.from('directory').select('id,display_name').in('id', ids);
-      (d.data || []).forEach(function (x) { S.names[x.id] = x.display_name; });
-    }
   }
 
   function myYear() { return String((S.profile && S.profile.academic_year) || 1); }
