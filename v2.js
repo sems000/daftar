@@ -762,7 +762,11 @@
     var p = String(f.storage_path || '');
     return p.indexOf('external:') === 0 ? p.slice(9) : null;
   }
-  function isVideo(f) { return !!f && (f.category === 'video' || !!externalUrl(f)); }
+  /* a row is a video when its category says so, or when it links out to one. A Drive
+     document that the folder listing brings in is a document, not a video: counting it
+     as a video made the library's video number jump the moment Drive answered
+     (44, then 43, then 44 again under the reader). */
+  function isVideo(f) { return !!f && (f.category === 'video' || (!f.drive && !!externalUrl(f))); }
   function counts(list) {
     var all = list || visible();
     var vids = all.filter(isVideo).length;
@@ -1564,7 +1568,7 @@
         (S.subject && !groups.length ? '<p class="hint" style="margin-top:.6rem">مفيش محاضرة تتشرح في المادة دي لسه — المحاضرات بس هي اللي بتتشرح، والسكاشن والامتحانات بتنزل في المكتبة.</p>' : '') +
       '</section>' +
       '<section style="margin-top:1.6rem">' +
-        '<div class="lib-head"><h1>أحدث الملفات</h1><div class="hint">' + countsLabel() + ' في ' + termName(S.term) + '</div></div>' +
+        '<div class="lib-head"><h1>أحدث الملفات</h1><div class="hint">' + (S.countsReady ? countsLabel() + ' في ' + termName(S.term) : '···') + '</div></div>' +
         rowsHTML(newestFirst(visible().filter(function (f) { return !isVideo(f); })).slice(0, 8)) +
       '</section>' +
       '<footer class="site-foot"><button class="btn ghost sm" id="sugg-open">اقتراحات</button></footer>' +
@@ -1949,7 +1953,7 @@
     var ADM_TABS = [['files', 'الملفات'], ['users', 'المستخدمين'], ['review', 'المراجعة'], ['vreq', 'طلبات الفيديو'], ['usage', 'الاستهلاك']];
     var tab = S.admTab || 'files';
     var head = '<main class="wrap">' +
-      '<div class="lib-head"><h1>إدارة</h1><span class="hint">' + lects.length + ' محاضرة · ' + countsLabel() + '</span></div>' +
+      '<div class="lib-head"><h1>إدارة</h1><span class="hint">' + lects.length + ' محاضرة · ' + (S.countsReady ? countsLabel() : '···') + '</span></div>' +
       '<div class="tabs adm-tabs" style="margin:0 0 1rem;border-radius:14px;border:1px solid var(--line)">' +
         ADM_TABS.map(function (t) {
           return '<button role="tab" data-admtab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + '</button>';
