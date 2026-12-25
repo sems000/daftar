@@ -67,7 +67,7 @@
     session: null, profile: null, files: [], names: {}, ready: false,
     view: 'home', subject: '', kind: '', lectureId: '', term: '1', tab: 'teach', sel: [], selMode: false, selMsg: '', selSent: false, vreqBusy: false, selCopied: '',
     combo: [], comboLessons: [], comboBusy: false, comboStep: '', comboPlan: '', comboPlanBusy: false, comboPlanErr: '', comboErr: '', comboLang: 'ar', comboAr: '', comboEn: '', comboFiles: [], comboEnBusy: false,
-    lesson: null, readNote: '', quiz: null, quizPool: null, quizWant: 0, quizTiming: 'each', quizReq: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '', exam: null, quizErr: '', sum: null, sumBusy: false, sumErr: '', sumNote: '',
+    lesson: null, readNote: '', quiz: null, quizPool: null, quizWant: 0, lessonAr: {}, quizTiming: 'each', quizReq: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '', exam: null, quizErr: '', sum: null, sumBusy: false, sumErr: '', sumNote: '',
     signin: { email: '', password: '', password2: '', mode: 'in', err: '', info: '', busy: false, year: '1' },
     limit: 60, acctOpen: false, answers: [],
     chat: [], chatBusy: false, recovery: false, recPass: '', recErr: '', recBusy: false, admin: false, pub: { url: '', lecture: '', busy: false, msg: '', err: '' },
@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213215';
+  var BUILD = '1798213216';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -236,6 +236,9 @@
     if (deep) openLecture(deep);
     var qs = new URLSearchParams(location.search);
     if (!deep && qs.get('view') === 'nights') { S.view = 'nights'; S.nightSubject = qs.get('subject') || ''; }
+    /* the search lives in the URL, so a refresh or a shared link keeps it */
+    var q0 = qs.get('q');
+    if (q0 && !deep) { S.q = q0; S.view = 'library'; }
     render();
   }
 
@@ -2639,6 +2642,9 @@
   }
 
   function lessonHTML() {
+    /* keep the Arabic version of this lecture for the session: toggling to English and
+       back used to throw it away and pay for another call */
+    if (S.lesson && S.teachLang !== 'en' && S.lectureId) S.lessonAr[S.lectureId] = S.lesson;
     var L = S.lesson;
     if (!L) return '<div class="lesson">' + langBar() + '<div class="empty">لسه مفيش شرح للمحاضرة دي.' +
       '<div class="actions" style="margin-top:.9rem;justify-content:center"><button class="btn primary" id="teach-go"' + (S.loading === 'teach' ? ' disabled' : '') + '>' +
@@ -3172,7 +3178,19 @@
   function wire() {
     var q = document.getElementById('q');
     if (q) {
-      q.oninput = function () { S.q = q.value; S.subject = ''; S.limit = 60; if (S.view !== 'library') { S.view = 'library'; render(); var n = document.getElementById('q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } } else { refreshList(); } };
+      q.oninput = function () {
+        S.q = q.value; S.subject = ''; S.limit = 60;
+        try {
+          var u = new URL(location.href);
+          if (S.q.trim()) u.searchParams.set('q', S.q.trim()); else u.searchParams.delete('q');
+          history.replaceState(history.state, '', u.toString());
+        } catch (e) {}
+        if (S.view !== 'library') {
+          S.view = 'library'; render();
+          var n = document.getElementById('q');
+          if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
+        } else { refreshList(); }
+      };
     }
     document.querySelectorAll('[data-term]').forEach(function (b) {
       b.onclick = function () { S.term = b.getAttribute('data-term'); S.subject = ''; S.lectureId = ''; S.limit = 60; render(); };
@@ -3281,6 +3299,9 @@
       b.onclick = function () {
         var to = b.getAttribute('data-lang');
         if (to === S.teachLang) return;
+        if (to === 'ar' && S.lessonAr[S.lectureId]) {
+          S.teachLang = 'ar'; S.lesson = S.lessonAr[S.lectureId]; S.error = ''; render(); return;
+        }
         S.teachLang = to; S.lesson = null; S.chat = []; S.error = '';
         teach();
       };
