@@ -21,13 +21,25 @@
   var SUBJECTS = [
     { name: 'البرمجة', c: 1 }, { name: 'اللغة الإنجليزية', c: 2 }, { name: 'الرياضيات', c: 3 },
     { name: 'الذكاء الاصطناعي', c: 4 }, { name: 'أساسيات الحاسب', c: 5 }, { name: 'الفيزياء', c: 6 },
-    { name: 'الإلكترونيات', c: 7 }
+    { name: 'الإلكترونيات', c: 7 },
+    /* second year, first term. The order of this block is the order the library and
+       ليالي الامتحان both show them in, so the two pages always agree. */
+    { name: 'هياكل بيانات', c: 8 }, { name: 'الاحتمالات والإحصاء', c: 9 },
+    { name: 'معالجة الإشارة الرقمية', c: 10 }, { name: 'الهياكل المنفصلة', c: 11 },
+    { name: 'أسس نظم المعلومات', c: 12 }, { name: 'أخلاقيات المهنة', c: 13 },
+    { name: 'البرمجة الشيئية', c: 14 }, { name: 'رياضيات 3', c: 15 },
+    { name: 'ريادة أعمال', c: 16 }
   ];
   var SUBJ_IMG = {
     'البرمجة': 'assets/sub-programming.svg', 'اللغة الإنجليزية': 'assets/sub-english.svg',
     'الرياضيات': 'assets/sub-math.svg', 'الذكاء الاصطناعي': 'assets/sub-ai.svg',
     'أساسيات الحاسب': 'assets/sub-computer.svg', 'الفيزياء': 'assets/sub-physics.svg',
-    'الإلكترونيات': 'assets/sub-electronics.svg'
+    'الإلكترونيات': 'assets/sub-electronics.svg',
+    'هياكل بيانات': 'assets/sub-programming.svg', 'الاحتمالات والإحصاء': 'assets/sub-math.svg',
+    'معالجة الإشارة الرقمية': 'assets/sub-physics.svg', 'الهياكل المنفصلة': 'assets/sub-math.svg',
+    'أسس نظم المعلومات': 'assets/sub-computer.svg', 'أخلاقيات المهنة': 'assets/mark.svg',
+    'البرمجة الشيئية': 'assets/sub-programming.svg', 'رياضيات 3': 'assets/sub-math.svg',
+    'ريادة أعمال': 'assets/mark.svg'
   };
   var CAT = { lecture: 'Lecture', section: 'Section', reference: 'Reference', summary: 'Summary', past_exam: 'Past Exam', video: 'Video' };
   /* the library has three kinds: محاضرات، سكاشن، مراجع. Exams, summaries and books
@@ -48,7 +60,12 @@
   var SUBJ_EN = {
     'البرمجة': 'Programming', 'اللغة الإنجليزية': 'English', 'الرياضيات': 'Mathematics',
     'الذكاء الاصطناعي': 'Artificial Intelligence', 'أساسيات الحاسب': 'Computer Basics',
-    'الفيزياء': 'Physics', 'الإلكترونيات': 'Electronics'
+    'الفيزياء': 'Physics', 'الإلكترونيات': 'Electronics',
+    'هياكل بيانات': 'Data Structures', 'الاحتمالات والإحصاء': 'Probability and Statistics',
+    'معالجة الإشارة الرقمية': 'Digital Signal Processing', 'الهياكل المنفصلة': 'Discrete Structures',
+    'أسس نظم المعلومات': 'Foundations of Information Systems', 'أخلاقيات المهنة': 'Professional Ethics',
+    'البرمجة الشيئية': 'Object-Oriented Programming', 'رياضيات 3': 'Mathematics III',
+    'ريادة أعمال': 'Entrepreneurship'
   };
   function subjLabel(n) { return SUBJ_EN[n] || n; }
 
@@ -85,7 +102,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213245';
+  var BUILD = '1798213246';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1561,7 +1578,7 @@
         '<div class="field f-year"><span class="label">السنة الأولى</span>' + termBar() + '</div>' +
         '<div class="field f-subj"><span class="label">المادة</span><div class="chips subj-grid">' +
           subs.map(function (n) { return '<button class="chip sub-chip" data-sub="' + esc(n) + '" aria-pressed="' + (S.subject === n) + '">' +
-            (SUBJ_IMG[n] ? '<img src="' + SUBJ_IMG[n] + '" alt="" width="34" height="34">' : '') +
+            '<img src="' + (SUBJ_IMG[n] || 'assets/mark.svg') + '" alt="" width="34" height="34">' +
             '<span>' + esc(subjLabel(n)) + '</span></button>'; }).join('') +
         '</div></div>' +
 
@@ -4188,7 +4205,13 @@
   var SUBJ_SLUG = {
     'الفيزياء': 'physics', 'البرمجة': 'programming', 'الإلكترونيات': 'electronics',
     'الرياضيات': 'math', 'أساسيات الحاسب': 'computerbasics', 'اللغة الإنجليزية': 'english',
-    'الذكاء الاصطناعي': 'ai'
+    'الذكاء الاصطناعي': 'ai',
+    /* second year. A subject gets a quiz the moment exams/<slug><year>_l<N>.json exists;
+       until then loadBank finds nothing and the page says so instead of faking a bank. */
+    'هياكل بيانات': 'datastructures', 'الاحتمالات والإحصاء': 'probabilitystatistics',
+    'معالجة الإشارة الرقمية': 'dsp', 'الهياكل المنفصلة': 'discretestructures',
+    'أسس نظم المعلومات': 'fis', 'أخلاقيات المهنة': 'professionalethics',
+    'البرمجة الشيئية': 'oop', 'رياضيات 3': 'math3', 'ريادة أعمال': 'entrepreneurship'
   };
   // second-term subjects: same question-bank route, slug + 't' + year
   var SUBJ_BASE = {
