@@ -1897,9 +1897,10 @@
     var id = driveIdOf(url);
     var local = id && NIGHT_PAGES[id];
     if (local) {
-      return '<div class="night-block"><div class="night-block-head"><b>' + esc(label) + '</b>' +
-        '<a class="btn ghost sm" href="' + esc(url) + '" target="_blank" rel="noopener">افتح في تاب</a></div>' +
-        pageStack(local[0], local[1]) + '</div>';
+      return '<div class="night-block"><div class="night-block-head"><b>' + esc(label) +
+        ' <span class="night-count">— ' + local[1] + ' صفحة</span></b></div>' +
+        '<div class="night-viewer">' + pageStack(local[0], local[1]) + '</div>' +
+        '<a class="btn ghost sm night-open" href="' + esc(url) + '" target="_blank" rel="noopener">افتح في تاب</a></div>';
     }
     if (id) {
       return '<div class="night-block"><div class="night-block-head"><b>' + esc(label) + '</b>' +
