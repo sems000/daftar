@@ -64,7 +64,7 @@
   var TERM_LIST = [['1', 'الترم الأول'], ['2', 'الترم التاني']];
 
   var S = {
-    session: null, profile: null, files: [], names: {}, ready: false, fromCache: false,
+    session: null, profile: null, files: [], names: {}, ready: false,
     view: 'home', subject: '', kind: '', lectureId: '', term: '1', tab: 'teach', sel: [], selMode: false, selMsg: '', selSent: false, vreqBusy: false, selCopied: '',
     combo: [], comboLessons: [], comboBusy: false, comboStep: '', comboPlan: '', comboPlanBusy: false, comboPlanErr: '', comboErr: '', comboLang: 'ar', comboAr: '', comboEn: '', comboFiles: [], comboEnBusy: false,
     lesson: null, readNote: '', quiz: null, quizPool: null, quizWant: 0, lessonAr: {}, quizTiming: 'each', quizReq: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '', exam: null, quizErr: '', sum: null, sumBusy: false, sumErr: '', sumNote: '',
@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213221';
+  var BUILD = '1798213219';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -303,52 +303,18 @@
     S.drive = out;
   }
 
-  /* the copy of the library he already saw, so a returning visit paints at once
-     instead of waiting for the network. Keyed by his own id, so one account can
-     never see another's list; replaced by the real one as soon as it lands. */
-  var LIB_CACHE = 'yn_lib_v1_';
-  function readLibCache(uid) {
-    try {
-      var raw = localStorage.getItem(LIB_CACHE + uid);
-      if (!raw) return null;
-      var o = JSON.parse(raw);
-      if (!o || !o.files || !o.files.length) return null;
-      return o;
-    } catch (e) { return null; }
-  }
-  function writeLibCache(uid, profile, files, drive) {
-    try {
-      localStorage.setItem(LIB_CACHE + uid, JSON.stringify({ t: Date.now(), profile: profile, files: files, drive: drive || [] }));
-    } catch (e) {}
-  }
-
   async function loadAll() {
     var uid = S.session.user.id;
     /* the tables are independent of each other, so they go out together instead of one
        after another: the library used to wait for eight round trips in a row before it
        could draw. Only the profile and the file list are read first, because the rest of
        the load is keyed off them. */
-    /* first paint: the list he saw last time, if there is one. It is marked as a
-       cached copy so the page can say so, and the real list replaces it below. */
-    var cached = readLibCache(uid);
-    if (cached) {
-      S.profile = cached.profile || null;
-      S.files = cached.files || [];
-      S.drive = cached.drive || [];
-      S.fromCache = true;
-      S.ready = true;
-      render();
-    }
     var head = await Promise.all([
       sb.from('profiles_with_year').select('id,display_name,role,academic_year').eq('id', uid).maybeSingle(),
       sb.from('files').select('id,title,subject,category,academic_year,owner_id,storage_path,size_bytes,created_at,status,reject_reason').order('created_at', { ascending: false })
     ]);
     S.profile = (head[0] && head[0].data) || null;
     S.files = (head[1] && head[1].data) || [];
-    S.fromCache = false;
-    /* the library is drawable now: the eight other reads below finish after this */
-    S.ready = true;
-    render();
     /* ليالي الامتحان: كل اللينكات في جدول exam_nights، فتتعدل من غير نشر */
     S.nights = null; S.nightsErr = '';
     loadNights();
@@ -394,9 +360,6 @@
       });
     }
     S.myUploads = (S.files || []).filter(function (x) { return x.owner_id === uid; });
-    writeLibCache(uid, S.profile, S.files, S.drive);
-    S.fromCache = false;
-    render();
   }
 
   function myYear() { return String((S.profile && S.profile.academic_year) || 1); }
@@ -1166,56 +1129,28 @@
         parts.push('## محاضرة ' + cn.join(' و') + '\n' + String(d.text || ''));
       }
       var text = parts.join('\n\n');
-      /* The merge used to receive `text.slice(0, 24000)` and the rest of the lectures
-         never reached it, so a ten-lecture review came back covering three. Every part
-         now carries a marker, the merge runs per chunk so each chunk's lectures are
-         inside that call by construction, and any part whose marker is missing from
-         its chunk's output goes back in verbatim. Coverage stops depending on a
-         character count or on the model remembering what it was given. */
       if (usable.length > 1) {
-        var CHUNK = 16000;
-        var marked = parts.map(function (pp, pi) {
-          var lab = num(usable[pi]) < 9999 ? String(num(usable[pi])) : String(usable[pi].title || '');
-          return { label: lab, mark: '[[LEC:' + lab + ']]', text: '[[LEC:' + lab + ']]\n' + pp };
-        });
-        var chunks = [], cur = [], curLen = 0;
-        marked.forEach(function (m) {
-          if (curLen && curLen + m.text.length > CHUNK) { chunks.push(cur); cur = []; curLen = 0; }
-          cur.push(m); curLen += m.text.length;
-        });
-        if (cur.length) chunks.push(cur);
+        S.comboStep = 'بلم المراجعة في حاجة واحدة…'; render();
         var first = await signed(usable[0].storage_path);
-        var outText = [];
-        for (var gi = 0; gi < chunks.length; gi++) {
-          var g = chunks[gi];
-          S.comboStep = chunks.length > 1
-            ? ('بلم المراجعة ' + (gi + 1) + ' من ' + chunks.length + '…')
-            : 'بلم المراجعة في حاجة واحدة…';
-          render();
-          var gLabels = g.map(function (m) { return m.label; });
-          var gText = g.map(function (m) { return m.text; }).join('\n\n');
-          var piece = '';
-          try {
-            var merged = await ai({
-              mode: 'chat',
-              title: 'مراجعة نهائية',
-              subject: usable[0].subject,
-              urls: [first],
-              question: 'تحت مراجعات مجزأة لمحاضرات ' + gLabels.join(' و') + ' في مادة ' + subj + ':\n\n' + gText +
-                '\n\nادمجهم في مراجعة واحدة مترابطة من غير تكرار، بنفس الترتيب: النقاط الأساسية، التعريفات، المقارنات، الأخطاء الشائعة، وأسئلة متوقعة. ' +
-                'حط رقم المحاضرة جنب كل نقطة، ومتشرحش من جديد، ده مراجعة. سيب علامات [[LEC:n]] اللي في أول كل جزء زي ما هي.'
-            });
-            piece = String((merged && merged.text) || '');
-          } catch (eMerge) { piece = ''; }
-          var lost = g.filter(function (m) { return piece.indexOf(m.mark) < 0; });
-          if (lost.length) {
-            piece = (piece ? piece + '\n\n' : '') + lost.map(function (m) { return m.text; }).join('\n\n');
-          }
-          if (piece.trim()) outText.push(piece);
-        }
-        var mergedAll = outText.join('\n\n').replace(/\[\[LEC:[^\]]*\]\]\s*/g, '');
-        if (mergedAll.trim()) text = mergedAll;
+        var merged = await ai({
+          mode: 'chat',
+          title: 'مراجعة نهائية',
+          subject: usable[0].subject,
+          urls: [first],
+          question: 'تحت مراجعات مجزأة لمحاضرات ' + nums.join(' و') + ' في مادة ' + subj + ':\n\n' + text.slice(0, 24000) +
+            '\n\nادمجهم في مراجعة واحدة مترابطة من غير تكرار، بنفس الترتيب: النقاط الأساسية، التعريفات، المقارنات، الأخطاء الشائعة، وأسئلة متوقعة. ' +
+            'حط رقم المحاضرة جنب كل نقطة، ومتشرحش من جديد، ده مراجعة.'
+        });
+        if (merged.text) text = merged.text;
       }
+      /* coverage: every lecture he picked has to be in the result. If the merge
+         dropped one, its own section goes back in verbatim. */
+      var missingParts = [];
+      for (var mi = 0; mi < usable.length; mi++) {
+        var mlabel = num(usable[mi]) < 9999 ? String(num(usable[mi])) : String(usable[mi].title || '');
+        if (mlabel && text.indexOf(mlabel) < 0) missingParts.push(mi);
+      }
+      if (missingParts.length) text += '\n\n' + missingParts.map(function (mi2) { return parts[mi2]; }).join('\n\n');
       var lesson = { sections: mdSections(text) };
       S.comboAr = text; S.comboEn = ''; S.comboLang = 'ar'; S.comboFiles = usable;
       if (!text || !lesson.sections.length) {
@@ -1887,7 +1822,7 @@
     var base = q ? searchPool() : visible().filter(function (f) { return !isVideo(f) || reviewRow(f); });
     var kp = base.filter(function (f) { return !S.subject || f.subject === S.subject; });
     return '<main class="wrap">' +
-      '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + (q ? list.length + ' نتيجة من ' + countsLabelCompact(base) : countsLabel(kp)) + (S.fromCache ? ' · نسخة محفوظة، بتتحدّث دلوقتي' : '') + '</span>' +
+      '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + (q ? list.length + ' نتيجة من ' + countsLabelCompact(base) : countsLabel(kp)) + '</span>' +
         '<button class="btn ghost sm" id="up-open">' + (S.upOpen ? 'Close' : 'Upload') + '</button></div>' +
       (S.upOpen ? uploadHTML() : '') +
       '<div style="margin-bottom:.7rem">' + (q ? '<p class="hint" id="scope-note">بيدوّر في الترمين وفي الأنواع الأربعة — البحث مش متقيد بترم ولا بنوع ملف.</p>' : termBar()) + '</div>' +
