@@ -118,7 +118,7 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 .rows{display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem}
 .row{min-width:0;max-width:100%}
 .row .t{direction:ltr}
-.row .t b,.row .t small{unicode-bidi:plaintext;text-align:left}
+.row .t b,.row .t small{unicode-bidi:plaintext;text-align:start}
 .row .t b,.row .t small{min-width:0;max-width:100%}
 .row{display:flex;align-items:center;gap:.8rem;border:1px solid var(--line);border-radius:12px;padding:.7rem .9rem;
   background:var(--panel);box-shadow:var(--shadow);transition:transform .16s,border-color .16s,box-shadow .16s;cursor:pointer}
@@ -553,3 +553,6 @@ html.night-reader-open{overflow:hidden}
 /* an all-English explanation reads left to right, numbers included */
 .lesson.en .prose,.lesson.en .sec h4,.lesson.en h2,.lesson.en .takeaway,.lesson.en .why{direction:ltr;text-align:left}
 .lesson.en .prose.inline{display:inline}
+
+/* the plan's number sits at the start of its own line, whatever script the heading is in */
+.outline .olnum{display:inline-block;direction:ltr;unicode-bidi:isolate;color:var(--muted);font-family:var(--mono);font-size:.85em}

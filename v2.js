@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213213';
+  var BUILD = '1798213214';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1486,7 +1486,7 @@
     return '<div class="rows">' + list.map(function (f) {
       return '<div class="row" data-lec="' + f.id + '">' +
         '<span class="tag">' + esc(kindTag(f)) + '</span>' +
-        '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(subjLabel(f.subject)) + viewsLabel(f) + '</small></span>' +
+        '<span class="t"><b dir="auto">' + esc(f.title) + '</b><small>' + esc(subjLabel(f.subject)) + viewsLabel(f) + '</small></span>' +
         starHTML(f) + icon('arrow') + '</div>';
     }).join('') + '</div>';
   }
@@ -2492,7 +2492,12 @@
           '<h3>خطة الشرح</h3>' +
           '<ul class="outline" id="outline">' +
             (S.lesson && S.lesson.sections ? S.lesson.sections.map(function (s, i) {
-              return '<li><button data-sec="' + i + '">' + (i + 1) + '. ' + esc(s.heading || '') + '</button></li>';
+              /* the model already numbers its headings, so adding our own printed two;
+                 the number is isolated LTR so it sits at the start of the line, not after
+                 the latin run */
+              var head = String(s.heading || '').replace(/^\s*(?:\d+|[\u0660-\u0669]+)\s*[\.\)\-\u2013]\s*/, '');
+              return '<li><button data-sec="' + i + '"><span class="olnum" dir="ltr">' + (i + 1) + '.</span> ' +
+                '<span dir="auto">' + esc(head) + '</span></button></li>';
             }).join('') : '<li class="hint">' + (S.loading === 'teach' ? 'بجهّز الشرح…' : (S.error ? 'الشرح مش جاهز.' : 'لسه مفيش شرح. اضغط «اشرحلي».')) + '</li>') +
           '</ul>' +
         '</aside>' : '') +
