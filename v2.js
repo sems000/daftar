@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213229';
+  var BUILD = '1798213230';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -670,6 +670,17 @@
         var all = await sb.from('video_requests').select('id,user_id,subject,term,lectures,sentence,status,note,created_at,video_url,video_title,notified_at,notified_to,notify_error')
           .order('created_at', { ascending: false }).limit(100);
         S.vreq.all = all.data || [];
+        /* whether the student actually played it: the newest play row per request */
+        try {
+          var rids = (S.vreq.all || []).map(function (x) { return x.id; }).filter(Boolean);
+          if (rids.length) {
+            var pl = await sb.from('plays').select('ref_id,part,position_seconds,created_at,updated_at')
+              .eq('kind', 'request').in('ref_id', rids).order('updated_at', { ascending: false });
+            var last = {};
+            (pl.data || []).forEach(function (x) { if (!last[x.ref_id]) last[x.ref_id] = x; });
+            (S.vreq.all || []).forEach(function (x) { x.lastPlay = last[x.id] || null; });
+          }
+        } catch (ePlays) {}
         var need = [];
         S.vreq.all.forEach(function (r) { if (r.user_id && !S.names[r.user_id] && need.indexOf(r.user_id) < 0) need.push(r.user_id); });
         if (need.length) {
@@ -1706,7 +1717,7 @@
     /* three reads, and each one says whether it came back. The pane must be able to
        tell "he has nothing recorded" apart from "the read failed": an empty screen
        that means "the request broke" is a lie, and that is what he was looking at. */
-    S.act = { uid: uid, busy: true, err: '', fails: [], opens: [], reqs: [], suggs: [] };
+    S.act = { uid: uid, busy: true, err: '', fails: [], opens: [], reqs: [], suggs: [], plays: [] };
     S.admTab = 'user'; render();
     var a = S.act;
     function failed(what, e) {
@@ -1726,6 +1737,10 @@
       var g = await sb.from('suggestions').select('id,body,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(40);
       if (g.error) failed('الاقتراحات', g.error); else a.suggs = g.data || [];
     } catch (e) { failed('الاقتراحات', e); }
+    try {
+      var pl = await sb.from('plays').select('id,kind,ref_id,subject_key,part,position_seconds,created_at,updated_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(40);
+      if (pl.error) failed('تشغيل الفيديو', pl.error); else a.plays = pl.data || [];
+    } catch (e) { failed('تشغيل الفيديو', e); }
     a.busy = false; render();
   }
 
@@ -1747,6 +1762,13 @@
     (a.suggs || []).forEach(function (g) {
       ev.push({ t: g.created_at, k: 'اقتراح', w: g.body });
     });
+    (a.plays || []).forEach(function (p) {
+      var what = p.kind === 'request'
+        ? 'فيديو طلبه' + (p.subject_key ? ' · ' + subjLabel(p.subject_key) : '')
+        : (p.kind === 'solution' ? 'فيديو حل الأسئلة' : 'مراجعة شاملة') + (p.subject_key ? ' · ' + subjLabel(p.subject_key) : '');
+      var pos = p.position_seconds ? ' · وقف عند ' + fmtClock(p.position_seconds) : '';
+      ev.push({ t: p.updated_at || p.created_at, k: 'شغّل فيديو', w: what + ' · الجزء ' + ((p.part || 0) + 1) + pos });
+    });
     ev.sort(function (x, y) { return String(y.t).localeCompare(String(x.t)); });
     return '<section class="adm-files">' +
       '<div class="lib-head"><button class="btn ghost sm" id="act-back">→ رجوع</button>' +
@@ -1766,7 +1788,7 @@
             }).join('') + '</div>'
             : '<div class="empty"><p>مفيش نشاط متسجل للحساب ده.</p>' +
               '<p class="hint">اللي اتسأل عنه ورجع فاضي: فتح ملف ' + ((a.opens || []).length) + ' · طلبات فيديو ' +
-              ((a.reqs || []).length) + ' · اقتراحات ' + ((a.suggs || []).length) + '.</p></div>'))) +
+              ((a.reqs || []).length) + ' · اقتراحات ' + ((a.suggs || []).length) + ' · تشغيل فيديو ' + ((a.plays || []).length) + '.</p></div>'))) +
       '<p class="hint" style="margin-top:.9rem">الفتح والرفع والطلبات والاقتراحات بتتسجل من وقت ما كل واحدة فيهم اتبنت. التحميل مش متسجل لوحده، فمش بيظهر هنا.</p>' +
       '</section>';
   }
@@ -1819,7 +1841,12 @@
       (S.vreq.msg ? '<p class="hint" style="margin-bottom:.8rem;color:var(--acc)">' + esc(S.vreq.msg) + '</p>' : '') +
       (list.length ? '<div class="rows">' + list.map(function (r) {
         var mail = userEmail(r.user_id);
-        var state = (r.video_url ? 'الفيديو متحط' : 'مفيش لينك فيديو') + ' · ' +
+        var played = r.lastPlay
+          ? 'اتشغّل · آخر مرة ' + fmtWhen(r.lastPlay.updated_at || r.lastPlay.created_at) +
+            ' · الجزء ' + ((r.lastPlay.part || 0) + 1) +
+            (r.lastPlay.position_seconds ? ' · وقف عند ' + fmtClock(r.lastPlay.position_seconds) : '')
+          : 'لسه ما اتشغّلش';
+        var state = (r.video_url ? 'الفيديو متحط' : 'مفيش لينك فيديو') + ' · ' + played + ' · ' +
           (!mail ? 'مفيش إيميل على الحساب'
             : r.notified_at ? 'الإيميل اتبعت لـ ' + String(r.notified_to || mail) + ' · ' + fmtDay(r.notified_at)
             : r.notify_error ? 'مفيش إيميل: ' + r.notify_error
@@ -2301,6 +2328,36 @@
     var h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), ss = t % 60;
     return (h ? h + ':' : '') + (m < 10 && h ? '0' : '') + m + ':' + (ss < 10 ? '0' : '') + ss;
   }
+  /* One row per viewing, written when playback starts and updated when he pauses or
+     leaves. Never on a timer. Failure is silent: a play that cannot be recorded must
+     not stop the video. */
+  function startPlay(meta) {
+    if (!meta || !S.session || !S.session.user) return null;
+    var row = {
+      user_id: S.session.user.id,
+      kind: meta.kind || 'review',
+      ref_id: meta.ref_id || null,
+      subject_key: meta.subject_key || null,
+      part: 0,
+      position_seconds: 0
+    };
+    try {
+      sb.from('plays').insert([row]).select('id').then(function (r) {
+        var id = r && r.data && r.data[0] && r.data[0].id;
+        if (id) PLAY_ROWS[meta.key] = id;
+      }, function () {});
+    } catch (e) {}
+    return null;
+  }
+  var PLAY_ROWS = {};
+  function savePlay(meta, part, seconds) {
+    var id = PLAY_ROWS[meta.key];
+    if (!id) return;
+    try {
+      sb.from('plays').update({ part: part || 0, position_seconds: Math.max(0, Math.round(seconds || 0)), updated_at: new Date().toISOString() }).eq('id', id).then(function () {}, function () {});
+    } catch (e) {}
+  }
+
   function seqPlayerHTML(parts, title, key) {
     var k = key || 'one';
     var total = seqTotal(parts);
@@ -2313,8 +2370,10 @@
         '<span class="seq-time" dir="ltr" id="seq-time-' + k + '">0:00 / ' + fmtClock(total) + '</span>' +
       '</div>' + videoExpandButton() + '</div>';
   }
-  function wireSeqPlayer(parts, key) {
+  function wireSeqPlayer(parts, key, meta) {
     var k = key || 'one';
+    var m = meta || null;
+    if (m) m.key = k;
     var v = document.getElementById('seq-video-' + k);
     var btn = document.getElementById('seq-play-' + k);
     var seek = document.getElementById('seq-seek-' + k);
@@ -2363,7 +2422,12 @@
       });
     }
     v.addEventListener('timeupdate', paint);
-    v.addEventListener('play', paint);
+    v.addEventListener('play', function () {
+      paint();
+      if (m && !PLAY_ROWS[k]) startPlay(m);
+    });
+    v.addEventListener('pause', function () { if (m) savePlay(m, i, v.currentTime); });
+    v.addEventListener('ended', function () { if (m) savePlay(m, i, v.currentTime); });
     v.addEventListener('pause', paint);
     v.addEventListener('ended', function () {
       if (i < parts.length - 1) load(i + 1, 0, true);
@@ -2643,8 +2707,8 @@
     });
     if (document.querySelector('[data-seq]')) {
       var cur0 = (S.nights || []).filter(function (r) { return r.subject_key === (S.nightSubject || ((S.nights || [])[0] || {}).subject_key); })[0];
-      if (cur0 && (cur0.review_parts || []).length) wireSeqPlayer(cur0.review_parts, 'rev');
-      if (cur0 && (cur0.solution_parts || []).length) wireSeqPlayer(cur0.solution_parts, 'sol');
+      if (cur0 && (cur0.review_parts || []).length) wireSeqPlayer(cur0.review_parts, 'rev', { kind: 'review', subject_key: cur0.subject_key });
+      if (cur0 && (cur0.solution_parts || []).length) wireSeqPlayer(cur0.solution_parts, 'sol', { kind: 'solution', subject_key: cur0.subject_key });
     }
     var ng = document.getElementById('night-go');
     if (ng) ng.onclick = function () { nightMarkSeen(); S.nightNotice = false; S.view = 'nights'; render(); };
@@ -3396,7 +3460,7 @@
     if (ab) ab.onclick = function () { S.view = 'home'; S.upOpen = false; render(); };
     (S.vreq.mine || []).forEach(function (r) {
       var ps = vreqParts(r);
-      if (ps.length) wireSeqPlayer(ps, 'vreq' + String(r.id).slice(0, 8));
+      if (ps.length) wireSeqPlayer(ps, 'vreq' + String(r.id).slice(0, 8), { kind: 'request', ref_id: r.id });
     });
     var au = document.getElementById('acct-up');
     if (au) au.onclick = function () { S.upOpen = !S.upOpen; S.up.err = ''; S.up.msg = ''; render(); };
