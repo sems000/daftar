@@ -1899,8 +1899,7 @@
         driveFrame(id, label) + '</div>';
     }
     if (String(url || '').trim()) return nightCard(label, url, note, 'افتح');
-    return '<div class="night-block"><div class="night-block-head"><b>' + esc(label) + '</b></div>' +
-      '<div class="night-slot"><p class="hint" style="margin:0">' + esc(note) + '</p></div></div>';
+    return '';
   }
 
   /* a set of real files (past papers, practice): chips + the chosen one inside the
@@ -2038,12 +2037,18 @@
     var name = cur.subject_ar || cur.subject_key;
     var revDrive = driveIdOf(cur.youtube_url);
 
-    /* فيديو المراجعة: يوتيوب لو اللينك يوتيوب، وإلا فيديو درايف في نفس الإطار */
+    /* ١) فيديو ملخص شرح المادة، وبعده المراجعة الشاملة لو موجودة */
     var revParts = cur.review_parts || [];
-    var video = revParts.length ? seqPlayerHTML(revParts, 'مراجعة شاملة · ' + name, 'rev')
-      : ytFrame(cur.youtube_url, 'مراجعة ' + name) ||
-      (revDrive ? driveFrame(revDrive, 'مراجعة ' + name) : '') ||
-      '<div class="night-slot"><p class="hint" style="margin:0">فيديو المراجعة لسه مش متاح.</p></div>';
+    var ytBlock = cur.youtube_url
+      ? (ytId(cur.youtube_url) ? '<div class="night-block"><div class="night-block-head"><b>فيديو ملخص شرح المادة</b></div>' +
+            ytFrame(cur.youtube_url, 'شرح ' + name) + '</div>'
+        : (revDrive ? '<div class="night-block"><div class="night-block-head"><b>فيديو ملخص شرح المادة</b></div>' +
+            driveFrame(revDrive, 'شرح ' + name) + '</div>' : ''))
+      : '';
+    var reviewBlock = revParts.length
+      ? '<div class="night-block"><div class="night-block-head"><b>مراجعة شاملة</b></div><div class="night-video">' +
+        seqPlayerHTML(revParts, 'مراجعة شاملة · ' + name, 'rev') + '</div></div>'
+      : '';
 
     /* فيديو الحل: يوتيوب، وإلا درايف، وإلا سطر قصير */
     var solId = ytId(cur.solution_url);
@@ -2073,9 +2078,8 @@
       '<section class="night-set">' +
         '<div class="night-head"><h2>' + esc(name) + '</h2>' +
           (cur.folder_url ? '<a class="btn ghost sm" href="' + esc(cur.folder_url) + '" target="_blank" rel="noopener">افتح الفولدر</a>' : '') + '</div>' +
-        (revParts.length
-          ? '<div class="night-block"><div class="night-block-head"><b>مراجعة شاملة</b></div><div class="night-video">' + video + '</div></div>'
-          : '<div class="night-video">' + video + '</div>') +
+        ytBlock +
+        reviewBlock +
         nightFile('الملخص', cur.summary_url, 'ملف الملخص لسه مش متاح.') +
         nightFile('بنك الأسئلة', cur.questions_url, 'ملف الأسئلة لسه مش متاح.') +
         (cur.bank_url ? nightFile('بنك أسئلة جديد', cur.bank_url, '') : '') +
