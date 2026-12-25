@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213218';
+  var BUILD = '1798213219';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1552,21 +1552,29 @@
      first. Opens come from the same file_opens rows «ملفاتي» already reads; there is
      no separate download record, so downloads are not listed. */
   async function loadUserActivity(uid) {
-    S.act = { uid: uid, busy: true, err: '', opens: [], reqs: [], suggs: [] };
+    /* three reads, and each one says whether it came back. The pane must be able to
+       tell "he has nothing recorded" apart from "the read failed": an empty screen
+       that means "the request broke" is a lie, and that is what he was looking at. */
+    S.act = { uid: uid, busy: true, err: '', fails: [], opens: [], reqs: [], suggs: [] };
     S.admTab = 'user'; render();
     var a = S.act;
+    function failed(what, e) {
+      var msg = String((e && (e.message || e)) || '');
+      a.fails.push({ what: what, msg: msg });
+      if (!a.err) a.err = msg;
+    }
     try {
       var o = await sb.from('file_opens').select('file_id,kind,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(40);
-      if (o.error) a.err = o.error.message; else a.opens = o.data || [];
-    } catch (e) { a.err = String(e && e.message || e); }
+      if (o.error) failed('فتح الملفات', o.error); else a.opens = o.data || [];
+    } catch (e) { failed('فتح الملفات', e); }
     try {
       var r = await sb.from('video_requests').select('id,subject,lectures,status,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(40);
-      if (!r.error) a.reqs = r.data || [];
-    } catch (e) {}
+      if (r.error) failed('طلبات الفيديو', r.error); else a.reqs = r.data || [];
+    } catch (e) { failed('طلبات الفيديو', e); }
     try {
       var g = await sb.from('suggestions').select('id,body,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(40);
-      if (!g.error) a.suggs = g.data || [];
-    } catch (e) {}
+      if (g.error) failed('الاقتراحات', g.error); else a.suggs = g.data || [];
+    } catch (e) { failed('الاقتراحات', e); }
     a.busy = false; render();
   }
 
@@ -1593,13 +1601,21 @@
       '<div class="lib-head"><button class="btn ghost sm" id="act-back">→ رجوع</button>' +
         '<h1>' + esc(u.display_name || u.email || 'حساب') + '</h1><span class="hint">' + ev.length + ' حركة</span></div>' +
       '<p class="hint" style="margin-bottom:.8rem">' + esc(u.email || '') + ' · سنة ' + esc(String(u.enrolment_year || '—')) + '</p>' +
-      (a.err ? '<p class="err" style="margin-bottom:.8rem">' + esc(a.err) + '</p>' : '') +
       (a.busy ? '<div class="empty"><p>بجيب النشاط…</p></div>' :
-        (ev.length ? '<div class="rows">' + ev.slice(0, 80).map(function (e) {
-          return '<div class="row"><span class="tag">' + esc(e.k) + '</span>' +
-            '<span class="t"><b>' + esc(e.w) + '</b><small>' + esc(fmtWhen(e.t)) + '</small></span></div>';
-        }).join('') + '</div>'
-        : '<div class="empty"><p>مفيش نشاط متسجل للحساب ده.</p></div>')) +
+        ((a.fails || []).length && !ev.length
+          ? '<div class="empty"><p>مش قادر أجيب نشاط الحساب ده دلوقتي.</p>' +
+            (a.fails || []).map(function (f) { return '<p class="hint">' + esc(f.what) + ': ' + esc(f.msg) + '</p>'; }).join('') +
+            '<button class="btn ghost sm" data-act-retry="' + esc(a.uid) + '">جرّب تاني</button></div>'
+          : ((a.fails || []).length ? '<p class="hint" style="margin-bottom:.8rem">' +
+              (a.fails || []).map(function (f) { return esc(f.what) + ' مش راجع (' + esc(f.msg) + ')'; }).join(' · ') +
+              ' — اللي تحت هو الجزء اللي رجع بس.</p>' : '') +
+            (ev.length ? '<div class="rows">' + ev.slice(0, 80).map(function (e) {
+              return '<div class="row"><span class="tag">' + esc(e.k) + '</span>' +
+                '<span class="t"><b>' + esc(e.w) + '</b><small>' + esc(fmtWhen(e.t)) + '</small></span></div>';
+            }).join('') + '</div>'
+            : '<div class="empty"><p>مفيش نشاط متسجل للحساب ده.</p>' +
+              '<p class="hint">اللي اتسأل عنه ورجع فاضي: فتح ملف ' + ((a.opens || []).length) + ' · طلبات فيديو ' +
+              ((a.reqs || []).length) + ' · اقتراحات ' + ((a.suggs || []).length) + '.</p></div>'))) +
       '<p class="hint" style="margin-top:.9rem">الفتح والرفع والطلبات والاقتراحات بتتسجل من وقت ما كل واحدة فيهم اتبنت. التحميل مش متسجل لوحده، فمش بيظهر هنا.</p>' +
       '</section>';
   }
@@ -3309,6 +3325,8 @@
     });
     var ab2 = document.getElementById('act-back');
     if (ab2) ab2.onclick = function () { S.admTab = 'users'; S.act = null; render(); };
+    var ar2 = document.querySelector('[data-act-retry]');
+    if (ar2) ar2.onclick = function () { loadUserActivity(ar2.getAttribute('data-act-retry')); };
     document.querySelectorAll('[data-lang]').forEach(function (b) {
       b.onclick = function () {
         var to = b.getAttribute('data-lang');
