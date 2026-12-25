@@ -1856,8 +1856,35 @@
 
   /* a file slot: the file itself opens and scrolls inside the tab.
      Only when there is no file yet does the slot say so. */
+  /* Drive's /preview iframe comes up as an empty or broken box in mobile
+     browsers, so these files are also hosted in the repo and read by the
+     site's own PDF reader. Keyed by the Drive id in exam_nights. */
+  var PDF_LOCAL = {
+    '1W5s2i5G7HL7lFv5_VemZn6Nnfk4c0BNh': 'files/physics1-summary.pdf',
+    '1jVXoUPaQfizIGhxXev4Lz3-gv59HNKmB': 'files/physics1-questions.pdf',
+    '1rpSFTFrZjpm-hzEgV4kA5K9HJUCTqSh0': 'files/programming1-summary.pdf',
+    '1FYEncyHzmTvTyQCyhamngDKovru_gNul': 'files/programming1-questions.pdf',
+    '1JPio6Bqk4nVZBnRMCH75txMKlAUKdH0K': 'files/math1-summary.pdf',
+    '1bFh1Vp2HE9SQMd7i2jvh88F1bHA0Qz3z': 'files/math1-questions.pdf',
+    '16FyndFdzhhlZDT-x8VXLJcqBAMtmVvIp': 'files/english1-summary.pdf',
+    '11MOPo_c6hwwtRpfaHJ_H6s_Wqpl4vTiy': 'files/english1-questions.pdf',
+    '1eXz0clJ5-Mf_QymhKoaNQdLL56odrZv-': 'files/basics_cs-summary.pdf',
+    '12p_ZRXW_uRQIo6hGObpNbhmrei115vjs': 'files/basics_cs-questions.pdf',
+    '1SOchVeGHdV3z0cv9MkI5C9NLDwYdR9Vv': 'files/ai-summary.pdf',
+    '1vRATFEiyZ18KbQlWd3QuScr46B-XIUVL': 'files/ai-questions.pdf',
+    '1CNHjG5ib1eYmDQjyPKJUyrEK1SAhXCQB': 'files/ai-bank.pdf',
+    '19kMrMj7qijqtO6MHfljFHDat3qBPtnsw': 'files/ai-bank-solutions.pdf',
+    '10h6SmRHjoap1V6DOMxIlpamJ6MHe_SGc': 'files/electronics-summary.pdf',
+    '1b20FgpXsbTigLLmAaNfNjp5OztdRIC6s': 'files/electronics-questions.pdf'
+  };
   function nightFile(label, url, note) {
     var id = driveIdOf(url);
+    var local = id && PDF_LOCAL[id];
+    if (local) {
+      return '<div class="night-block"><div class="night-block-head"><b>' + esc(label) + '</b>' +
+        '<a class="btn ghost sm" href="' + esc(url) + '" target="_blank" rel="noopener">افتح في تاب</a></div>' +
+        '<div class="night-embed night-pdf" data-pdf="' + esc(local) + '" data-title="' + esc(label) + '" style="min-height:60vh"></div></div>';
+    }
     if (id) {
       return '<div class="night-block"><div class="night-block-head"><b>' + esc(label) + '</b>' +
         '<a class="btn ghost sm" href="' + esc(url) + '" target="_blank" rel="noopener">افتح في تاب</a></div>' +
@@ -2110,6 +2137,15 @@
       if (cur0 && (cur0.review_parts || []).length) wireSeqPlayer(cur0.review_parts, 'rev');
       if (cur0 && (cur0.solution_parts || []).length) wireSeqPlayer(cur0.solution_parts, 'sol');
     }
+    document.querySelectorAll('.night-pdf[data-pdf]').forEach(function (h) {
+      if (h.getAttribute('data-mounted')) return;
+      h.setAttribute('data-mounted', '1');
+      var u = h.getAttribute('data-pdf');
+      warmPdfLib();
+      if (window.mountPdfViewer) {
+        try { window.mountPdfViewer({ container: h, url: u, title: h.getAttribute('data-title') || '', size: 0, onNeedUrl: function () { return u; } }); } catch (e) { h.innerHTML = '<div class="empty">مش قادر أفتح الملف.</div>'; }
+      }
+    });
     var ng = document.getElementById('night-go');
     if (ng) ng.onclick = function () { nightMarkSeen(); S.nightNotice = false; S.view = 'nights'; render(); };
     var ns = document.getElementById('night-skip');
