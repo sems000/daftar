@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798184000';
+  var BUILD = '1798186000';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1734,17 +1734,18 @@
     var subs = subjectList();
     var shown = list.slice(0, S.limit);
     var more = list.length - shown.length;
+    /* the number beside the title counts the same set the kind chips count, so the
+       two never disagree: one term, videos folded into their kind except reviews */
+    var base = visible().filter(function (f) { return !isVideo(f) || reviewRow(f); });
+    var kp = base.filter(function (f) { return !S.subject || f.subject === S.subject; });
     return '<main class="wrap">' +
-      '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + (q || S.subject ? list.length + ' نتيجة من ' + countsLabel(pool) : countsLabel(pool)) + '</span>' +
+      '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + (q ? list.length + ' نتيجة من ' + countsLabel(base) : countsLabel(kp)) + '</span>' +
         '<button class="btn ghost sm" id="up-open">' + (S.upOpen ? 'Close' : 'Upload') + '</button></div>' +
       (S.upOpen ? uploadHTML() : '') +
       '<div style="margin-bottom:.7rem">' + (q ? '<p class="hint" id="scope-note">بيدوّر في الترمين وفي الأنواع الأربعة — البحث مش متقيد بترم ولا بنوع ملف.</p>' : termBar()) + '</div>' +
       (q ? '' : (function () {
         /* a review is stored as a video, so it has to count as its own kind:
            the video exclusion applies to every kind except Review */
-        var kp = visible().filter(function (f) {
-          return (!isVideo(f) || reviewRow(f)) && (!S.subject || f.subject === S.subject);
-        });
         var kc = { lec: 0, sec: 0, sum: 0, rev: 0, exam: 0, ref: 0 };
         kp.forEach(function (f) { kc[kindOf(f)]++; });
         return '<div class="filters kind-row" style="margin-bottom:.6rem">' +
