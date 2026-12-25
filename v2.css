@@ -493,6 +493,9 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 .seq-bar{display:flex;align-items:center;gap:.6rem;margin-top:.5rem}
 .seq-seek{flex:1;accent-color:var(--acc)}
 .seq-time{font-size:.8rem;color:var(--soft);white-space:nowrap}
+.seq-rate{flex:none;direction:ltr;font:600 .78rem/1 system-ui,sans-serif;padding:.3rem .15rem;border:1px solid #cbd5da;border-radius:8px;background:#fff;color:#173c43;cursor:pointer;max-width:4.6rem}
+.seq.night-player-shell:is(:fullscreen, :-webkit-full-screen) .seq-rate{background:#1e343c;color:#fff;border-color:#50676f}
+@media (max-width:520px){.seq-bar{gap:.4rem}.seq-rate{font-size:.74rem;max-width:4.1rem}}
 
 /* The corner control is outside the scrollport so it stays in place. */
 .night-viewer-wrap{position:relative}

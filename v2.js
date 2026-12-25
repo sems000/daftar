@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213232';
+  var BUILD = '1798213233';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -2373,6 +2373,23 @@
     } catch (e) {}
   }
 
+  /* Playback speed. The choice lasts for the visit (sessionStorage), not forever,
+     and it is re-applied to the video element on every part change: a new source
+     resets playbackRate, so the rate has to be set again after each load. */
+  var SEQ_RATES = [1, 1.25, 1.5, 2];
+  function rateGet() {
+    try {
+      var r = Number(window.sessionStorage.getItem('yn.rate'));
+      return SEQ_RATES.indexOf(r) >= 0 ? r : 1;
+    } catch (e) { return 1; }
+  }
+  function rateSet(r) {
+    try { window.sessionStorage.setItem('yn.rate', String(r)); } catch (e) {}
+  }
+  function rateApply(v, r) {
+    try { v.defaultPlaybackRate = r; v.playbackRate = r; } catch (e) {}
+  }
+
   function seqPlayerHTML(parts, title, key) {
     var k = key || 'one';
     var total = seqTotal(parts);
@@ -2382,6 +2399,9 @@
       '<div class="seq-bar">' +
         '<button class="btn primary sm seq-play" id="seq-play-' + k + '" aria-label="تشغيل">▶</button>' +
         '<input class="seq-seek" id="seq-seek-' + k + '" type="range" min="0" max="' + Math.round(total) + '" value="0" step="1" aria-label="مقدّم الفيديو">' +
+        '<select class="seq-rate" id="seq-rate-' + k + '" aria-label="سرعة التشغيل">' +
+          SEQ_RATES.map(function (r) { return '<option value="' + r + '">' + r + '×</option>'; }).join('') +
+        '</select>' +
         '<span class="seq-time" dir="ltr" id="seq-time-' + k + '">0:00 / ' + fmtClock(total) + '</span>' +
       '</div>' + videoExpandButton() + '</div>';
   }
@@ -2393,7 +2413,21 @@
     var btn = document.getElementById('seq-play-' + k);
     var seek = document.getElementById('seq-seek-' + k);
     var lbl = document.getElementById('seq-time-' + k);
+    var rateSel = document.getElementById('seq-rate-' + k);
     if (!v || !btn || !seek || !lbl) return;
+    var rate = rateGet();
+    if (rateSel) {
+      rateSel.value = String(rate);
+      rateSel.onchange = function () {
+        var r = Number(rateSel.value) || 1;
+        if (SEQ_RATES.indexOf(r) < 0) r = 1;
+        rate = r; rateSet(r); rateApply(v, r);
+        /* another player on the same page follows the same choice */
+        var all = document.querySelectorAll('.seq-rate');
+        for (var j = 0; j < all.length; j++) if (all[j] !== rateSel) all[j].value = String(r);
+      };
+    }
+    rateApply(v, rate);
     var total = seqTotal(parts);
     var i = 0, offset = 0, ready = false;
     // Six hours covers a full watch with pauses; re-signed if it runs low.
@@ -2426,8 +2460,10 @@
         i = idx;
         offset = parts.slice(0, idx).reduce(function (a, q) { return a + (Number(q.dur) || 0); }, 0);
         v.src = p.url;
+        rateApply(v, rateGet());
         v.addEventListener('loadedmetadata', function once() {
           v.removeEventListener('loadedmetadata', once);
+          rateApply(v, rateGet());
           if (at > 0) v.currentTime = Math.min(at, (v.duration || parts[idx].dur) - 0.2);
           if (play) v.play();
           paint();
@@ -2438,6 +2474,7 @@
     }
     v.addEventListener('timeupdate', paint);
     v.addEventListener('play', function () {
+      rateApply(v, rateGet());
       paint();
       if (m && !PLAY_ROWS[k]) startPlay(m);
     });
