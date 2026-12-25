@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213231';
+  var BUILD = '1798213232';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -973,8 +973,11 @@
     if (no && !/\d/.test(title)) title = title + ' ' + no;
     var uid = S.session.user.id;
     var dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
-    var q = await sb.from('files').select('id', { count: 'exact', head: true }).eq('owner_id', uid).gte('created_at', dayStart.toISOString());
-    if (((q && q.count) || 0) >= UP_PER_DAY) { u.err = 'وصلت لحد ' + UP_PER_DAY + ' ملفات في اليوم. جرّب بكرة.'; render(); return; }
+    /* the daily cap is for students; an admin is never blocked by it */
+    if (!isAdmin()) {
+      var q = await sb.from('files').select('id', { count: 'exact', head: true }).eq('owner_id', uid).gte('created_at', dayStart.toISOString());
+      if (((q && q.count) || 0) >= UP_PER_DAY) { u.err = 'وصلت لحد ' + UP_PER_DAY + ' ملفات في اليوم. جرّب بكرة.'; render(); return; }
+    }
     u.busy = true; render();
     var path = uid + '/pending/' + crypto.randomUUID() + '.' + ext;
     var up = await sb.storage.from('library').upload(path, file, { contentType: file.type, upsert: false });
