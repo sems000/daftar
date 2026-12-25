@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213212';
+  var BUILD = '1798213213';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -2576,6 +2576,9 @@
       x = x.replace(/(^|[\s(])\*([^*\n]+)\*/g, '$1<i>$2</i>');
       /* a stray asterisk or a lone ** must never reach the screen */
       x = x.replace(/\*{2,}/g, '').replace(/(^|\s)\*(?=\S)/g, '$1').replace(/\*(?=\s|$)/g, '');
+      /* an interval like ]-∞, ∞[ is all neutrals and symbols, so dir="auto" resolves the
+         run to RTL and mirrors the brackets. Isolate it as LTR and it draws as written. */
+      x = x.replace(/([\[\]][^\[\]\n]{0,40}[\[\]])/g, '\u2066$1\u2069');
       return '<span dir="auto">' + x + '</span>';
     }
     var text0 = String(src == null ? '' : src).replace(/\r/g, '')
