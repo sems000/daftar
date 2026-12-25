@@ -192,9 +192,24 @@
       render();
       return;
     }
-    var r = await sb.auth.getSession();
-    S.session = r.data.session || null;
-    if (!S.session) {
+    /* the stored session can take many seconds to answer on a cold load, and the
+       page used to stay blank until it did. Paint straight away instead, and pick
+       the session up whenever it actually arrives. */
+    var authP = sb.auth.getSession().catch(function () { return { data: { session: null } }; });
+    var r = await Promise.race([
+      authP,
+      new Promise(function (res) { setTimeout(function () { res({ __slow: true, data: { session: null } }); }, 2500); })
+    ]);
+    S.session = (r && r.data && r.data.session) || null;
+    if (r && r.__slow) {
+      authP.then(function (rr) {
+        var late = rr && rr.data ? rr.data.session : null;
+        if (late && !S.session) {
+          S.session = late;
+          loadAll().then(function () { S.ready = true; render(); }).catch(function () {});
+        }
+      });
+    } else if (!S.session) {
       // the token may just need refreshing (new tab, or a stale access token)
       try {
         var rr = await sb.auth.refreshSession();
@@ -1893,17 +1908,18 @@
     }
     return out + '</div>';
   }
-  function nightFile(label, url, note) {
+  function nightFile(label, url, note, anchor) {
     var id = driveIdOf(url);
+    var aid = anchor ? ' id="' + esc(anchor) + '"' : '';
     var local = id && NIGHT_PAGES[id];
     if (local) {
-      return '<div class="night-block"><div class="night-block-head"><b>' + esc(label) +
+      return '<div class="night-block"' + aid + '><div class="night-block-head"><b>' + esc(label) +
         ' <span class="night-count">— ' + local[1] + ' صفحة</span></b></div>' +
         '<div class="night-viewer">' + pageStack(local[0], local[1]) + '</div>' +
         '<a class="btn ghost sm night-open" href="' + esc(url) + '" target="_blank" rel="noopener">افتح في تاب</a></div>';
     }
     if (id) {
-      return '<div class="night-block"><div class="night-block-head"><b>' + esc(label) + '</b>' +
+      return '<div class="night-block"' + aid + '><div class="night-block-head"><b>' + esc(label) + '</b>' +
         '<a class="btn ghost sm" href="' + esc(url) + '" target="_blank" rel="noopener">افتح في تاب</a></div>' +
         driveFrame(id, label) + '</div>';
     }
@@ -2009,6 +2025,7 @@
       }
       load(idx, t - acc, !v.paused);
       lbl.textContent = fmtClock(t) + ' / ' + fmtClock(total);
+      lbl.setAttribute('dir', 'ltr');
     };
     // Warm the first part so the play button works without a second click.
     ensure(0).then(function (p) {
@@ -2023,14 +2040,31 @@
     var pick = String(picked || '');
     var chosen = list.filter(function (e, i) { return String(i) === pick; })[0] || list[0];
     var cid = driveIdOf(chosen.url);
-    var body = cid ? driveFrame(cid, chosen.label)
+    var isFolder = /\/folders\//.test(String(chosen.url || ''));
+    var body = (cid && !isFolder) ? driveFrame(cid, chosen.label)
       : (ytId(chosen.url) ? ytFrame(chosen.url, chosen.label) : nightCard('', chosen.url, '', 'افتح'));
-    return '<div class="night-block"><div class="night-block-head"><b>' + esc(label) + '</b></div>' +
+    return '<div class="night-block"' + (key === 'past' ? ' id="blk-exams"' : (key === 'prac' ? ' id="blk-prac"' : '')) + '><div class="night-block-head"><b>' + esc(label) + '</b></div>' +
       (list.length > 1 ? '<div class="chips night-extras">' + list.map(function (e, i) {
         return '<button class="chip" data-nset="' + key + '" data-nidx="' + i + '" aria-pressed="' +
           (e === chosen) + '">' + esc(e.label) + '</button>';
       }).join('') + '</div>' : '') +
       body + '</div>';
+  }
+
+  /* a jump bar so a long subject never has to be scrolled through to reach a video */
+  function jumpBar(cur, ytVid, revParts) {
+    var items = [];
+    if (ytVid) items.push(['blk-yt', 'الشرح']);
+    if ((revParts || []).length) items.push(['blk-rev', 'مراجعة شاملة']);
+    if (driveIdOf(cur.summary_url)) items.push(['blk-sum', 'الملخص']);
+    if (driveIdOf(cur.questions_url)) items.push(['blk-q', 'بنك الأسئلة']);
+    if ((cur.past_exams || []).length) items.push(['blk-exams', 'امتحانات']);
+    if ((cur.solution_parts || []).length || String(cur.solution_url || '').trim()) items.push(['blk-sol', 'فيديو الحل']);
+    if (cur.notebooklm_url) items.push(['blk-nb', 'النوتبوك']);
+    if (items.length < 2) return '';
+    return '<div class="chips jump-bar">' + items.map(function (it) {
+      return '<button class="chip jump-chip" type="button" data-jump="' + it[0] + '">' + esc(it[1]) + '</button>';
+    }).join('') + '</div>';
   }
 
   function nightsHTML() {
@@ -2050,13 +2084,13 @@
     var revParts = cur.review_parts || [];
     var ytVid = ytId(cur.youtube_url);
     var ytBlock = cur.youtube_url
-      ? (ytVid ? '<div class="night-block"><div class="night-block-head"><b>فيديو ملخص شرح المادة</b></div>' +
+      ? (ytVid ? '<div class="night-block" id="blk-yt"><div class="night-block-head"><b>فيديو ملخص شرح المادة</b></div>' +
             ytFacade(cur.subject_key, ytVid, 'شرح ' + name) + '</div>'
         : (revDrive ? '<div class="night-block"><div class="night-block-head"><b>فيديو ملخص شرح المادة</b></div>' +
             driveFrame(revDrive, 'شرح ' + name) + '</div>' : ''))
       : '';
     var reviewBlock = revParts.length
-      ? '<div class="night-block"><div class="night-block-head"><b>مراجعة شاملة</b></div><div class="night-video">' +
+      ? '<div class="night-block" id="blk-rev"><div class="night-block-head"><b>مراجعة شاملة</b></div><div class="night-video">' +
         seqPlayerHTML(revParts, 'مراجعة شاملة · ' + name, 'rev') + '</div></div>'
       : '';
 
@@ -2073,10 +2107,11 @@
     var pick = String(S.nightExtra || '');
     var chosen = extras.filter(function (e, i) { return String(i) === pick; })[0] || null;
     var extrasHTML = extras.length
-      ? '<div class="night-block"><div class="chips night-extras">' + extras.map(function (e, i) {
+      ? '<div class="night-block" id="blk-extra"><div class="night-block-head"><b>شرح المحاضرات</b></div>' +
+        '<div class="chips night-extras">' + extras.map(function (e, i) {
           return '<button class="chip" data-nextra="' + i + '" aria-pressed="' + (String(i) === pick) + '">' + esc(e.label) + '</button>';
         }).join('') + '</div>' +
-        (chosen ? driveFrame(chosen.drive_id, chosen.label) : '') + '</div>'
+        driveFrame((chosen || extras[0]).drive_id, (chosen || extras[0]).label) + '</div>'
       : '';
 
     return '<main class="wrap nights-page">' + head +
@@ -2086,16 +2121,17 @@
           '<span>' + esc(r.subject_ar || r.subject_key) + '</span></button>';
       }).join('') + '</div>' +
       '<section class="night-set">' +
+        jumpBar(cur, ytVid, revParts) +
         '<div class="night-head"><h2>' + esc(name) + '</h2>' +
           (cur.folder_url ? '<a class="btn ghost sm" href="' + esc(cur.folder_url) + '" target="_blank" rel="noopener">افتح الفولدر</a>' : '') + '</div>' +
         ytBlock +
         reviewBlock +
-        nightFile('الملخص', cur.summary_url, 'ملف الملخص لسه مش متاح.') +
-        nightFile('بنك الأسئلة', cur.questions_url, 'ملف الأسئلة لسه مش متاح.') +
-        (cur.bank_url ? nightFile('بنك أسئلة جديد', cur.bank_url, '') : '') +
-        (cur.bank_solutions_url ? nightFile('حل بنك الأسئلة', cur.bank_solutions_url, '') : '') +
+        nightFile('الملخص', cur.summary_url, 'ملف الملخص لسه مش متاح.', 'blk-sum') +
+        nightFile('بنك الأسئلة', cur.questions_url, 'ملف الأسئلة لسه مش متاح.', 'blk-q') +
+        (cur.bank_url ? nightFile('بنك أسئلة جديد', cur.bank_url, '', 'blk-bank') : '') +
+        (cur.bank_solutions_url ? nightFile('حل بنك الأسئلة', cur.bank_solutions_url, '', 'blk-banksol') : '') +
         nightSet('امتحانات سابقة', cur.past_exams, 'past', S.nightPast) +
-        (sol ? '<div class="night-block"><div class="night-block-head"><b>فيديو حل امتحانات السنين السابقة</b></div>' + sol +
+        (sol ? '<div class="night-block" id="blk-sol"><div class="night-block-head"><b>فيديو حل امتحانات السنين السابقة</b></div>' + sol +
                ((cur.solution_parts || []).length && String(cur.solution_url || '').trim()
                  ? nightCard('', cur.solution_url, '', 'افتح') : '') + '</div>'
              : (String(cur.solution_url || '').trim() && !(cur.solution_parts || []).length
@@ -2104,7 +2140,7 @@
         extrasHTML +
         nightSet('تدريب', cur.practice, 'prac', S.nightPrac) +
         (cur.notebooklm_url
-          ? '<div class="night-block"><div class="night-block-head"><b>NotebookLM</b></div>' +
+          ? '<div class="night-block" id="blk-nb"><div class="night-block-head"><b>NotebookLM</b></div>' +
             nightCard('', cur.notebooklm_url, '', 'افتح NotebookLM') +
             '<p class="hint" style="margin:.35rem 0 0">بيفتح بحساب جوجل.</p></div>'
           : '') +
@@ -2139,6 +2175,12 @@
     if (on) on.onclick = function () { S.view = 'nights'; render(); };
     document.querySelectorAll('[data-nsub]').forEach(function (b) {
       b.onclick = function () { S.nightSubject = b.getAttribute('data-nsub'); S.nightExtra = ''; S.nightPast = ''; S.nightPrac = ''; render(); };
+    });
+    document.querySelectorAll('[data-jump]').forEach(function (b) {
+      b.onclick = function () {
+        var t = document.getElementById(b.getAttribute('data-jump'));
+        if (t) t.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      };
     });
     document.querySelectorAll('.night-facade[data-yt]').forEach(function (b) {
       b.onclick = function () {
