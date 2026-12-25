@@ -2846,7 +2846,9 @@
         esc(partOf(x) ? 'الجزء ' + partOf(x) : x.title) + '</button>';
     }).join('') + '</div>' : '';
     return '<main class="wrap">' +
-      '<div class="lib-head"><button class="btn ghost back-btn" id="back">→ رجوع</button><h1>' + esc(f.title) + '</h1><span class="hint">' + esc(f.subject) + ' · ' + esc(kindTag(f)) + '</span></div>' +
+      '<div class="lib-head"><button class="btn ghost back-btn" id="back">→ رجوع</button><h1>' + esc(f.title) + '</h1>' +
+        '<span class="hint">' + esc(f.subject) + ' · ' + esc(kindTag(f)) +
+        (f.category === 'video' ? '' : ' <button class="btn ghost sm" id="head-dl" style="margin-inline-start:.5rem">↓ نزّل الملف</button>') + '</span></div>' +
       parts +
       '<div class="session' + ((S.lesson || S.loading === 'teach') ? '' : ' no-rail') + '">' +
         (S.lesson || S.loading === 'teach' ? '<aside class="rail">' +
@@ -3093,7 +3095,8 @@
         '<section class="sum-block"><h3>ملخص المحاضرة</h3>' + ai + '</section>' +
         '<section class="sum-block"><h3>ملفات المحاضر</h3>' + ownHtml + '</section></div>';
     }
-    if (S.tab === 'file') return '<div class="file-tools"><button class="btn ghost sm" id="file-dl">↓ نزّل الملف</button></div>' +
+    if (S.tab === 'file') return '<div class="file-tools"><button class="btn ghost sm" id="file-dl">↓ نزّل الملف</button>' +
+      (S.fileErr ? '<span class="hint" style="color:var(--danger)">' + esc(S.fileErr) + '</span>' : '') + '</div>' +
       '<div id="pdfhost" style="min-height:60vh"></div>';
     if (S.tab === 'video') {
       if (!a.videos.length) return '<div class="empty">مفيش فيديو للمحاضرة دي لسه.</div>';
@@ -3680,6 +3683,8 @@
     if (so) so.onclick = function () { S.suggErr = ''; S.suggMsg = ''; S.view = 'sugg'; render(); };
     var fd = document.getElementById('file-dl');
     if (fd) fd.onclick = function () { downloadFile(lectureById(S.lectureId)); };
+    var hd = document.getElementById('head-dl');
+    if (hd) hd.onclick = function () { downloadFile(lectureById(S.lectureId)); };
     var as = document.getElementById('ann-sugg');
     if (as) as.onclick = function () { S.suggErr = ''; S.suggMsg = ''; S.view = 'sugg'; render(); window.scrollTo(0, 0); };
     var ax = document.getElementById('ann-x');
@@ -4480,22 +4485,40 @@
 
   /* «نزّل الملف»: our own files live in a private bucket, so a plain link cannot save
      them — the button asks for a short signed link that the browser saves instead of
-     opening. Anything hosted elsewhere is just its own link. */
+     opening. Anything hosted elsewhere is just its own link.
+     The save itself goes through a real <a download>, not window.open: a popup opened
+     after the await has lost the tap, and phones (iOS Safari above all) block it, so
+     the button looked dead on a phone while it worked on a laptop. */
+  function saveUrl(url, name) {
+    var a = document.createElement('a');
+    a.href = url;
+    if (name) a.setAttribute('download', name);
+    a.rel = 'noopener';
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 2000);
+  }
+
   async function downloadFile(f) {
     if (!f) return;
     var path = String(f.storage_path || '');
-    var name = String(f.title || 'file');
-    if (/^external:/i.test(path)) {
-      var u = externalUrl(f) || path.replace(/^external:/i, '');
-      u = String(u).split('#')[0];
-      if (u) window.open(u, '_blank', 'noopener');
+    var name = String(f.title || 'file').replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'file';
+    S.fileErr = '';
+    if (/^external:/i.test(path) || /^https?:/i.test(String(f.source_url || ''))) {
+      var u = String(externalUrl(f) || path.replace(/^external:/i, '')).split('#')[0];
+      /* a Drive /preview link opens a viewer, not the file; the uc link saves it */
+      var dv = /drive\.google\.com\/file\/d\/([-\w]{10,})/.exec(u);
+      if (dv) u = 'https://drive.google.com/uc?export=download&id=' + dv[1];
+      if (!u) { S.fileErr = 'مش لاقي لينك للملف ده.'; render(); return; }
+      saveUrl(u, name);
       return;
     }
     var ext = (path.match(/\.[a-z0-9]{2,5}$/i) || [''])[0];
     var r = await sb.storage.from('library').createSignedUrl(path, 300, { download: name + ext });
     var url = r && r.data && r.data.signedUrl;
-    if (!url) { S.adm.err = (r && r.error && r.error.message) || 'مش قادر أنزّل الملف.'; render(); return; }
-    window.open(url, '_blank', 'noopener');
+    if (!url) { S.fileErr = (r && r.error && r.error.message) || 'مش قادر أنزّل الملف.'; render(); return; }
+    saveUrl(url, name + ext);
   }
 
   async function mountPdf() {
