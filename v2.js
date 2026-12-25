@@ -66,7 +66,7 @@
   var S = {
     session: null, profile: null, files: [], names: {}, ready: false, fromCache: false, countsReady: false,
     view: 'home', subject: '', kind: '', lectureId: '', term: '1', tab: 'teach', sel: [], selMode: false, selMsg: '', selSent: false, vreqBusy: false, selCopied: '',
-    combo: [], comboLessons: [], comboBusy: false, comboStep: '', comboPlan: '', comboPlanBusy: false, comboPlanErr: '', comboErr: '', comboLang: 'ar', comboAr: '', comboEn: '', comboFiles: [], comboEnBusy: false,
+    combo: [], comboLessons: [], comboLive: [], comboDone: 0, comboTotal: 0, comboBusy: false, comboStep: '', comboPlan: '', comboPlanBusy: false, comboPlanErr: '', comboErr: '', comboLang: 'ar', comboAr: '', comboEn: '', comboFiles: [], comboEnBusy: false,
     lesson: null, readNote: '', quiz: null, quizPool: null, quizWant: 0, lessonAr: {}, quizTiming: 'each', quizReq: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '', exam: null, quizErr: '', sum: null, sumBusy: false, sumErr: '', sumNote: '',
     signin: { email: '', password: '', password2: '', mode: 'in', err: '', info: '', busy: false, year: '1' },
     limit: 60, acctOpen: false, answers: [],
@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213224';
+  var BUILD = '1798213225';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1099,7 +1099,11 @@
     var files = S.combo.map(function (id) { return lectureById(id); }).filter(Boolean);
     var subj = files.length ? subjLabel(files[0].subject) : '';
     var body = '';
-    if (S.comboBusy) body = '<div class="empty">بجهز المراجعة… ' + esc(S.comboStep) + '</div>';
+    if (S.comboBusy) body = '<div class="combo-live">' +
+      '<p class="hint">' + esc(S.comboStep) + (S.comboTotal ? ' · خلص ' + S.comboDone + ' من ' + S.comboTotal : '') + '</p>' +
+      (S.comboLive || []).map(function (x, i) {
+        return '<div class="combo-item"><b>' + esc(x.label) + '</b>' + mdToHtml(x.text || '') + '</div>';
+      }).join('') + '</div>';
     else if (!S.comboLessons.length) body = '<div class="empty">' + (S.comboErr ? esc(S.comboErr) : 'مفيش حاجة لسه.') + '</div>';
     else body = S.comboLessons.map(function (x) {
       var label = (x.files && x.files.length > 1)
@@ -1128,9 +1132,25 @@
       plan + body + '</main>';
   }
 
+  /* what has already been written for this selection, so a reload or a closed tab
+     resumes from the last finished lecture instead of paying for it again */
+  function comboCacheKey(ids) { return 'yn_combo_v1_' + ids.slice().sort().join(',') + '_ar'; }
+  function comboCacheGet(ids) {
+    try {
+      var raw = localStorage.getItem(comboCacheKey(ids));
+      if (!raw) return {};
+      var o = JSON.parse(raw);
+      return (o && o.parts) || {};
+    } catch (e) { return {}; }
+  }
+  function comboCachePut(ids, parts) {
+    try { localStorage.setItem(comboCacheKey(ids), JSON.stringify({ t: Date.now(), parts: parts })); } catch (e) {}
+  }
+
   async function comboRun() {
     if (S.comboBusy || !S.combo.length) return;
     S.comboBusy = true; S.comboLessons = []; S.comboPlan = ''; S.comboPlanErr = ''; S.comboErr = '';
+    S.comboLive = []; S.comboDone = 0; S.comboTotal = 0;
     render();
     var files = S.combo.map(function (id) { return lectureById(id); }).filter(Boolean);
     var docs = files.filter(function (f) { return !externalUrl(f.storage_path); });
@@ -1140,36 +1160,60 @@
     if (!usable.length) { S.comboBusy = false; S.comboErr = 'الملفات دي أكبر من 15 ميجا، فالمساعد مش هيقدر يقراها. افتحها من تاب الملف.'; render(); return; }
     var nums = usable.map(function (f) { return num(f) < 9999 ? String(num(f)) : f.title; });
     var subj = subjLabel(usable[0].subject);
+    var ids = usable.map(function (f) { return f.id; });
     var REVIEW_Q = TEACH_CONTRACT +
       'الشغل هنا مراجعة للمحاضرات كلها مع بعض، بس بنفس الشرح: كل نقطة مشروحة بجمل كاملة ومثال، مش عنوان. ' +
       'حط رقم المحاضرة جنب كل نقطة، ولو حاجة اتكررت في أكتر من محاضرة اذكرها مرة واحدة وحدد إنها متكررة. ' +
       'وفي الآخر خلاصة قصيرة و5 أسئلة متوقعة في الامتحان بإجاباتها المختصرة.';
+    var cached = comboCacheGet(ids);
     try {
-      /* one lecture per AI call, so the counter is the number of lectures he picked
-         and no single request carries the whole selection */
-      var parts = [];
-      for (var k = 0; k < usable.length; k++) {
-        S.comboStep = usable.length > 1 ? ('بذاكر ' + (k + 1) + ' من ' + usable.length + '…') : 'بحمّل المحاضرة…';
-        render();
-        var one = usable[k];
-        var urls = [await signed(one.storage_path)];
-        var cn = [num(one) < 9999 ? String(num(one)) : one.title];
-        var d = await ai({
-          mode: 'chat',
-          title: 'مراجعة محاضرة ' + cn.join(' و'),
-          subject: usable[0].subject,
-          urls: urls,
-          question: 'المحاضرة المرفقة هي محاضرة ' + cn.join(' ومحاضرة ') + ' في مادة ' + subj + '.\n' + REVIEW_Q
-        });
-        parts.push('## محاضرة ' + cn.join(' و') + '\n' + String(d.text || ''));
+      /* One lecture per AI call, four at a time, and each one is drawn the moment it
+         lands: the reader watches the review build instead of watching a counter.
+         The prompt and the model per lecture are unchanged. */
+      var parts = new Array(usable.length);
+      var labels = usable.map(function (f) { return num(f) < 9999 ? String(num(f)) : String(f.title || ''); });
+      var todo = [];
+      usable.forEach(function (f, idx) {
+        var lab = labels[idx];
+        if (cached[lab]) { parts[idx] = '## محاضرة ' + lab + '\n' + cached[lab]; S.comboLive.push({ label: 'محاضرة ' + lab, text: cached[lab] }); S.comboDone++; }
+        else todo.push(idx);
+      });
+      S.comboTotal = usable.length;
+      render();
+      var POOL = 4;
+      var next = 0;
+      async function worker() {
+        while (next < todo.length) {
+          var idx = todo[next++];
+          var one = usable[idx];
+          var cn = labels[idx];
+          try {
+            var u = await signed(one.storage_path);
+            var d = await ai({
+              mode: 'chat',
+              title: 'مراجعة محاضرة ' + cn,
+              subject: usable[0].subject,
+              urls: [u],
+              question: 'المحاضرة المرفقة هي محاضرة ' + cn + ' في مادة ' + subj + '.\n' + REVIEW_Q
+            });
+            var txt = String((d && d.text) || '');
+            parts[idx] = '## محاضرة ' + cn + '\n' + txt;
+            S.comboLive.push({ label: 'محاضرة ' + cn, text: txt });
+            cached[cn] = txt;
+            comboCachePut(ids, cached);
+          } catch (eOne) {
+            parts[idx] = '';
+          }
+          S.comboDone++;
+          S.comboStep = 'بذاكر ' + Math.min(S.comboDone + 1, usable.length) + ' من ' + usable.length + '…';
+          render();
+        }
       }
+      var workers = [];
+      for (var w = 0; w < Math.min(POOL, todo.length); w++) workers.push(worker());
+      await Promise.all(workers);
+      parts = parts.map(function (x, i) { return x || ('## محاضرة ' + labels[i] + '\n'); });
       var text = parts.join('\n\n');
-      /* The merge used to receive `text.slice(0, 24000)` and the rest of the lectures
-         never reached it, so a ten-lecture review came back covering three. Every part
-         now carries a marker, the merge runs per chunk so each chunk's lectures are
-         inside that call by construction, and any part whose marker is missing from
-         its chunk's output goes back in verbatim. Coverage stops depending on a
-         character count or on the model remembering what it was given. */
       if (usable.length > 1) {
         var CHUNK = 16000;
         var marked = parts.map(function (pp, pi) {
@@ -1184,12 +1228,11 @@
         if (cur.length) chunks.push(cur);
         var first = await signed(usable[0].storage_path);
         var outText = [];
-        for (var gi = 0; gi < chunks.length; gi++) {
-          var g = chunks[gi];
-          S.comboStep = chunks.length > 1
-            ? ('بلم المراجعة ' + (gi + 1) + ' من ' + chunks.length + '…')
-            : 'بلم المراجعة في حاجة واحدة…';
-          render();
+        S.comboStep = chunks.length > 1
+          ? ('بلم المراجعة — ' + chunks.length + ' أجزاء مع بعض…')
+          : 'بلم المراجعة في حاجة واحدة…';
+        render();
+        var pieces = await Promise.all(chunks.map(async function (g) {
           var gLabels = g.map(function (m) { return m.label; });
           var gText = g.map(function (m) { return m.text; }).join('\n\n');
           var piece = '';
@@ -1209,8 +1252,9 @@
           if (lost.length) {
             piece = (piece ? piece + '\n\n' : '') + lost.map(function (m) { return m.text; }).join('\n\n');
           }
-          if (piece.trim()) outText.push(piece);
-        }
+          return piece;
+        }));
+        var outText = pieces.filter(function (x) { return x && x.trim(); });
         var mergedAll = outText.join('\n\n').replace(/\[\[LEC:[^\]]*\]\]\s*/g, '');
         if (mergedAll.trim()) text = mergedAll;
       }
