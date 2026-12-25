@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213203';
+  var BUILD = '1798213204';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -150,8 +150,9 @@
 
   function applyLoc() {
     var p = new URLSearchParams(location.search);
-    var lid = p.get('lecture'), v = p.get('view');
+    var lid = p.get('lecture'), v = p.get('view'), nsub = p.get('subject');
     if (lid && lectureById(lid)) { S.lectureId = lid; S.view = 'session'; }
+    else if (v === 'nights') { S.view = 'nights'; S.lectureId = ''; S.nightSubject = nsub || ''; }
     else if (v === 'library') { S.view = 'library'; S.lectureId = ''; }
     else { S.view = 'home'; S.lectureId = ''; }
   }
