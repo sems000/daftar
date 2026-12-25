@@ -1905,7 +1905,9 @@
   function pageStack(base, count) {
     var out = '<div class="night-pages">';
     for (var i = 1; i <= count; i++) {
-      out += '<img loading="lazy" decoding="async" src="files/' + base + '-p' + (i < 10 ? '0' + i : i) + '.jpg" alt="">';
+      /* Load the first page independently of the viewer scroll position. */
+      var eager = i === 1 ? ' loading="eager"' : ' loading="lazy"';
+      out += '<img' + eager + ' decoding="async" src="files/' + base + '-p' + (i < 10 ? '0' + i : i) + '.jpg" alt="">';
     }
     return out + '</div>';
   }
