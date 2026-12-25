@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213235';
+  var BUILD = '1798213236';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -2390,18 +2390,42 @@
     try { v.defaultPlaybackRate = r; v.playbackRate = r; } catch (e) {}
   }
 
+  /* Quality. A part may carry a lighter copy of the same file in `light`; when it
+     does, the player offers «عادي» / «أخف» and the choice lasts the visit like the
+     speed does. Where a part has no light copy the control is not shown at all, so a
+     missing file simply falls back to the normal one. */
+  function qGet() {
+    try { return window.sessionStorage.getItem('yn.q') === 'light' ? 'light' : 'normal'; } catch (e) { return 'normal'; }
+  }
+  function qSet(q) {
+    try { window.sessionStorage.setItem('yn.q', q === 'light' ? 'light' : 'normal'); } catch (e) {}
+  }
+  function hasLight(parts) {
+    for (var i = 0; i < (parts || []).length; i++) if (parts[i] && parts[i].light) return true;
+    return false;
+  }
+  function partSrc(p, quality) {
+    if (!p) return '';
+    return (quality === 'light' && p.light) ? p.light : (p.url || '');
+  }
+
   function seqPlayerHTML(parts, title, key) {
     var k = key || 'one';
     var total = seqTotal(parts);
     return '<div class="seq night-player-shell" data-seq="' + k + '">' +
       '<video id="seq-video-' + k + '" class="seq-video" playsinline preload="metadata" title="' + esc(title) + '"' +
-        ' src="' + esc(parts[0].url || '') + '"></video>' +
+        ' src="' + esc(partSrc(parts[0], qGet())) + '"></video>' +
       '<div class="seq-bar">' +
         '<button class="btn primary sm seq-play" id="seq-play-' + k + '" aria-label="تشغيل">▶</button>' +
         '<input class="seq-seek" id="seq-seek-' + k + '" type="range" min="0" max="' + Math.round(total) + '" value="0" step="1" aria-label="مقدّم الفيديو">' +
         '<select class="seq-rate" id="seq-rate-' + k + '" aria-label="سرعة التشغيل">' +
           SEQ_RATES.map(function (r) { return '<option value="' + r + '">' + r + '×</option>'; }).join('') +
         '</select>' +
+        (hasLight(parts)
+          ? '<select class="seq-rate seq-q" id="seq-q-' + k + '" aria-label="جودة الفيديو">' +
+              '<option value="normal">عادي</option><option value="light">أخف</option>' +
+            '</select>'
+          : '') +
         '<span class="seq-time" dir="ltr" id="seq-time-' + k + '">0:00 / ' + fmtClock(total) + '</span>' +
       '</div>' + videoExpandButton() + '</div>';
   }
@@ -2414,6 +2438,7 @@
     var seek = document.getElementById('seq-seek-' + k);
     var lbl = document.getElementById('seq-time-' + k);
     var rateSel = document.getElementById('seq-rate-' + k);
+    var qSel = document.getElementById('seq-q-' + k);
     if (!v || !btn || !seek || !lbl) return;
     var rate = rateGet();
     if (rateSel) {
@@ -2429,6 +2454,7 @@
     }
     rateApply(v, rate);
     var total = seqTotal(parts);
+    var quality = qGet();
     var i = 0, offset = 0, ready = false;
     // Six hours covers a full watch with pauses; re-signed if it runs low.
     var TTL = 21600, FRESH = 900;
@@ -2459,7 +2485,7 @@
         if (!p || !p.url) { lbl.textContent = 'الفيديو مش متاح دلوقتي'; return; }
         i = idx;
         offset = parts.slice(0, idx).reduce(function (a, q) { return a + (Number(q.dur) || 0); }, 0);
-        v.src = p.url;
+        v.src = partSrc(p, quality);
         rateApply(v, rateGet());
         v.addEventListener('loadedmetadata', function once() {
           v.removeEventListener('loadedmetadata', once);
@@ -2471,6 +2497,17 @@
         ready = true;
         paint();
       });
+    }
+    if (qSel) {
+      qSel.value = quality;
+      qSel.onchange = function () {
+        var next = qSel.value === 'light' ? 'light' : 'normal';
+        if (next === quality) return;
+        var at = v.currentTime || 0, wasPlaying = !v.paused;
+        quality = next; qSet(next);
+        load(i, at, wasPlaying);
+        paint();
+      };
     }
     v.addEventListener('timeupdate', paint);
     v.addEventListener('play', function () {
