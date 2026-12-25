@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798204800';
+  var BUILD = '1798205400';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -2264,7 +2264,10 @@
         nightFile('الملخص', cur.summary_url, 'ملف الملخص لسه مش متاح.', 'blk-sum') +
         nightFile('بنك الأسئلة', cur.questions_url, 'ملف الأسئلة لسه مش متاح.', 'blk-q') +
         (cur.bank_url ? nightFile('بنك أسئلة جديد', cur.bank_url, '', 'blk-bank') : '') +
-        (cur.bank_solutions_url ? nightFile('حل بنك الأسئلة', cur.bank_solutions_url, '', 'blk-banksol') : '') +
+        (isVideoFile(cur.bank_solutions_url)
+          ? '<div class="night-block" id="blk-banksol"><div class="night-block-head"><b>فيديو حل بنك الأسئلة</b></div>' +
+            fileVideo(cur.bank_solutions_url, 'فيديو حل بنك الأسئلة · ' + name) + '</div>'
+          : (cur.bank_solutions_url ? nightFile('حل بنك الأسئلة', cur.bank_solutions_url, '', 'blk-banksol') : '')) +
         nightSet('امتحانات سابقة', cur.past_exams, 'past', S.nightPast) +
         (sol ? '<div class="night-block" id="blk-sol"><div class="night-block-head"><b>فيديو حل امتحانات السنين السابقة</b></div>' + sol +
                ((cur.solution_parts || []).length && String(cur.solution_url || '').trim()
