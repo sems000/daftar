@@ -1,8 +1,19 @@
--- Plays: one row per viewing of a video, so the owner can tell whether a student
--- actually watched what was made for him.
+-- ============================================================================
+-- يلا نذاكر — plays table + the delete policy the request table is missing
 --
--- Written ahead of time, like comments.sql: creating this table is DDL and the site
--- has no way to run DDL. Paste this whole file into the Supabase SQL editor once.
+-- ONE PASTE. Open the Supabase SQL editor signed in as the project owner
+-- (project daftar, osojovarfjjdlmehion), paste this whole file, run it.
+-- It is safe to run twice: every object uses IF NOT EXISTS and every policy is
+-- dropped before it is created.
+--
+-- What it buys:
+--   1. plays — one row per viewing of a video, so the owner can tell whether a
+--      student actually watched what was made for him, and where he stopped.
+--   2. video_requests gets a DELETE policy — the table has none today, which is
+--      why deleting a request silently does nothing (a DELETE returns 200 and
+--      removes zero rows). After this, an owner can delete his own request and
+--      an admin can delete any.
+-- ============================================================================
 --
 -- Shape the app writes: one row when playback starts, then the same row updated on
 -- pause or when the player is closed. Never on a timer, never per second.
@@ -42,6 +53,18 @@ using (user_id = auth.uid()) with check (user_id = auth.uid());
 -- read: your own rows, and an admin reads everyone's (same rule as file_opens)
 drop policy if exists plays_select on public.plays;
 create policy plays_select on public.plays for select to authenticated
+using (
+  user_id = auth.uid()
+  or exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')
+);
+
+
+-- ---------------------------------------------------------------------------
+-- 2. video_requests: let the owner remove a request, and an admin remove any.
+--    Without this a DELETE is filtered out and returns 200 having removed nothing.
+-- ---------------------------------------------------------------------------
+drop policy if exists video_requests_delete on public.video_requests;
+create policy video_requests_delete on public.video_requests for delete to authenticated
 using (
   user_id = auth.uid()
   or exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')

@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213230';
+  var BUILD = '1798213231';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1678,7 +1678,7 @@
   function usersPaneHTML() {
     var us = S.users || [];
     return '<section class="adm-files">' +
-      '<div class="lib-head"><h1>المستخدمين</h1><span class="hint">' + us.length + ' حساب</span></div>' +
+      '<div class="lib-head"><h1>المستخدمين</h1><span class="hint">' + us.length + ' حساب · الأحدث الأول</span></div>' +
       (S.adm.err ? '<p class="err" style="margin-bottom:.8rem">' + esc(S.adm.err) + '</p>' : '') +
       (S.adm.msg ? '<p class="hint" style="margin-bottom:.8rem;color:var(--acc)">' + esc(S.adm.msg) + '</p>' : '') +
       '<div class="rows">' + us.map(function (u) {
@@ -1687,7 +1687,7 @@
           '<span class="tag">' + (admin ? 'أدمن' : 'طالب') + '</span>' +
           '<span class="t"><b>' + esc(u.display_name || u.email || '—') + '</b>' +
             '<small>' + esc(u.email || '') + ' · سنة ' + esc(String(u.enrolment_year || '—')) +
-            (u.created_at ? ' · اشترك ' + fmtDay(u.created_at) : '') +
+            (u.created_at ? ' · اشترك ' + fmtWhen(u.created_at) + (isToday(u.created_at) ? ' · النهاردة' : '') : '') +
             (u.blocked ? ' · موقوف' : '') + '</small></span>' +
           '<span class="vreq-btns">' +
             (S.blockAsk && S.blockAsk.id === u.id
@@ -1702,6 +1702,16 @@
       }).join('') + '</div>' +
       '<p class="hint" style="margin-top:.9rem">مفيش عندنا عمود لآخر استخدام في قاعدة البيانات، فمش بيتعرض. لو عايزه، محتاج عمود last_seen يتكتب مع كل فتح للموقع.</p>' +
       '</section>';
+  }
+  /* is this timestamp today, read in Cairo rather than in the browser's own zone */
+  function isToday(iso) {
+    if (!iso) return false;
+    try {
+      var f = function (d) {
+        return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+      };
+      return f(new Date(iso)) === f(new Date());
+    } catch (e) { return false; }
   }
   function fmtWhen(iso) {
     if (!iso) return '';
