@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798183000';
+  var BUILD = '1798184000';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1921,7 +1921,9 @@
                 : '<div class="night-block"><div class="night-block-head"><b>فيديو حل الأسئلة</b></div><div class="night-slot"><p class="hint" style="margin:0">لسه.</p></div></div>')) +
         extrasHTML +
         (cur.notebooklm_url
-          ? '<div class="night-block"><div class="night-block-head"><b>NotebookLM</b></div>' + nightCard('', cur.notebooklm_url, '', 'افتح NotebookLM') + '</div>'
+          ? '<div class="night-block"><div class="night-block-head"><b>NotebookLM</b></div>' +
+            nightCard('', cur.notebooklm_url, '', 'افتح NotebookLM') +
+            '<p class="hint" style="margin:.35rem 0 0">بيفتح بحساب جوجل.</p></div>'
           : '') +
       '</section></main>';
   }
