@@ -1888,22 +1888,24 @@
     var h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), ss = t % 60;
     return (h ? h + ':' : '') + (m < 10 && h ? '0' : '') + m + ':' + (ss < 10 ? '0' : '') + ss;
   }
-  function seqPlayerHTML(parts, title) {
+  function seqPlayerHTML(parts, title, key) {
+    var k = key || 'one';
     var total = seqTotal(parts);
-    return '<div class="seq" data-seq="1">' +
-      '<video id="seq-video" class="seq-video" playsinline preload="metadata" title="' + esc(title) + '"' +
+    return '<div class="seq" data-seq="' + k + '">' +
+      '<video id="seq-video-' + k + '" class="seq-video" playsinline preload="metadata" title="' + esc(title) + '"' +
         ' src="' + esc(parts[0].url || '') + '"></video>' +
       '<div class="seq-bar">' +
-        '<button class="btn primary sm seq-play" id="seq-play" aria-label="تشغيل">▶</button>' +
-        '<input class="seq-seek" id="seq-seek" type="range" min="0" max="' + Math.round(total) + '" value="0" step="1" aria-label="مقدّم الفيديو">' +
-        '<span class="seq-time" id="seq-time">0:00 / ' + fmtClock(total) + '</span>' +
+        '<button class="btn primary sm seq-play" id="seq-play-' + k + '" aria-label="تشغيل">▶</button>' +
+        '<input class="seq-seek" id="seq-seek-' + k + '" type="range" min="0" max="' + Math.round(total) + '" value="0" step="1" aria-label="مقدّم الفيديو">' +
+        '<span class="seq-time" id="seq-time-' + k + '">0:00 / ' + fmtClock(total) + '</span>' +
       '</div></div>';
   }
-  function wireSeqPlayer(parts) {
-    var v = document.getElementById('seq-video');
-    var btn = document.getElementById('seq-play');
-    var seek = document.getElementById('seq-seek');
-    var lbl = document.getElementById('seq-time');
+  function wireSeqPlayer(parts, key) {
+    var k = key || 'one';
+    var v = document.getElementById('seq-video-' + k);
+    var btn = document.getElementById('seq-play-' + k);
+    var seek = document.getElementById('seq-seek-' + k);
+    var lbl = document.getElementById('seq-time-' + k);
     if (!v || !btn || !seek || !lbl) return;
     var total = seqTotal(parts);
     var i = 0, offset = 0, ready = false;
@@ -2002,7 +2004,9 @@
     var revDrive = driveIdOf(cur.youtube_url);
 
     /* فيديو المراجعة: يوتيوب لو اللينك يوتيوب، وإلا فيديو درايف في نفس الإطار */
-    var video = ytFrame(cur.youtube_url, 'مراجعة ' + name) ||
+    var revParts = cur.review_parts || [];
+    var video = revParts.length ? seqPlayerHTML(revParts, 'مراجعة شاملة · ' + name, 'rev')
+      : ytFrame(cur.youtube_url, 'مراجعة ' + name) ||
       (revDrive ? driveFrame(revDrive, 'مراجعة ' + name) : '') ||
       '<div class="night-slot"><p class="hint" style="margin:0">فيديو المراجعة لسه مش متاح.</p></div>';
 
@@ -2010,7 +2014,7 @@
     var solId = ytId(cur.solution_url);
     var solDrive = driveIdOf(cur.solution_url);
     var seqParts = cur.solution_parts || [];
-    var sol = seqParts.length ? seqPlayerHTML(seqParts, 'حل الأسئلة · ' + name)
+    var sol = seqParts.length ? seqPlayerHTML(seqParts, 'حل الأسئلة · ' + name, 'sol')
       : (solId ? ytFrame(cur.solution_url, 'حل الأسئلة · ' + name)
       : (solDrive ? driveFrame(solDrive, 'حل الأسئلة · ' + name)
       : (isVideoFile(cur.solution_url) ? fileVideo(cur.solution_url, 'حل الأسئلة · ' + name) : '')));
@@ -2034,14 +2038,16 @@
       '<section class="night-set">' +
         '<div class="night-head"><h2>' + esc(name) + '</h2>' +
           (cur.folder_url ? '<a class="btn ghost sm" href="' + esc(cur.folder_url) + '" target="_blank" rel="noopener">افتح الفولدر</a>' : '') + '</div>' +
-        '<div class="night-video">' + video + '</div>' +
+        (revParts.length
+          ? '<div class="night-block"><div class="night-block-head"><b>مراجعة شاملة</b></div><div class="night-video">' + video + '</div></div>'
+          : '<div class="night-video">' + video + '</div>') +
         nightFile('الملخص', cur.summary_url, 'ملف الملخص لسه مش متاح.') +
         nightFile('بنك الأسئلة', cur.questions_url, 'ملف الأسئلة لسه مش متاح.') +
         (cur.bank_url ? nightFile('بنك أسئلة جديد', cur.bank_url, '') : '') +
         (cur.bank_solutions_url ? nightFile('حل بنك الأسئلة', cur.bank_solutions_url, '') : '') +
-        (sol ? '<div class="night-block"><div class="night-block-head"><b>فيديو حل الأسئلة</b></div>' + sol + '</div>'
+        (sol ? '<div class="night-block"><div class="night-block-head"><b>فيديو الحلول</b></div>' + sol + '</div>'
              : (String(cur.solution_url || '').trim()
-                ? '<div class="night-block"><div class="night-block-head"><b>فيديو حل الأسئلة</b></div>' + nightCard('', cur.solution_url, '', 'افتح') + '</div>'
+                ? '<div class="night-block"><div class="night-block-head"><b>فيديو الحلول</b></div>' + nightCard('', cur.solution_url, '', 'افتح') + '</div>'
                 : '')) +
         extrasHTML +
         nightSet('امتحانات سابقة', cur.past_exams, 'past', S.nightPast) +
@@ -2099,7 +2105,8 @@
     });
     if (document.querySelector('[data-seq]')) {
       var cur0 = (S.nights || []).filter(function (r) { return r.subject_key === (S.nightSubject || ((S.nights || [])[0] || {}).subject_key); })[0];
-      if (cur0 && (cur0.solution_parts || []).length) wireSeqPlayer(cur0.solution_parts);
+      if (cur0 && (cur0.review_parts || []).length) wireSeqPlayer(cur0.review_parts, 'rev');
+      if (cur0 && (cur0.solution_parts || []).length) wireSeqPlayer(cur0.solution_parts, 'sol');
     }
     var ng = document.getElementById('night-go');
     if (ng) ng.onclick = function () { nightMarkSeen(); S.nightNotice = false; S.view = 'nights'; render(); };
