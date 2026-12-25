@@ -1876,6 +1876,75 @@
       esc(title) + '"><source src="' + esc(u) + '"></video></div>';
   }
 
+  /* ---------- one video out of many parts ----------
+     A finished review can be stored as transport parts. The student must never see
+     parts: one play button, one bar across the whole thing, auto-advance, and a
+     click anywhere on the bar seeks to that point even across a part boundary. */
+  function seqTotal(parts) {
+    return (parts || []).reduce(function (a, p) { return a + (Number(p.dur) || 0); }, 0);
+  }
+  function fmtClock(sec) {
+    var t = Math.max(0, Math.floor(sec || 0));
+    var h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), ss = t % 60;
+    return (h ? h + ':' : '') + (m < 10 && h ? '0' : '') + m + ':' + (ss < 10 ? '0' : '') + ss;
+  }
+  function seqPlayerHTML(parts, title) {
+    var total = seqTotal(parts);
+    return '<div class="seq" data-seq="1">' +
+      '<video id="seq-video" class="seq-video" playsinline preload="metadata" title="' + esc(title) + '"' +
+        ' src="' + esc(parts[0].url) + '"></video>' +
+      '<div class="seq-bar">' +
+        '<button class="btn primary sm seq-play" id="seq-play" aria-label="تشغيل">▶</button>' +
+        '<input class="seq-seek" id="seq-seek" type="range" min="0" max="' + Math.round(total) + '" value="0" step="1" aria-label="مقدّم الفيديو">' +
+        '<span class="seq-time" id="seq-time">0:00 / ' + fmtClock(total) + '</span>' +
+      '</div></div>';
+  }
+  function wireSeqPlayer(parts) {
+    var v = document.getElementById('seq-video');
+    var btn = document.getElementById('seq-play');
+    var seek = document.getElementById('seq-seek');
+    var lbl = document.getElementById('seq-time');
+    if (!v || !btn || !seek || !lbl) return;
+    var total = seqTotal(parts);
+    var i = 0, offset = 0;
+    function paint() {
+      var g = offset + (v.currentTime || 0);
+      if (document.activeElement !== seek) seek.value = String(Math.round(g));
+      lbl.textContent = fmtClock(g) + ' / ' + fmtClock(total);
+      btn.textContent = v.paused ? '▶' : '❚❚';
+    }
+    function load(idx, at, play) {
+      i = idx;
+      offset = parts.slice(0, idx).reduce(function (a, p) { return a + (Number(p.dur) || 0); }, 0);
+      v.src = parts[idx].url;
+      v.addEventListener('loadedmetadata', function once() {
+        v.removeEventListener('loadedmetadata', once);
+        if (at > 0) v.currentTime = Math.min(at, (v.duration || parts[idx].dur) - 0.2);
+        if (play) v.play();
+        paint();
+      });
+    }
+    v.addEventListener('timeupdate', paint);
+    v.addEventListener('play', paint);
+    v.addEventListener('pause', paint);
+    v.addEventListener('ended', function () {
+      if (i < parts.length - 1) load(i + 1, 0, true);
+      else paint();
+    });
+    btn.onclick = function () { if (v.paused) v.play(); else v.pause(); };
+    seek.oninput = function () {
+      var t = Number(seek.value) || 0, acc = 0, idx = 0;
+      for (var k = 0; k < parts.length; k++) {
+        var d = Number(parts[k].dur) || 0;
+        if (t < acc + d) { idx = k; break; }
+        acc += d; idx = k;
+      }
+      load(idx, t - acc, !v.paused);
+      lbl.textContent = fmtClock(t) + ' / ' + fmtClock(total);
+    };
+    paint();
+  }
+
   function nightSet(label, items, key, picked) {
     var list = items || [];
     if (!list.length) return '';
@@ -1913,9 +1982,11 @@
     /* فيديو الحل: يوتيوب، وإلا درايف، وإلا سطر قصير */
     var solId = ytId(cur.solution_url);
     var solDrive = driveIdOf(cur.solution_url);
-    var sol = solId ? ytFrame(cur.solution_url, 'حل الأسئلة · ' + name)
+    var seqParts = cur.solution_parts || [];
+    var sol = seqParts.length ? seqPlayerHTML(seqParts, 'حل الأسئلة · ' + name)
+      : (solId ? ytFrame(cur.solution_url, 'حل الأسئلة · ' + name)
       : (solDrive ? driveFrame(solDrive, 'حل الأسئلة · ' + name)
-      : (isVideoFile(cur.solution_url) ? fileVideo(cur.solution_url, 'حل الأسئلة · ' + name) : ''));
+      : (isVideoFile(cur.solution_url) ? fileVideo(cur.solution_url, 'حل الأسئلة · ' + name) : '')));
 
     var extras = cur.extras || [];
     var pick = String(S.nightExtra || '');
@@ -1999,6 +2070,10 @@
         render();
       };
     });
+    if (document.querySelector('[data-seq]')) {
+      var cur0 = (S.nights || []).filter(function (r) { return r.subject_key === (S.nightSubject || ((S.nights || [])[0] || {}).subject_key); })[0];
+      if (cur0 && (cur0.solution_parts || []).length) wireSeqPlayer(cur0.solution_parts);
+    }
     var ng = document.getElementById('night-go');
     if (ng) ng.onclick = function () { nightMarkSeen(); S.nightNotice = false; S.view = 'nights'; render(); };
     var ns = document.getElementById('night-skip');
