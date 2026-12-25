@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213244';
+  var BUILD = '1798213245';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -774,7 +774,22 @@
      document that the folder listing brings in is a document, not a video: counting it
      as a video made the library's video number jump the moment Drive answered
      (44, then 43, then 44 again under the reader). */
-  function isVideo(f) { return !!f && (f.category === 'video' || (!f.drive && !!externalUrl(f))); }
+  /* An external Drive link is a document, not a video. Rows that come from the Drive
+     feed carry drive:true, but a row stored in the files table with
+     storage_path 'external:https://drive.google.com/file/d/<id>/preview' does not,
+     so the link itself has to settle it. */
+  function isDriveDoc(u) {
+    var s = String(u || '');
+    return /^https?:\/\/(drive|docs)\.google\.com\//i.test(s) && !isVideoFile(s);
+  }
+  function isVideo(f) {
+    if (!f) return false;
+    if (f.category === 'video') return true;
+    var u = externalUrl(f);
+    if (!u) return false;
+    if (f.drive) return false;
+    return !isDriveDoc(u);
+  }
   function counts(list) {
     var all = list || visible();
     var vids = all.filter(isVideo).length;
@@ -3959,7 +3974,12 @@
 
   function openLecture(id) {
     var df = null;
-    for (var i = 0; i < (S.files || []).length; i++) if (S.files[i].id === id && S.files[i].drive) { df = S.files[i]; break; }
+    for (var i = 0; i < (S.files || []).length; i++) {
+      var cand = S.files[i];
+      /* a row from the files table with an external Drive link opens its Drive preview
+         the same way a row from the Drive feed does */
+      if (cand.id === id && (cand.drive || isDriveDoc(externalUrl(cand)))) { df = cand; break; }
+    }
     if (df) {
       recordOpen(id, 'open');
       window.open(externalUrl(df.storage_path) || df.storage_path, '_blank', 'noopener');
