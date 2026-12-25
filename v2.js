@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213206';
+  var BUILD = '1798213207';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1244,12 +1244,28 @@
     normAr(bits.join(' ')).split(' ').forEach(function (t) {
       if (!t) return;
       toks[t] = 1;
-      // «المصفوفات» must be found by «مصفوفات»: index the word without its article too
-      if (t.indexOf('ال') === 0 && t.length > 4) toks[t.slice(2)] = 1;
+      // «المصفوفات» must be found by «مصفوفات»: index the word without its article too,
+      // and index what that bare form means as well, so the synonym map still applies
+      if (t.indexOf('ال') === 0 && t.length > 4) {
+        var bare = t.slice(2);
+        toks[bare] = 1;
+        (SYN[bare] || '').split(' ').forEach(function (x) { if (x) toks[x] = 1; });
+      }
       (SYN[t] || '').split(' ').forEach(function (x) { if (x) toks[x] = 1; });
     });
     f.__toks = toks;
     return toks;
+  }
+  function queryVariants(t) {
+    var out = [t];
+    function add(x) { if (x && out.indexOf(x) === -1) out.push(x); }
+    (SYN[t] || '').split(' ').forEach(add);
+    if (t.indexOf('ال') === 0 && t.length > 4) {
+      var bare = t.slice(2);
+      add(bare);
+      (SYN[bare] || '').split(' ').forEach(add);
+    }
+    return out;
   }
   function matchFiles(list, query) {
     var q = normAr(query);
@@ -1260,9 +1276,9 @@
       var toks = fileTokens(f), keys = Object.keys(toks), score = 0, all = true;
       for (var i = 0; i < qt.length; i++) {
         var t = qt[i], hit = 0;
-        // the word he typed, plus the words it usually means in the library
-        var variants = [t].concat((SYN[t] || '').split(' ').filter(Boolean));
-        if (t.indexOf('ال') === 0 && t.length > 4) variants.push(t.slice(2));
+        // the word he typed, what it usually means, and the same two things with
+        // the article dropped: «المصفوفات» has to reach the synonym of «مصفوفات»
+        var variants = queryVariants(t);
         for (var v = 0; v < variants.length && !hit; v++) {
           var tv = variants[v];
           if (toks[tv]) { hit = 3; break; }
@@ -2479,7 +2495,14 @@
       '</div></main>';
   }
 
-  function loaderHTML(step) {
+  function loaderHTML(step, quiz) {
+    if (quiz) {
+      return '<div class="loader"><div class="spin"></div><div class="steps">' +
+        '<span class="' + (step >= 1 ? 'done' : '') + 'قراءة المحاضرة</span>' +
+        '<span class="' + (step >= 2 ? 'done' : '') + 'جمع الأسئلة</span>' +
+        '<span class="' + (step >= 3 ? 'done' : '') + 'ترتيب الاختيارات</span></div>' +
+        '<div class="hint">بنحضّر الأسئلة من المحاضرة والسكاشن والامتحانات…</div></div>';
+    }
     return '<div class="loader"><div class="spin"></div><div class="steps">' +
       '<span class="' + (step >= 1 ? 'done' : '') + 'قراءة المحاضرة</span>' +
       '<span class="' + (step >= 2 ? 'done' : '') + 'ترتيب الأفكار</span>' +
@@ -2658,9 +2681,11 @@
   }
 
   function paneHTML(f, a) {
-    if (S.loading && ((S.loading === 'teach' && S.tab === 'teach') || (S.loading === 'quiz' && S.tab === 'quiz'))) return loaderHTML(S.loading === 'teach' ? 2 : 1);
+    if (S.loading && ((S.loading === 'teach' && S.tab === 'teach') || (S.loading === 'quiz' && S.tab === 'quiz'))) return loaderHTML(S.loading === 'teach' ? 2 : 1, S.loading === 'quiz');
     if (S.error && S.tab === 'teach') return '<div class="empty">' + esc(S.error) + '</div>';
-    if (S.quizErr && S.tab === 'quiz' && !(S.quiz && S.quiz.length)) return '<div class="empty">' + esc(S.quizErr) + '</div>';
+    if (S.quizErr && S.tab === 'quiz' && !(S.quiz && S.quiz.length)) return '<div class="empty"><b>مفيش أسئلة جاهزة للمحاضرة دي دلوقتي.</b>' +
+      '<p class="hint" style="margin:.5rem 0 0">' + esc(S.quizErr) + '</p>' +
+      '<div class="actions" style="justify-content:center;margin-top:.9rem"><button class="btn primary" id="quiz-retry">جرّب تاني</button></div></div>';
     if (S.tab === 'teach') return S.exam ? examHTML() : lessonHTML();
     if (S.tab === 'summaries') {
       var ai;
@@ -3319,6 +3344,8 @@
     if (qn) qn.onclick = nextQuestion;
     var qa = document.getElementById('quiz-again');
     if (qa) qa.onclick = function () { S.quiz = null; S.quizDone = false; S.quizReq = null; S.answers = []; S.qi = 0; S.picked = null; S.score = 0; render(); };
+    var qrt = document.getElementById('quiz-retry');
+    if (qrt) qrt.onclick = function () { S.quizErr = ''; S.quiz = null; S.quizPool = null; runQuiz(); };
     var qgo = document.getElementById('quiz-go');
     if (qgo) qgo.onclick = quizBegin;
     var qrq = document.getElementById('quiz-req');
@@ -3810,7 +3837,7 @@
       });
       S.quizPool = shuffle(uniq).slice(0, 12).map(shuffleOptions);
       S.quiz = null; S.quizWant = Math.min(10, S.quizPool.length); S.answers = [];
-      if (!S.quiz.length) S.quizErr = 'المساعد مرجّعش أسئلة منظّمة المرة دي. جرّب تاني — عادةً بتنجح من أول محاولة تانية.';
+      if (!S.quizPool.length) S.quizErr = 'المساعد مرجّعش أسئلة منظّمة المرة دي. جرّب تاني — عادةً بتنجح من أول محاولة تانية.';
     } catch (e) { S.quizErr = e.message || 'مش قادر أجهز الأسئلة.'; S.quiz = []; }
     S.loading = ''; S.quizSteps = ''; render();
   }
