@@ -556,3 +556,9 @@ html.night-reader-open{overflow:hidden}
 
 /* the plan's number sits at the start of its own line, whatever script the heading is in */
 .outline .olnum{display:inline-block;direction:ltr;unicode-bidi:isolate;color:var(--muted);font-family:var(--mono);font-size:.85em}
+
+/* on a phone a single line cuts the tail, which is the part that tells two lectures
+   apart («… المحاضرات كلها» vs «… المحاضرتين الأولى والتانية»): let it wrap to two */
+@media(max-width:600px){
+  .row .t b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
+}
