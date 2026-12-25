@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213233';
+  var BUILD = '1798213234';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -2626,6 +2626,30 @@
       '</section></main>';
   }
 
+  /* إعلان الموقع: ميزة تسريع الفيديو، بفضل صاحب الاقتراح. بيتشال لما يقفله الطالب
+     ومش بيرجع تاني لنفس الحساب على الجهاز ده. */
+  var ANN_KEY = 'yn.ann.speed.v1';
+  function annSeen() {
+    try {
+      var uid = (S.session && S.session.user && S.session.user.id) || '';
+      return !!window.localStorage.getItem(ANN_KEY + '.' + uid);
+    } catch (e) { return false; }
+  }
+  function annDismiss() {
+    try {
+      var uid = (S.session && S.session.user && S.session.user.id) || '';
+      window.localStorage.setItem(ANN_KEY + '.' + uid, '1');
+    } catch (e) {}
+  }
+  function announceHTML() {
+    return '<div class="wrap"><div class="announce" role="status">' +
+      '<p>تم إضافة ميزة تسريع الفيديو بناءً على اقتراح <b>basmalaaaehaab</b></p>' +
+      '<span class="announce-btns">' +
+        '<button class="btn ghost sm" id="ann-sugg">اقترح المزيد</button>' +
+        '<button class="btn ghost sm announce-x" id="ann-x" aria-label="إغلاق الإعلان" title="إغلاق">✕</button>' +
+      '</span></div></div>';
+  }
+
   function nightNoticeHTML() {
     return '<div class="night-notice" role="dialog" aria-modal="true" aria-label="مراجعات ليالي الامتحان">' +
       '<div class="card"><p class="eyebrow">يلا نذاكر</p>' +
@@ -3380,7 +3404,8 @@
     if (S.recovery) { root.innerHTML = '' + recoveryHTML(); wireRecovery(); return; }
     if (!S.session) { root.innerHTML = '' + gateHTML(); wireGate(); return; }
     var body = S.view === 'admin' ? adminHTML() : S.view === 'account' ? accountHTML() : S.view === 'library' ? libraryHTML() : S.view === 'combo' ? comboHTML() : S.view === 'sugg' ? suggestionsHTML() : S.view === 'nights' ? nightsHTML() : S.view === 'session' ? sessionHTML() : homeHTML();
-    root.innerHTML = '' + header() + (S.session ? navBar() : '') + body;
+    var showAnn = S.session && S.view !== 'sugg' && !annSeen();
+    root.innerHTML = '' + header() + (S.session ? navBar() : '') + (showAnn ? announceHTML() : '') + body;
     /* the round floating way into «اقتراحات» — on every page he can be on, not just
        the footer of the library, and out of the way of the content */
     if (S.session && S.view !== 'sugg') {
@@ -3611,6 +3636,10 @@
     });
     var so = document.getElementById('sugg-open');
     if (so) so.onclick = function () { S.suggErr = ''; S.suggMsg = ''; S.view = 'sugg'; render(); };
+    var as = document.getElementById('ann-sugg');
+    if (as) as.onclick = function () { S.suggErr = ''; S.suggMsg = ''; S.view = 'sugg'; render(); window.scrollTo(0, 0); };
+    var ax = document.getElementById('ann-x');
+    if (ax) ax.onclick = function () { annDismiss(); render(); };
     var sf = document.getElementById('sugg-fab');
     if (sf) sf.onclick = function () { S.suggErr = ''; S.suggMsg = ''; S.view = 'sugg'; render(); window.scrollTo(0, 0); };
     var sg = document.getElementById('sugg-go');

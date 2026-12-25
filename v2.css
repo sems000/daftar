@@ -493,6 +493,12 @@ main{padding:clamp(1rem,2.4vw,2.2rem) 0 4rem}
 .seq-bar{display:flex;align-items:center;gap:.6rem;margin-top:.5rem}
 .seq-seek{flex:1;accent-color:var(--acc)}
 .seq-time{font-size:.8rem;color:var(--soft);white-space:nowrap}
+.announce{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:.7rem 0 0;padding:.55rem .8rem;border:1px solid var(--line);border-inline-start:4px solid var(--acc);border-radius:12px;background:var(--panel)}
+.announce p{margin:0;font-size:.88rem;line-height:1.5;min-width:0;flex:1}
+.announce b{font-weight:700}
+.announce-btns{display:flex;align-items:center;gap:.35rem;flex:none}
+.announce-x{padding:.25rem .5rem;line-height:1}
+@media (max-width:520px){.announce{flex-direction:column;align-items:stretch;gap:.45rem;padding:.55rem .65rem}.announce p{font-size:.85rem}.announce-btns{justify-content:flex-start}}
 .seq-rate{flex:none;direction:ltr;font:600 .78rem/1 system-ui,sans-serif;padding:.3rem .15rem;border:1px solid #cbd5da;border-radius:8px;background:#fff;color:#173c43;cursor:pointer;max-width:4.6rem}
 .seq.night-player-shell:is(:fullscreen, :-webkit-full-screen) .seq-rate{background:#1e343c;color:#fff;border-color:#50676f}
 @media (max-width:520px){.seq-bar{gap:.4rem}.seq-rate{font-size:.74rem;max-width:4.1rem}}
