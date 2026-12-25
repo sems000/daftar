@@ -1846,6 +1846,14 @@
     m = /[?&]id=([A-Za-z0-9_-]{10,})/.exec(s);
     return m ? m[1] : '';
   }
+  /* The thumbnail is ours, served from the repo, so the first thing on a subject
+     is a real picture even before anything is tapped; the player loads on tap. */
+  function ytFacade(key, vid, title) {
+    return '<button class="night-facade" type="button" data-yt="' + esc(vid) + '" data-yttitle="' + esc(title) + '">' +
+      '<img src="files/' + esc(key) + '-video.jpg" alt="" loading="lazy" decoding="async">' +
+      '<span class="night-play" aria-hidden="true"></span></button>';
+  }
+
   function ytFrame(url, title) {
     var id = ytId(url);
     return id ? '<div class="night-ratio"><iframe src="' + ytEmbed(id) + '" title="' + esc(title) + '" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>' : '';
@@ -2039,9 +2047,10 @@
 
     /* ١) فيديو ملخص شرح المادة، وبعده المراجعة الشاملة لو موجودة */
     var revParts = cur.review_parts || [];
+    var ytVid = ytId(cur.youtube_url);
     var ytBlock = cur.youtube_url
-      ? (ytId(cur.youtube_url) ? '<div class="night-block"><div class="night-block-head"><b>فيديو ملخص شرح المادة</b></div>' +
-            ytFrame(cur.youtube_url, 'شرح ' + name) + '</div>'
+      ? (ytVid ? '<div class="night-block"><div class="night-block-head"><b>فيديو ملخص شرح المادة</b></div>' +
+            ytFacade(cur.subject_key, ytVid, 'شرح ' + name) + '</div>'
         : (revDrive ? '<div class="night-block"><div class="night-block-head"><b>فيديو ملخص شرح المادة</b></div>' +
             driveFrame(revDrive, 'شرح ' + name) + '</div>' : ''))
       : '';
@@ -2129,6 +2138,13 @@
     if (on) on.onclick = function () { S.view = 'nights'; render(); };
     document.querySelectorAll('[data-nsub]').forEach(function (b) {
       b.onclick = function () { S.nightSubject = b.getAttribute('data-nsub'); S.nightExtra = ''; S.nightPast = ''; S.nightPrac = ''; render(); };
+    });
+    document.querySelectorAll('.night-facade[data-yt]').forEach(function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute('data-yt');
+        var t = b.getAttribute('data-yttitle') || '';
+        b.outerHTML = ytFrame('https://www.youtube.com/watch?v=' + id, t);
+      };
     });
     document.querySelectorAll('[data-nextra]').forEach(function (b) {
       b.onclick = function () {
