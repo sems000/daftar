@@ -3145,8 +3145,6 @@
     '- الأقسام بعناوين واضحة مسموحة، بس كل عنوان تحته شرح حقيقي مش عنوان وخلاص.\n';
 
   var TEACH_PROMPT = TEACH_CONTRACT +
-    /* the examples requirement goes in the first ask, not only in the retry: a short
-       answer is exactly where the model drops examples altogether. */
     'حتى لو المحاضرة قصيرة والشرح طلع قصير، لازم يبقى فيه مثال محلول واحد على الأقل بالأرقام أو الكود.\n' +
     'ابدأ بجملة واحدة تقول المحاضرة دي بتعلم إيه.\n' +
     'بعد كده اشرح المحاضرة كلها بالأقسام. اقفل بخلاصة قصيرة: 3 نقاط لو نسيهم الطالب يبقى ضايع.\n' +
@@ -3185,9 +3183,6 @@
 
   /* the contract asks for an example per big idea; when the model skips them the
      explanation is asked for once more, and only a version with examples wins. */
-  /* A failed example retry used to vanish into an empty catch, which is how two
-     lectures shipped with no worked example and nothing recorded it. Keep a record on
-     the window (and in the console) instead of swallowing it. */
   function noteExamples(count, have, need, why) {
     try {
       window.__teachExamples = window.__teachExamples || [];
@@ -3289,7 +3284,14 @@
       }
       else {
         var d2 = await ai({ mode: 'teach', title: f.title, subject: f.subject, url: u });
-        if (d2 && d2.lesson && d2.lesson.sections && d2.lesson.sections.length) S.lesson = d2.lesson;
+        if (d2 && d2.lesson && d2.lesson.sections && d2.lesson.sections.length) {
+          var flat = d2.lesson.sections.map(function (s) {
+            return '## ' + String(s.heading || '') + '\n' + String(s.body || '');
+          }).join('\n\n');
+          var fixed = await withExamples(flat, { title: f.title, subject: f.subject, url: u });
+          S.lesson = (fixed === flat) ? d2.lesson
+            : { title: f.title, sections: mdSections(fixed), takeaway: '' };
+        }
         else if (d2 && d2.text) S.lesson = { title: f.title, sections: mdSections(d2.text), takeaway: '' };
         else S.error = 'المساعد مرجّعش شرح. جرّب تاني.';
       }
