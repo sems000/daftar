@@ -544,3 +544,6 @@ html.night-reader-open{overflow:hidden}
 .credit-top a{color:inherit;text-decoration:none}
 .credit-top a:hover{color:var(--acc-2);text-decoration:underline}
 @media(max-width:600px){.credit-top{font-size:.6rem}}
+
+/* the chosen number of questions, same pressed look as the rest of the site */
+.chip.picked{border-color:var(--acc);background:var(--acc-dim);color:var(--acc-2);font-weight:600}

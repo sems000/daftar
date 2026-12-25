@@ -67,7 +67,7 @@
     session: null, profile: null, files: [], names: {}, ready: false,
     view: 'home', subject: '', kind: '', lectureId: '', term: '1', tab: 'teach', sel: [], selMode: false, selMsg: '', selSent: false, vreqBusy: false, selCopied: '',
     combo: [], comboLessons: [], comboBusy: false, comboStep: '', comboPlan: '', comboPlanBusy: false, comboPlanErr: '', comboErr: '', comboLang: 'ar', comboAr: '', comboEn: '', comboFiles: [], comboEnBusy: false,
-    lesson: null, readNote: '', quiz: null, quizPool: null, quizWant: 0, searchFix: null, quizTiming: 'each', quizReq: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '', exam: null, quizErr: '', sum: null, sumBusy: false, sumErr: '', sumNote: '',
+    lesson: null, readNote: '', quiz: null, quizPool: null, quizWant: 0, quizTiming: 'each', quizReq: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '', exam: null, quizErr: '', sum: null, sumBusy: false, sumErr: '', sumNote: '',
     signin: { email: '', password: '', password2: '', mode: 'in', err: '', info: '', busy: false, year: '1' },
     limit: 60, acctOpen: false, answers: [],
     chat: [], chatBusy: false, recovery: false, recPass: '', recErr: '', recBusy: false, admin: false, pub: { url: '', lecture: '', busy: false, msg: '', err: '' },
@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213208';
+  var BUILD = '1798213209';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -2754,7 +2754,7 @@
       '<h3>الأسئلة تكون كام سؤال؟</h3>' +
       '<p class="hint">المحاضرة دي فيها ' + n + ' سؤال جاهز.</p>' +
       '<div class="chips">' + quizSizes().map(function (x) {
-        return '<button class="chip' + (want === x ? ' picked' : '') + '" data-quiz-count="' + x + '">' +
+        return '<button class="chip' + (want === x ? ' picked' : '') + '" aria-pressed="' + (want === x) + '" data-quiz-count="' + x + '">' +
           (x === n ? 'كل الأسئلة (' + n + ')' : x + ' أسئلة') + '</button>';
       }).join('') + '</div>' +
       '<h3 style="margin-top:1.1rem">الحل النموذجي يظهر إمتى؟</h3>' +
@@ -3141,8 +3141,7 @@
   function wire() {
     var q = document.getElementById('q');
     if (q) {
-      q.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); S.q = q.value; runSearchFix(); } };
-      q.oninput = function () { S.q = q.value; S.searchFix = null; S.limit = 60; if (S.view !== 'library') { S.view = 'library'; render(); var n = document.getElementById('q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } } else { refreshList(); } };
+      q.oninput = function () { S.q = q.value; S.limit = 60; if (S.view !== 'library') { S.view = 'library'; render(); var n = document.getElementById('q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } } else { refreshList(); } };
     }
     document.querySelectorAll('[data-term]').forEach(function (b) {
       b.onclick = function () { S.term = b.getAttribute('data-term'); S.subject = ''; S.lectureId = ''; S.limit = 60; render(); };
@@ -3436,62 +3435,6 @@
     n.focus();
     try { n.setSelectionRange(n.value.length, n.value.length); } catch (e) {}
   }
-  /* AI in search, as a fallback only: matching runs first and is free, and the model is
-     asked once, on an explicit submit, and only when the query found nothing at all. */
-  var SEARCH_FIX_PROMPT = 'الطالب كتب بحث في مكتبة محاضرات كلية ومفيش أي نتيجة. اقترح صياغة بديلة قصيرة ' +
-    '(كلمة أو كلمتين) من مفردات المكتبة: أسماء المواد بالإنجليزي زي math, physics, programming, english, ai, electronics ' +
-    'أو كلمات زي lecture, section, summary, exam, matrices, vectors, calculus. رد بـ JSON بس بالشكل ده: {"q":"..."} ' +
-    'ومن غير أي كلام تاني. البحث اللي ملقاش حاجة: ';
-  async function runSearchFix() {
-    var raw = (S.q || '').trim();
-    if (!raw) return;
-    var key = normAr(raw);
-    if (S.searchFix && S.searchFix.for === key) return;
-    if (matchFiles(S.files || [], raw).length) return;
-    S.searchFix = { for: key, busy: true, items: [], text: '' };
-    renderSearchFix();
-    try {
-      var d = await ai({ mode: 'chat', title: 'تصحيح بحث', subject: '', question: SEARCH_FIX_PROMPT + raw });
-      var txt = String((d && (d.text || d.answer)) || '');
-      var m = txt.match(/\{[\s\S]*\}/);
-      var obj = m ? JSON.parse(m[0]) : null;
-      var fixed = obj && obj.q ? String(obj.q).trim() : '';
-      var items = fixed ? matchFiles(S.files || [], fixed).slice(0, 6) : [];
-      S.searchFix = { for: key, busy: false, items: items, text: items.length ? fixed : '' };
-    } catch (e) {
-      S.searchFix = { for: key, busy: false, items: [], text: '' };
-    }
-    renderSearchFix();
-  }
-  function renderSearchFix() {
-    var fx = S.searchFix;
-    var host = document.getElementById('search-fix');
-    if (!fx) { if (host) host.remove(); return; }
-    if (!host) {
-      var empty = document.querySelector('main .empty');
-      if (!empty) return;
-      host = document.createElement('div');
-      host.id = 'search-fix';
-      host.className = 'search-fix';
-      empty.parentNode.insertBefore(host, empty.nextSibling);
-    }
-    if (fx.busy) { host.innerHTML = '<p class="hint">بنسأل المساعد…</p>'; return; }
-    if (!fx.items.length) { host.innerHTML = ''; return; }
-    host.innerHTML = '<p class="hint" style="margin:.2rem 0 .6rem">تقصد إيه؟</p>' +
-      '<div class="chips" style="margin-bottom:.7rem"><button class="chip" id="fix-q">' + esc(fx.text) + '</button></div>' +
-      '<div class="rows">' + fx.items.map(function (f) {
-        return '<div class="row" data-fixlec="' + f.id + '">' +
-          '<span class="tag">' + esc(kindTag(f)) + '</span>' +
-          '<span class="t"><b>' + esc(f.title) + '</b><small>' + esc(subjLabel(f.subject)) + '</small></span>' +
-          icon('arrow') + '</div>';
-      }).join('') + '</div>';
-    var fq = document.getElementById('fix-q');
-    if (fq) fq.onclick = function () { S.q = fx.text; S.limit = 60; S.searchFix = null; render(); focusSearch(); };
-    document.querySelectorAll('[data-fixlec]').forEach(function (b) {
-      b.onclick = function () { openLecture(b.getAttribute('data-fixlec')); };
-    });
-  }
-
   function refreshList() {
     var host = document.querySelector('.rows');
     /* a search with no results renders the empty state instead of .rows, so the next
@@ -3538,7 +3481,6 @@
       '<button class="btn ghost" id="more-files">Show ' + Math.min(60, more) + ' more · ' + more + ' left</button></div>' : '');
     host.replaceWith(holder);
     document.querySelectorAll('[data-lec]').forEach(function (b) { b.onclick = function () { openLecture(b.getAttribute('data-lec')); }; });
-    if (S.searchFix) renderSearchFix();
     var mf = document.getElementById('more-files');
     if (mf) mf.onclick = function () { S.limit += 60; render(); };
   }
