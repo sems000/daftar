@@ -85,7 +85,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798191000';
+  var BUILD = '1798204800';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1864,17 +1864,17 @@
   /* The thumbnail is ours, served from the repo, so the first thing on a subject
      is a real picture even before anything is tapped; the player loads on tap. */
   function ytFacade(key, vid, title) {
-    return '<button class="night-facade" type="button" data-yt="' + esc(vid) + '" data-yttitle="' + esc(title) + '">' +
+    return '<div class="night-player-shell"><button class="night-facade" type="button" data-yt="' + esc(vid) + '" data-yttitle="' + esc(title) + '">' +
       '<img src="files/' + esc(key) + '-video.jpg" alt="" loading="lazy" decoding="async">' +
-      '<span class="night-play" aria-hidden="true"></span></button>';
+      '<span class="night-play" aria-hidden="true"></span></button>' + videoExpandButton() + '</div>';
   }
 
   function ytFrame(url, title) {
     var id = ytId(url);
-    return id ? '<div class="night-ratio"><iframe src="' + ytEmbed(id) + '" title="' + esc(title) + '" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe></div>' : '';
+    return id ? '<div class="night-ratio night-player-shell"><iframe src="' + ytEmbed(id) + '" title="' + esc(title) + '" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>' + videoExpandButton() + '</div>' : '';
   }
-  function driveFrame(id, title) {
-    return '<div class="night-embed"><iframe src="' + 'https://drive.google.com/file/d/' + id + '/preview' + '" title="' + esc(title) + '" allow="autoplay"></iframe></div>';
+  function driveFrame(id, title, video) {
+    return '<div class="night-embed' + (video ? ' night-player-shell' : '') + '"><iframe src="https://drive.google.com/file/d/' + id + '/preview" title="' + esc(title) + '" allow="autoplay"></iframe>' + (video ? videoExpandButton() : '') + '</div>';
   }
 
   /* a file slot: the file itself opens and scrolls inside the tab.
@@ -1911,6 +1911,136 @@
     }
     return out + '</div>';
   }
+  function expandButton(attr, label) {
+    return '<button type="button" class="night-expand" ' + attr + ' aria-label="' + label + '" title="' + label + '">' +
+      '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg></button>';
+  }
+
+  function expandFileButton() { return expandButton('data-night-expand', 'تكبير الملف'); }
+  function videoExpandButton() { return expandButton('data-video-expand', 'تكبير الفيديو'); }
+
+  function openNightReader(origin) {
+    if (document.querySelector('.night-reader[open]')) return;
+    var block = origin.closest('.night-block');
+    var pages = Array.from(block.querySelectorAll('.night-pages img'), function (im) { return im.src; });
+    var embed = block.querySelector('.night-embed iframe');
+    if (!pages.length && !embed) return;
+    var name = (embed && embed.title) || block.querySelector('.night-block-head b').firstChild.textContent.trim();
+    var dlg = document.createElement('dialog');
+    dlg.className = 'night-reader';
+    dlg.setAttribute('aria-label', name);
+    dlg.innerHTML = '<div class="night-reader-bar"><b></b><output aria-live="polite" aria-atomic="true"></output>' +
+      '<button type="button" data-reader-close autofocus>Close</button></div>' +
+      '<div class="night-reader-stage"></div>' + (pages.length ?
+        '<div class="night-reader-controls" dir="ltr"><button type="button" data-page-prev aria-label="الصفحة السابقة">&#8592;</button>' +
+        '<button type="button" data-page-next aria-label="الصفحة التالية">&#8594;</button></div>' : '');
+    dlg.querySelector('b').textContent = name;
+    var stage = dlg.querySelector('.night-reader-stage');
+    var counter = dlg.querySelector('output');
+    var previous = dlg.querySelector('[data-page-prev]'), next = dlg.querySelector('[data-page-next]');
+    var page = 0, scale = 1, tx = 0, ty = 0, img;
+    var touches = new Map(), swipe = null, pinch = null;
+    var xBefore = window.scrollX, yBefore = window.scrollY;
+    var locked = document.documentElement.classList;
+
+    function transform() {
+      var bw = stage.clientWidth, bh = stage.clientHeight;
+      var aspect = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 1100 / 1556;
+      var w = Math.min(bw, bh * aspect), h = w / aspect;
+      var maxX = Math.max(0, (w * scale - bw) / 2), maxY = Math.max(0, (h * scale - bh) / 2);
+      tx = Math.max(-maxX, Math.min(maxX, tx));
+      ty = Math.max(-maxY, Math.min(maxY, ty));
+      img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
+      stage.classList.toggle('is-zoomed', scale > 1);
+    }
+    function show(i) {
+      if (i < 0 || i >= pages.length) return;
+      page = i; scale = 1; tx = 0; ty = 0;
+      transform();
+      img.src = pages[page];
+      img.alt = name + '، صفحة ' + (page + 1);
+      counter.textContent = (page + 1) + ' / ' + pages.length;
+      previous.disabled = page === 0;
+      next.disabled = page === pages.length - 1;
+    }
+    function pinchPoints() {
+      var pts = Array.from(touches.values());
+      var rect = stage.getBoundingClientRect();
+      return { d: Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)),
+        x: (pts[0].x + pts[1].x) / 2 - rect.left - rect.width / 2,
+        y: (pts[0].y + pts[1].y) / 2 - rect.top - rect.height / 2 };
+    }
+    if (pages.length) {
+      img = document.createElement('img');
+      img.draggable = false;
+      img.addEventListener('load', transform);
+      stage.appendChild(img);
+      stage.classList.add('night-reader-pages');
+      previous.onclick = function () { show(page - 1); };
+      next.onclick = function () { show(page + 1); };
+      stage.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0 || touches.size >= 2) return;
+        stage.setPointerCapture(e.pointerId);
+        touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (touches.size === 1) swipe = { x: e.clientX, y: e.clientY, zoomed: scale > 1 };
+        else {
+          swipe = null;
+          var p = pinchPoints();
+          pinch = { d: p.d, x: p.x, y: p.y, scale: scale, tx: tx, ty: ty };
+        }
+      });
+      stage.addEventListener('pointermove', function (e) {
+        var old = touches.get(e.pointerId);
+        if (!old) return;
+        touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pinch && touches.size === 2) {
+          var p = pinchPoints();
+          scale = Math.max(1, Math.min(5, pinch.scale * p.d / pinch.d));
+          var ratio = scale / pinch.scale;
+          tx = p.x - (pinch.x - pinch.tx) * ratio;
+          ty = p.y - (pinch.y - pinch.ty) * ratio;
+          transform();
+        } else if (touches.size === 1 && scale > 1) {
+          tx += e.clientX - old.x;
+          ty += e.clientY - old.y;
+          transform();
+        }
+      });
+      function pointerEnd(e) {
+        if (!touches.delete(e.pointerId)) return;
+        if (swipe && !swipe.zoomed && e.type === 'pointerup') {
+          var dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+          if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy) * 1.25) show(page + (dx < 0 ? 1 : -1));
+        }
+        swipe = null; pinch = null;
+      }
+      stage.addEventListener('pointerup', pointerEnd);
+      stage.addEventListener('pointercancel', pointerEnd);
+      stage.addEventListener('lostpointercapture', pointerEnd);
+      dlg.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault(); show(page + (e.key === 'ArrowRight' ? 1 : -1));
+        }
+      });
+    } else {
+      counter.hidden = true;
+      var iframe = embed.cloneNode(false);
+      stage.appendChild(iframe);
+    }
+    dlg.querySelector('[data-reader-close]').onclick = function () { dlg.close(); };
+    dlg.addEventListener('close', function () {
+      window.removeEventListener('resize', transform);
+      dlg.remove();
+      locked.remove('night-reader-open');
+      if (origin.isConnected) origin.focus({ preventScroll: true });
+      window.scrollTo({ left: xBefore, top: yBefore, behavior: 'instant' });
+    });
+    document.body.appendChild(dlg);
+    locked.add('night-reader-open');
+    dlg.showModal();
+    if (img) { show(0); window.addEventListener('resize', transform); }
+  }
+
   function nightFile(label, url, note, anchor) {
     var id = driveIdOf(url);
     var aid = anchor ? ' id="' + esc(anchor) + '"' : '';
@@ -1918,13 +2048,15 @@
     if (local) {
       return '<div class="night-block"' + aid + '><div class="night-block-head"><b>' + esc(label) +
         ' <span class="night-count">— ' + local[1] + ' صفحة</span></b></div>' +
-        '<div class="night-viewer">' + pageStack(local[0], local[1]) + '</div>' +
+        '<div class="night-viewer-wrap"><div class="night-viewer">' + pageStack(local[0], local[1]) + '</div>' +
+        '<div class="night-page-loading" role="status"><span class="night-page-spinner" aria-hidden="true"></span><span>بحمّل الصفحة</span></div>' +
+        expandFileButton() + '</div>' +
         '<a class="btn ghost sm night-open" href="' + esc(url) + '" target="_blank" rel="noopener">افتح في تاب</a></div>';
     }
     if (id) {
       return '<div class="night-block"' + aid + '><div class="night-block-head"><b>' + esc(label) + '</b>' +
         '<a class="btn ghost sm" href="' + esc(url) + '" target="_blank" rel="noopener">افتح في تاب</a></div>' +
-        driveFrame(id, label) + '</div>';
+        '<div class="night-viewer-wrap">' + driveFrame(id, label) + expandFileButton() + '</div></div>';
     }
     if (String(url || '').trim()) return nightCard(label, url, note, 'افتح');
     return '';
@@ -1934,8 +2066,8 @@
      page. Nothing at all is drawn when the set is empty. */
   function isVideoFile(u) { return /\.(mp4|webm|m4v|mov)(\?|#|$)/i.test(String(u || '')); }
   function fileVideo(u, title) {
-    return '<div class="night-embed"><video controls preload="metadata" playsinline style="width:100%;height:100%;background:#000" title="' +
-      esc(title) + '"><source src="' + esc(u) + '"></video></div>';
+    return '<div class="night-embed night-player-shell"><video controls preload="metadata" playsinline style="width:100%;height:100%;background:#000" title="' +
+      esc(title) + '"><source src="' + esc(u) + '"></video>' + videoExpandButton() + '</div>';
   }
 
   /* ---------- one video out of many parts ----------
@@ -1953,14 +2085,14 @@
   function seqPlayerHTML(parts, title, key) {
     var k = key || 'one';
     var total = seqTotal(parts);
-    return '<div class="seq" data-seq="' + k + '">' +
+    return '<div class="seq night-player-shell" data-seq="' + k + '">' +
       '<video id="seq-video-' + k + '" class="seq-video" playsinline preload="metadata" title="' + esc(title) + '"' +
         ' src="' + esc(parts[0].url || '') + '"></video>' +
       '<div class="seq-bar">' +
         '<button class="btn primary sm seq-play" id="seq-play-' + k + '" aria-label="تشغيل">▶</button>' +
         '<input class="seq-seek" id="seq-seek-' + k + '" type="range" min="0" max="' + Math.round(total) + '" value="0" step="1" aria-label="مقدّم الفيديو">' +
         '<span class="seq-time" dir="ltr" id="seq-time-' + k + '">0:00 / ' + fmtClock(total) + '</span>' +
-      '</div></div>';
+      '</div>' + videoExpandButton() + '</div>';
   }
   function wireSeqPlayer(parts, key) {
     var k = key || 'one';
@@ -2044,8 +2176,8 @@
     var chosen = list.filter(function (e, i) { return String(i) === pick; })[0] || list[0];
     var cid = driveIdOf(chosen.url);
     var isFolder = /\/folders\//.test(String(chosen.url || ''));
-    var body = (cid && !isFolder) ? driveFrame(cid, chosen.label)
-      : (ytId(chosen.url) ? ytFrame(chosen.url, chosen.label) : nightCard('', chosen.url, '', 'افتح'));
+    var body = (cid && !isFolder) ? '<div class="night-viewer-wrap">' + driveFrame(cid, chosen.label) + expandFileButton() + '</div>'
+      : (ytId(chosen.url) ? ytFrame(chosen.url, chosen.label) : (isVideoFile(chosen.url) ? fileVideo(chosen.url, chosen.label) : nightCard('', chosen.url, '', 'افتح')));
     return '<div class="night-block"' + (key === 'past' ? ' id="blk-exams"' : (key === 'prac' ? ' id="blk-prac"' : '')) + '><div class="night-block-head"><b>' + esc(label) + '</b></div>' +
       (list.length > 1 ? '<div class="chips night-extras">' + list.map(function (e, i) {
         return '<button class="chip" data-nset="' + key + '" data-nidx="' + i + '" aria-pressed="' +
@@ -2090,7 +2222,7 @@
       ? (ytVid ? '<div class="night-block" id="blk-yt"><div class="night-block-head"><b>فيديو ملخص شرح المادة</b></div>' +
             ytFacade(cur.subject_key, ytVid, 'شرح ' + name) + '</div>'
         : (revDrive ? '<div class="night-block"><div class="night-block-head"><b>فيديو ملخص شرح المادة</b></div>' +
-            driveFrame(revDrive, 'شرح ' + name) + '</div>' : ''))
+            driveFrame(revDrive, 'شرح ' + name, true) + '</div>' : ''))
       : '';
     var reviewBlock = revParts.length
       ? '<div class="night-block" id="blk-rev"><div class="night-block-head"><b>مراجعة شاملة</b></div><div class="night-video">' +
@@ -2103,7 +2235,7 @@
     var seqParts = cur.solution_parts || [];
     var sol = seqParts.length ? seqPlayerHTML(seqParts, 'حل الأسئلة · ' + name, 'sol')
       : (solId ? ytFrame(cur.solution_url, 'حل الأسئلة · ' + name)
-      : (solDrive ? driveFrame(solDrive, 'حل الأسئلة · ' + name)
+      : (solDrive ? driveFrame(solDrive, 'حل الأسئلة · ' + name, true)
       : (isVideoFile(cur.solution_url) ? fileVideo(cur.solution_url, 'حل الأسئلة · ' + name) : '')));
 
     var extras = cur.extras || [];
@@ -2168,7 +2300,68 @@
     }).join('') + '</div>';
   }
 
+  function wireNightVideoButtons() {
+    document.querySelectorAll('[data-video-expand]').forEach(function (button) {
+      button.onclick = function () {
+        var player = button.closest('.night-player-shell');
+        var full = document.fullscreenElement || document.webkitFullscreenElement;
+        if (full === player) {
+          var exit = document.exitFullscreen || document.webkitExitFullscreen;
+          if (exit) exit.call(document);
+          return;
+        }
+        var request = player.requestFullscreen || player.webkitRequestFullscreen;
+        if (!request) return;
+        var x = scrollX, y = scrollY, entered = false;
+        function cleanup() {
+          document.removeEventListener('fullscreenchange', changed);
+          document.removeEventListener('webkitfullscreenchange', changed);
+        }
+        function changed() {
+          var current = document.fullscreenElement || document.webkitFullscreenElement;
+          if (current === player) {
+            entered = true;
+            button.setAttribute('aria-label', 'تصغير الفيديو');
+            button.title = 'تصغير الفيديو';
+          } else if (entered) {
+            cleanup();
+            button.setAttribute('aria-label', 'تكبير الفيديو');
+            button.title = 'تكبير الفيديو';
+            if (button.isConnected) button.focus({ preventScroll: true });
+            requestAnimationFrame(function () { window.scrollTo({ left: x, top: y, behavior: 'instant' }); });
+          }
+        }
+        document.addEventListener('fullscreenchange', changed);
+        document.addEventListener('webkitfullscreenchange', changed);
+        try {
+          var pending = request.call(player);
+          if (pending && pending.catch) pending.catch(cleanup);
+        } catch (e) { cleanup(); }
+      };
+    });
+  }
+  function wireNightLoading() {
+    document.querySelectorAll('.night-page-loading').forEach(function (status) {
+      var first = status.parentNode.querySelector('.night-pages img');
+      function loaded() { status.hidden = true; }
+      function failed() {
+        status.classList.add('is-error');
+        status.lastElementChild.textContent = 'الصفحة محمّلتش. افتح الملف في تاب.';
+      }
+      if (first.complete) { if (first.naturalWidth) loaded(); else failed(); }
+      else {
+        first.addEventListener('load', loaded, { once: true });
+        first.addEventListener('error', failed, { once: true });
+      }
+    });
+  }
+
   function wireNights() {
+    wireNightVideoButtons();
+    wireNightLoading();
+    document.querySelectorAll('[data-night-expand]').forEach(function (b) {
+      b.onclick = function () { openNightReader(b); };
+    });
     document.querySelectorAll('[data-nav]').forEach(function (b) {
       b.onclick = function () { S.view = b.getAttribute('data-nav'); render(); };
     });
@@ -2189,7 +2382,11 @@
       b.onclick = function () {
         var id = b.getAttribute('data-yt');
         var t = b.getAttribute('data-yttitle') || '';
-        b.outerHTML = ytFrame('https://www.youtube.com/watch?v=' + id, t);
+        var shell = b.closest('.night-player-shell');
+        var box = document.createElement('div');
+        box.innerHTML = ytFrame('https://www.youtube.com/watch?v=' + id, t);
+        shell.classList.add('night-ratio');
+        b.replaceWith(box.querySelector('iframe'));
       };
     });
     document.querySelectorAll('[data-nextra]').forEach(function (b) {
