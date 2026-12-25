@@ -75,7 +75,7 @@
     admTab: 'files', users: [], libOpen: false, upOpen: false,
     up: { kind: 'lec', subject: '', no: '', title: '', busy: false, err: '', msg: '' },
     usage: null, usageBusy: false, act: null, views: {}, favs: {}, myOpens: [], myUploads: [], acctBusy: false,
-    rejectFor: '', rejectWhy: '', outAsk: false, vreq: { mine: [], all: [], err: '', msg: '', busy: false },
+    rejectFor: '', rejectWhy: '', outAsk: false, blockAsk: { id: '', to: false, email: '' }, vreq: { mine: [], all: [], err: '', msg: '', busy: false },
     teachLang: 'ar', suggBusy: false, suggErr: '', suggMsg: '',
     nights: null, nightsErr: '', nightSubject: '', nightNotice: false, nightExtra: '', nightPast: '', nightPrac: ''
   };
@@ -1480,9 +1480,13 @@
             (u.created_at ? ' · اشترك ' + fmtDay(u.created_at) : '') +
             (u.blocked ? ' · موقوف' : '') + '</small></span>' +
           '<span class="vreq-btns">' +
-            '<button class="btn ghost sm" data-act="' + u.id + '">نشاط</button>' +
-            (admin ? '' : '<button class="btn ghost sm" data-block="' + u.id + '" data-to="' + (u.blocked ? '0' : '1') + '">' +
-              (u.blocked ? 'فك الإيقاف' : 'اوقف الحساب') + '</button>') +
+            (S.blockAsk && S.blockAsk.id === u.id
+              ? '<span class="hint">هل أنت متأكد؟ ' + esc(u.email || u.display_name || '') + '</span>' +
+                '<button class="btn primary sm" data-block-yes="' + u.id + '">متأكد</button>' +
+                '<button class="btn ghost sm" data-block-no="1">إلغاء</button>'
+              : '<button class="btn ghost sm" data-act="' + u.id + '">نشاط</button>' +
+                (admin ? '' : '<button class="btn ghost sm" data-block="' + u.id + '" data-to="' + (u.blocked ? '0' : '1') + '">' +
+                  (u.blocked ? 'فك الإيقاف' : 'اوقف الحساب') + '</button>')) +
           '</span>' +
         '</div>';
       }).join('') + '</div>' +
@@ -3167,15 +3171,31 @@
       b.onclick = function () { openPending(b.getAttribute('data-open')); };
     });
     document.querySelectorAll('[data-block]').forEach(function (b) {
+      b.onclick = function () {
+        /* ask first, name the account, and write nothing until he confirms */
+        var id = b.getAttribute('data-block');
+        var u = (S.users || []).filter(function (x) { return x.id === id; })[0] || {};
+        S.adm.err = ''; S.adm.msg = '';
+        S.blockAsk = { id: id, to: b.getAttribute('data-to') === '1', email: u.email || u.display_name || '' };
+        render();
+      };
+    });
+    document.querySelectorAll('[data-block-no]').forEach(function (b) {
+      b.onclick = function () { S.blockAsk = { id: '', to: false, email: '' }; render(); };
+    });
+    document.querySelectorAll('[data-block-yes]').forEach(function (b) {
       b.onclick = async function () {
-        var to = b.getAttribute('data-to') === '1';
+        var id = b.getAttribute('data-block-yes');
+        var ask = S.blockAsk || {};
+        var to = !!ask.to;
         b.disabled = true;
         S.adm.err = ''; S.adm.msg = '';
         /* one call does both halves: the profile flag the badge reads, and the real
            auth ban that keeps the account out. it is a definer function that refuses
            anyone who is not an admin, so the service key never reaches the browser. */
-        var r = await sb.rpc('admin_set_block', { target: b.getAttribute('data-block'), block: to });
+        var r = await sb.rpc('admin_set_block', { target: id, block: to });
         if (r.error) { b.disabled = false; S.adm.err = r.error.message || 'مش قادر أغيّر حالة الحساب.'; render(); return; }
+        S.blockAsk = { id: '', to: false, email: '' };
         S.adm.msg = to ? 'الحساب اتوقف.' : 'الحساب رجع يشتغل.';
         await loadAll(); render();
       };
