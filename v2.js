@@ -508,12 +508,12 @@
   /* the number only when the title actually says lecture/section/chapter/part; the old
      fallback to "the last number in the name" filed unrelated files into a lecture */
   function numStrict(f) {
-    var m = /(?:lecture|lab|section|sec|exam|chapter|ch|part)\s*[-#:]?\s*(\d+)/i.exec(String((f && f.title) || ''));
+    var m = /(?:lecture|lab|section|sec|exam|chapter|ch|part|محاضرة)\s*[-#:]?\s*(\d+)/i.exec(String((f && f.title) || ''));
     return m ? parseInt(m[1], 10) : null;
   }
   function num(f) {
     var t = String(f.title || '');
-    var m = /(?:lecture|lab|section|sec|exam|chapter|ch|part)\s*[-#:]?\s*(\d+)/i.exec(t);
+    var m = /(?:lecture|lab|section|sec|exam|chapter|ch|part|محاضرة)\s*[-#:]?\s*(\d+)/i.exec(t);
     if (m) return parseInt(m[1], 10);
     var all = t.match(/\d+/g);
     if (all && all.length) return parseInt(all[all.length - 1], 10);
@@ -815,7 +815,7 @@
       return fileLabel(first);
     }
     // a file that covers two lectures keeps both numbers on its chip
-    var m = /(?:lecture|chapter|ch)\s*(\d+)\s*(?:[&,\-\u2013]|and)\s*(\d+)/i.exec(String(g.files[0].title || ''));
+    var m = /(?:lecture|chapter|ch|محاضرة)\s*(\d+)\s*(?:[&,\-\u2013]|and)\s*(\d+)/i.exec(String(g.files[0].title || ''));
     if (m) return numWord(g) + ' ' + m[1] + '&' + m[2];
     return numWord(g) + ' ' + g.n;
   }
