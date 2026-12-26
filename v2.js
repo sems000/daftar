@@ -2422,14 +2422,17 @@
      the same plain stack the Drive summaries use. An embedded PDF comes up in Chrome as
      a grey box with an English «Open» button, which is no use to a student on a phone. */
   var NIGHT_PDF_PAGES = {
-    'nights/discretestructures/summary': 8,
-    'nights/discretestructures/past-exams-solved': 9
+    'nights/discretestructures/summary': ['nights/discretestructures/summary', 8],
+    'nights/discretestructures/past-exams-solved': ['nights/discretestructures/solved', 9],
+    'nights/entrepreneurship/summary': ['nights/entrepreneurship/summary', 6],
+    'files/entrepreneurship-question-bank': ['nights/entrepreneurship/questions', 32],
+    'nights/entrepreneurship/past-exams': ['nights/entrepreneurship/past-exams', 17]
   };
   function pdfPagesFor(url) {
-    var m = /^https?:\/\/[^/]+\/yalla-nzaker\/(nights\/[A-Za-z0-9._\/-]+)\.pdf(\?|#|$)/i.exec(String(url || ''));
+    var m = /^https?:\/\/[^/]+\/yalla-nzaker\/((?:nights|files)\/[A-Za-z0-9._\/-]+)\.pdf(\?|#|$)/i.exec(String(url || ''));
     if (!m) return null;
-    var base = m[1], n = NIGHT_PDF_PAGES[base];
-    return n ? [base, n] : null;
+    var hit = NIGHT_PDF_PAGES[m[1]];
+    return hit ? [hit[0], hit[1]] : null;
   }
   function pagesWrap(base, count) {
     return '<div class="night-viewer-wrap"><div class="night-viewer">' + pageStack(base, count) + '</div>' +
