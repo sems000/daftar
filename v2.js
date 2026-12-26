@@ -128,7 +128,7 @@
     usage: null, usageBusy: false, act: null, views: {}, favs: {}, myOpens: [], myUploads: [], acctBusy: false,
     rejectFor: '', rejectWhy: '', outAsk: false, blockAsk: { id: '', to: false, email: '' }, vreq: { mine: [], all: [], err: '', msg: '', busy: false },
     teachLang: 'ar', suggBusy: false, suggErr: '', suggMsg: '',
-    nights: null, nightsErr: '', nightSubject: '', nightNotice: false, nightExtra: '', nightPast: '', nightPrac: ''
+    nights: null, nightsErr: '', nightSubject: '', nightNotice: false, nightExtra: '', nightPast: '', nightPrac: '', nightBanksol: ''
   };
   /* Drive read directly from the folder, so a file he drops in shows up on load.
      The key is restricted to this origin and to the Drive API. */
@@ -2587,7 +2587,6 @@
     }
     if (String(url || '').trim()) {
       var isFolder = /\/folders\//.test(String(url));
-      if (!isFolder && /\.pdf(\?|#|$)/i.test(String(url))) return pdfBlock(label, url, aid);
       return nightCard(label, url, note, isFolder ? 'افتح الفولدر' : 'افتح في تاب');
     }
     return '';
@@ -2884,9 +2883,8 @@
     var chosenPages = (!cid && !isFolder) ? pdfPagesFor(chosen.url) : null;
     var body = (cid && !isFolder) ? '<div class="night-viewer-wrap">' + driveFrame(cid, chosen.label) + expandFileButton() + '</div>'
       : (chosenPages ? pagesWrap(chosenPages[0], chosenPages[1])
-      : (!isFolder && /\.pdf(\?|#|$)/i.test(String(chosen.url || '')) ? '<div class="night-viewer-wrap">' + pdfFrame(chosen.url, chosen.label) + expandFileButton() + '</div>'
-      : (ytId(chosen.url) ? ytFrame(chosen.url, chosen.label) : (isVideoFile(chosen.url) ? fileVideo(chosen.url, chosen.label) : nightCard('', chosen.url, '', 'افتح')))));
-    return '<div class="night-block"' + (key === 'past' ? ' id="blk-exams"' : (key === 'prac' ? ' id="blk-prac"' : '')) + '><div class="night-block-head"><b>' + esc(label) + '</b>' +
+      : (ytId(chosen.url) ? ytFrame(chosen.url, chosen.label) : (isVideoFile(chosen.url) ? fileVideo(chosen.url, chosen.label) : nightCard('', chosen.url, '', 'افتح'))));
+    return '<div class="night-block"' + (key === 'past' ? ' id="blk-exams"' : (key === 'prac' ? ' id="blk-prac"' : (key === 'banksol' ? ' id="blk-banksol"' : ''))) + '><div class="night-block-head"><b>' + esc(label) + '</b>' +
       (String(chosen.url || '').trim() ? '<a class="btn ghost sm night-open" href="' + esc(chosen.url) + '" target="_blank" rel="noopener">افتح في تاب</a>' : '') + '</div>' +
       (list.length > 1 ? '<div class="chips night-extras">' + list.map(function (e, i) {
         return '<button class="chip" data-nset="' + key + '" data-nidx="' + i + '" aria-pressed="' +
@@ -2908,6 +2906,7 @@
     if (qid && NIGHT_PAGES[bid]) newBankName += ' · ' + NIGHT_PAGES[bid][1] + ' صفحة';
     if (qid) items.push(['blk-q', bankName]);
     if (cur.bank_url) items.push(['blk-bank', newBankName]);
+    if ((cur.bank_solutions_parts || []).length) items.push(['blk-banksol', 'حل البنك']);
     if ((cur.past_exams || []).length) items.push(['blk-exams', 'امتحانات']);
     if ((cur.solution_parts || []).length || String(cur.solution_url || '').trim()) items.push(['blk-sol', 'فيديو الحل']);
     if (cur.notebooklm_url) items.push(['blk-nb', 'النوتبوك']);
@@ -2990,6 +2989,7 @@
           ? '<div class="night-block" id="blk-banksol"><div class="night-block-head"><b>فيديو حل بنك الأسئلة</b></div>' +
             fileVideo(cur.bank_solutions_url, 'فيديو حل بنك الأسئلة · ' + name) + '</div>'
           : (cur.bank_solutions_url ? nightFile('حل بنك الأسئلة', cur.bank_solutions_url, '', 'blk-banksol') : '')) +
+        nightSet('حل بنك الأسئلة', cur.bank_solutions_parts, 'banksol', S.nightBanksol) +
         nightSet('امتحانات سابقة', cur.past_exams, 'past', S.nightPast) +
         (sol ? '<div class="night-block" id="blk-sol"><div class="night-block-head"><b>' + esc(solLabel) + '</b></div>' + sol +
                ((cur.solution_parts || []).length && String(cur.solution_url || '').trim()
@@ -3169,7 +3169,7 @@
     var on = document.getElementById('open-nights');
     if (on) on.onclick = function () { S.view = 'nights'; render(); };
     document.querySelectorAll('[data-nsub]').forEach(function (b) {
-      b.onclick = function () { S.nightSubject = b.getAttribute('data-nsub'); S.nightExtra = ''; S.nightPast = ''; S.nightPrac = ''; render(); };
+      b.onclick = function () { S.nightSubject = b.getAttribute('data-nsub'); S.nightExtra = ''; S.nightPast = ''; S.nightPrac = ''; S.nightBanksol = ''; render(); };
     });
     document.querySelectorAll('[data-jump]').forEach(function (b) {
       b.onclick = function () {
@@ -3203,6 +3203,7 @@
       b.onclick = function () {
         var k = b.getAttribute('data-nset'), i = b.getAttribute('data-nidx');
         if (k === 'past') S.nightPast = (S.nightPast === i) ? '' : i;
+        else if (k === 'banksol') S.nightBanksol = (S.nightBanksol === i) ? '' : i;
         else S.nightPrac = (S.nightPrac === i) ? '' : i;
         render();
       };
