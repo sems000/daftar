@@ -2418,6 +2418,25 @@
     }
     return out + '</div>';
   }
+  /* A PDF we host under /nights/ is rendered to page images at build time and drawn as
+     the same plain stack the Drive summaries use. An embedded PDF comes up in Chrome as
+     a grey box with an English «Open» button, which is no use to a student on a phone. */
+  var NIGHT_PDF_PAGES = {
+    'nights/discretestructures/summary': 8,
+    'nights/discretestructures/past-exams-solved': 9
+  };
+  function pdfPagesFor(url) {
+    var m = /^https?:\/\/[^/]+\/yalla-nzaker\/(nights\/[A-Za-z0-9._\/-]+)\.pdf(\?|#|$)/i.exec(String(url || ''));
+    if (!m) return null;
+    var base = m[1], n = NIGHT_PDF_PAGES[base];
+    return n ? [base, n] : null;
+  }
+  function pagesWrap(base, count) {
+    return '<div class="night-viewer-wrap"><div class="night-viewer">' + pageStack(base, count) + '</div>' +
+      '<div class="night-page-loading" role="status"><span class="night-page-spinner" aria-hidden="true"></span><span>بحمّل الصفحة</span></div>' +
+      expandFileButton() + '</div>';
+  }
+
   function expandButton(attr, label) {
     return '<button type="button" class="night-expand" ' + attr + ' aria-label="' + label + '" title="' + label + '">' +
       '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg></button>';
@@ -2551,13 +2570,11 @@
   function nightFile(label, url, note, anchor) {
     var id = driveIdOf(url);
     var aid = anchor ? ' id="' + esc(anchor) + '"' : '';
-    var local = id && NIGHT_PAGES[id];
+    var local = (id && NIGHT_PAGES[id]) || (!/\/folders\//.test(String(url || '')) && pdfPagesFor(url));
     if (local) {
       return '<div class="night-block"' + aid + '><div class="night-block-head"><b>' + esc(label) +
         ' <span class="night-count">— ' + local[1] + ' صفحة</span></b></div>' +
-        '<div class="night-viewer-wrap"><div class="night-viewer">' + pageStack(local[0], local[1]) + '</div>' +
-        '<div class="night-page-loading" role="status"><span class="night-page-spinner" aria-hidden="true"></span><span>بحمّل الصفحة</span></div>' +
-        expandFileButton() + '</div>' +
+        pagesWrap(local[0], local[1]) +
         '<a class="btn ghost sm night-open" href="' + esc(url) + '" target="_blank" rel="noopener">افتح في تاب</a></div>';
     }
     if (id) {
@@ -2861,9 +2878,11 @@
     var chosen = list.filter(function (e, i) { return String(i) === pick; })[0] || list[0];
     var cid = driveIdOf(chosen.url);
     var isFolder = /\/folders\//.test(String(chosen.url || ''));
+    var chosenPages = (!cid && !isFolder) ? pdfPagesFor(chosen.url) : null;
     var body = (cid && !isFolder) ? '<div class="night-viewer-wrap">' + driveFrame(cid, chosen.label) + expandFileButton() + '</div>'
+      : (chosenPages ? pagesWrap(chosenPages[0], chosenPages[1])
       : (!isFolder && /\.pdf(\?|#|$)/i.test(String(chosen.url || '')) ? '<div class="night-viewer-wrap">' + pdfFrame(chosen.url, chosen.label) + expandFileButton() + '</div>'
-      : (ytId(chosen.url) ? ytFrame(chosen.url, chosen.label) : (isVideoFile(chosen.url) ? fileVideo(chosen.url, chosen.label) : nightCard('', chosen.url, '', 'افتح'))));
+      : (ytId(chosen.url) ? ytFrame(chosen.url, chosen.label) : (isVideoFile(chosen.url) ? fileVideo(chosen.url, chosen.label) : nightCard('', chosen.url, '', 'افتح')))));
     return '<div class="night-block"' + (key === 'past' ? ' id="blk-exams"' : (key === 'prac' ? ' id="blk-prac"' : '')) + '><div class="night-block-head"><b>' + esc(label) + '</b>' +
       (String(chosen.url || '').trim() ? '<a class="btn ghost sm night-open" href="' + esc(chosen.url) + '" target="_blank" rel="noopener">افتح في تاب</a>' : '') + '</div>' +
       (list.length > 1 ? '<div class="chips night-extras">' + list.map(function (e, i) {
