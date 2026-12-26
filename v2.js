@@ -2978,9 +2978,20 @@
     var cid = driveIdOf(chosen.url);
     var isFolder = /\/folders\//.test(String(chosen.url || ''));
     var chosenPages = (!cid && !isFolder) ? pdfPagesFor(chosen.url) : null;
+    /* a set video that carries chapters has to go through the sequential player: that is
+       the only player on the page that draws the chapter strip, so a bank video with
+       nine sections would otherwise play as a plain rectangle with no way to jump */
+    var setChapters = isVideoFile(chosen.url)
+      ? ((chosen.chapters && chosen.chapters.length) ? chosen.chapters : parseChapters(extParts(chosen.url).chapters))
+      : [];
     var body = (cid && !isFolder) ? '<div class="night-viewer-wrap">' + driveFrame(cid, chosen.label) + expandFileButton() + '</div>'
       : (chosenPages ? pagesWrap(chosenPages[0], chosenPages[1])
-      : (ytId(chosen.url) ? ytFrame(chosen.url, chosen.label) : (isVideoFile(chosen.url) ? fileVideo(chosen.url, chosen.label) : nightCard('', chosen.url, '', 'افتح'))));
+      : (ytId(chosen.url) ? ytFrame(chosen.url, chosen.label)
+      : (isVideoFile(chosen.url)
+          ? (setChapters.length
+              ? seqPlayerHTML([{ url: chosen.url, dur: chosen.dur, poster: chosen.poster, light: chosen.light, chapters: setChapters }], chosen.label || label, key)
+              : fileVideo(chosen.url, chosen.label))
+          : nightCard('', chosen.url, '', 'افتح'))));
     return '<div class="night-block"' + (key === 'past' ? ' id="blk-exams"' : (key === 'prac' ? ' id="blk-prac"' : (key === 'banksol' ? ' id="blk-banksol"' : ''))) + '><div class="night-block-head"><b>' + esc(label) + '</b>' +
       (String(chosen.url || '').trim() ? '<a class="btn ghost sm night-open" href="' + esc(chosen.url) + '" target="_blank" rel="noopener">افتح في تاب</a>' : '') + '</div>' +
       (list.length > 1 ? '<div class="chips night-extras">' + list.map(function (e, i) {
@@ -3333,6 +3344,7 @@
       var cur0 = (S.nights || []).filter(function (r) { return r.subject_key === (S.nightSubject || ((S.nights || [])[0] || {}).subject_key); })[0];
       if (cur0 && (cur0.review_parts || []).length) wireSeqPlayer(cur0.review_parts, 'rev', { kind: 'review', subject_key: cur0.subject_key });
       if (cur0 && (cur0.solution_parts || []).length) wireSeqPlayer(cur0.solution_parts, 'sol', { kind: 'solution', subject_key: cur0.subject_key });
+      if (cur0 && (cur0.bank_solutions_parts || []).length) wireSeqPlayer(cur0.bank_solutions_parts, 'banksol', { kind: 'banksol', subject_key: cur0.subject_key });
     }
     document.querySelectorAll('[data-ayear]').forEach(function (b) {
       b.onclick = function () { S.adminYear = b.getAttribute('data-ayear') || ''; render(); };
