@@ -118,7 +118,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213320';
+  var BUILD = '1798213330';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -801,6 +801,13 @@
     if (base && !looksLikeId(base)) return base;
     return '';
   }
+  /* The word a subject uses for a numbered lecture comes from its own titles: a subject
+     whose files say "Chapter 3" gets Chapter chips, everything else keeps Lecture. No
+     second list to keep in step with the library. */
+  function numWord(g) {
+    var t = String((g && g.files && g.files[0] && g.files[0].title) || '');
+    return /(^|\W)(chapter|ch)\s*\d/i.test(t) ? 'Chapter' : 'Lecture';
+  }
   function chipLabel(g) {
     var first = g.files[0] || {};
     if (typeof g.n !== 'number' || g.n >= 9999) {
@@ -809,8 +816,8 @@
     }
     // a file that covers two lectures keeps both numbers on its chip
     var m = /(?:lecture|chapter|ch)\s*(\d+)\s*(?:[&,\-\u2013]|and)\s*(\d+)/i.exec(String(g.files[0].title || ''));
-    if (m) return 'Lecture ' + m[1] + '&' + m[2];
-    return 'Lecture ' + g.n;
+    if (m) return numWord(g) + ' ' + m[1] + '&' + m[2];
+    return numWord(g) + ' ' + g.n;
   }
   function externalUrl(f) {
     if (!f) return null;
