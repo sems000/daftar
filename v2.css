@@ -603,3 +603,16 @@ html.night-reader-open{overflow:hidden}
 .seq-chap{font-size:.78rem}
 .seq-chap .ct{opacity:.72;font-variant-numeric:tabular-nums}
 .seq-resume{margin:.45rem 0 0}
+
+/* ---------- ليالي الامتحان: مقاسات اللمس والوضوح على الموبايل ----------
+   «افتح في تاب» و«افتح الفولدر» كانوا 31px برمادي فاتح، وأصغر من إن الطالب
+   يدوس عليهم بمصبعه. المهم منهم بقى 44px وبحبر غامق، والشرائح 40px. */
+.nights-page .night-block-head .btn,
+.nights-page .night-card .btn,
+.nights-page .night-open{min-height:44px;padding:.55rem .95rem;color:var(--ink);font-weight:600;border-color:#b9c6cc}
+.nights-page .night-block-head .btn.primary,
+.nights-page .night-card .btn.primary{color:#fff}
+.nights-page .night-block-head b{min-width:0;overflow-wrap:anywhere}
+.nights-page .jump-bar .chip,
+.nights-page .night-extras .chip{min-height:40px;padding:.45rem .8rem}
+.night-card{display:flex;flex-direction:column;gap:.35rem}
