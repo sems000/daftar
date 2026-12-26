@@ -118,7 +118,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213251';
+  var BUILD = '1798213252';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -2672,7 +2672,8 @@
     }
     var key = S.nightSubject || rows[0].subject_key;
     var cur = rows.filter(function (r) { return r.subject_key === key; })[0] || rows[0];
-    var name = cur.subject_ar || cur.subject_key;
+    /* second year reads in English here too; year one keeps its Arabic name */
+    var name = String(cur.academic_year) === '2' ? subjLabel(cur.subject_ar || cur.subject_key) : (cur.subject_ar || cur.subject_key);
     var revDrive = driveIdOf(cur.youtube_url);
 
     /* ١) فيديو ملخص شرح المادة، وبعده المراجعة الشاملة لو موجودة */
