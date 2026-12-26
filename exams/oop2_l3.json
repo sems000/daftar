@@ -44,6 +44,50 @@
    ],
    "answer": 0,
    "explain": "الكائن const بيتنادى عليه الدوال الـ const بس، لأن أي دالة غير const ممكن تعدل."
+  },
+  {
+   "q": "Which constructor is called by: Circle c;",
+   "options": [
+    "copy constructor",
+    "default constructor",
+    "parameterized constructor",
+    "destructor"
+   ],
+   "answer": 1,
+   "explain": "بدون أقواس ولا باراميترز، بيتنادى الكونستراكتور الافتراضي."
+  },
+  {
+   "q": "Constructor overloading is resolved by:",
+   "options": [
+    "the return type",
+    "the number and types of parameters",
+    "the constructor name",
+    "the object name"
+   ],
+   "answer": 1,
+   "explain": "الفرق بين الكونستراكتورز في عدد ونوع الباراميترز، لأن نوع الإرجاع مش موجود أصلًا."
+  },
+  {
+   "q": "An initializer list is written:",
+   "options": [
+    "inside the constructor body",
+    "between the parameter list and the body, after a colon",
+    "before the class name",
+    "in a separate file"
+   ],
+   "answer": 1,
+   "explain": "الشكل: Circle(int r) : radius(r) { } — بعد النقطتين وقبل الجسم."
+  },
+  {
+   "q": "A friend function:",
+   "options": [
+    "is a member of the class",
+    "can access private members but is not a member",
+    "must be static",
+    "is inherited by derived classes"
+   ],
+   "answer": 1,
+   "explain": "الصديق مش عضو، لكن ليه وصول للبرايفت، ومش بيتورث."
   }
  ]
 }

@@ -44,6 +44,50 @@
    ],
    "answer": 1,
    "explain": "من غير virtual بيتنادى ديستراكتور الأساس بس، وذاكرة المشتق بتتسرب."
+  },
+  {
+   "q": "A virtual function is declared using the keyword:",
+   "options": [
+    "override",
+    "virtual",
+    "abstract",
+    "friend"
+   ],
+   "answer": 1,
+   "explain": "virtual في الأساس، و override في المشتق للتحقق فقط."
+  },
+  {
+   "q": "Calling a virtual function through a base class reference:",
+   "options": [
+    "always calls the base version",
+    "calls the version of the actual object type",
+    "is a compile error",
+    "calls both"
+   ],
+   "answer": 1,
+   "explain": "المرجع زي المؤشر: الارتباط المتأخر بيختار نسخة النوع الحقيقي."
+  },
+  {
+   "q": "An abstract class is one that:",
+   "options": [
+    "has no members",
+    "has at least one pure virtual function",
+    "cannot have constructors",
+    "has only static members"
+   ],
+   "answer": 1,
+   "explain": "وجود دالة خالصة واحدة (= 0) بيخلي الكلاس مجرد."
+  },
+  {
+   "q": "Object slicing happens when:",
+   "options": [
+    "a derived object is copied into a base object by value",
+    "a base pointer points to a derived object",
+    "a virtual function is called",
+    "a class has a virtual destructor"
+   ],
+   "answer": 0,
+   "explain": "النسخ بالقيمة بيقطع جزء المشتق، فبيبقى كائن أساس بالكامل."
   }
  ]
 }

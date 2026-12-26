@@ -44,6 +44,50 @@
    ],
    "answer": 1,
    "explain": "بينسخ كل عضو زي ما هو، فلو فيه مؤشر بيبقى الكائنين بيشاوروا على نفس الذاكرة."
+  },
+  {
+   "q": "Which is true about destructors?",
+   "options": [
+    "They can be overloaded",
+    "They take no parameters and have no return type",
+    "They must be called manually",
+    "They return void"
+   ],
+   "answer": 1,
+   "explain": "الديستراكتور ملوش باراميترز ولا نوع إرجاع، ومينفعش يتحمل بأكثر من نسخة."
+  },
+  {
+   "q": "A static member function:",
+   "options": [
+    "has a this pointer",
+    "has no this pointer and can access only static members",
+    "can modify any object",
+    "must be called on an object"
+   ],
+   "answer": 1,
+   "explain": "دوال ستاتيك مش ليها this، فبتوصل للأعضاء الستاتيك بس."
+  },
+  {
+   "q": "The default copy constructor copies:",
+   "options": [
+    "nothing",
+    "each member as it is",
+    "only public members",
+    "only static members"
+   ],
+   "answer": 1,
+   "explain": "بينسخ كل عضو زي ما هو (shallow)، وده خطر مع المؤشرات."
+  },
+  {
+   "q": "If a class has a pointer member and a destructor that frees it, copying an object by default causes:",
+   "options": [
+    "no problem",
+    "two objects sharing the same memory, then double free",
+    "a compile error",
+    "automatic deep copy"
+   ],
+   "answer": 1,
+   "explain": "النسخ الافتراضي بينسخ المؤشر نفسه، فالذاكرة مشتركة والتحرير بيحصل مرتين."
   }
  ]
 }

@@ -44,6 +44,50 @@
    ],
    "answer": 1,
    "explain": "الطرف الشمال cout مش من كلاسك، فمينفعش يكون الكائن اللي بينادي، فلازم دالة صديق."
+  },
+  {
+   "q": "Overloading operator[] as a member function takes:",
+   "options": [
+    "no parameter",
+    "one parameter",
+    "two parameters",
+    "three parameters"
+   ],
+   "answer": 1,
+   "explain": "الأقواس المربعة معامل ثنائي، فدالة عضو بتاخد باراميتر واحد (الاندكس)."
+  },
+  {
+   "q": "An operator function that returns a reference allows:",
+   "options": [
+    "chaining and assignment",
+    "faster compilation",
+    "automatic overloading",
+    "nothing"
+   ],
+   "answer": 0,
+   "explain": "المرجع بيسمح بالسلسلة (a=b=c) وبالتعديل على الكائن الأصلي."
+  },
+  {
+   "q": "Overloading operator== should usually return:",
+   "options": [
+    "void",
+    "bool",
+    "int",
+    "the object itself"
+   ],
+   "answer": 1,
+   "explain": "المقارنة بترجع bool، والقيمة بتعتمد على مقارنة الأعضاء."
+  },
+  {
+   "q": "A conversion constructor is one that:",
+   "options": [
+    "takes no arguments",
+    "takes one argument of another type",
+    "returns another type",
+    "is a friend"
+   ],
+   "answer": 1,
+   "explain": "بياخد نوع واحد فبيسمح بتحويل ضمني من النوع ده للكلاس، و explicit بيمنعه."
   }
  ]
 }

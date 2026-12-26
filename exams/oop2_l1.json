@@ -44,6 +44,50 @@
    ],
    "answer": 1,
    "explain": "ده أكبر عيب للبرمجة الإجرائية: تغيير شكل البيانات بيكسر دوال كتير، عشان كده الشيئية بتغلّف البيانات."
+  },
+  {
+   "q": "Which statement about pointers is correct?",
+   "options": [
+    "A pointer stores the value of a variable",
+    "A pointer stores the address of a variable",
+    "A pointer cannot point to an object",
+    "A pointer must be const"
+   ],
+   "answer": 1,
+   "explain": "المؤشر بيخزن عنوان متغير في الذاكرة، والوصول للقيمة بيبقى بـ *."
+  },
+  {
+   "q": "Passing an argument by reference means:",
+   "options": [
+    "the function gets a copy",
+    "the function works on the original variable",
+    "the function cannot modify it",
+    "the argument must be const"
+   ],
+   "answer": 1,
+   "explain": "التمرير بالمرجع بيخلي الدالة تشتغل على المتغير الأصلي نفسه، فأي تعديل بيظهر بره."
+  },
+  {
+   "q": "An array name in C++ is:",
+   "options": [
+    "a copy of the first element",
+    "a pointer to the first element",
+    "a constant integer",
+    "a function"
+   ],
+   "answer": 1,
+   "explain": "اسم المصفوفة بيتحول لمؤشر لأول عنصر، وعشان كده بيتبعت للدوال كمؤشر."
+  },
+  {
+   "q": "What is the output of: int a[3]={1,2,3}; cout << *(a+1);",
+   "options": [
+    "1",
+    "2",
+    "3",
+    "address of a"
+   ],
+   "answer": 1,
+   "explain": "*(a+1) بتعني العنصر اللي بعد الأول، يعني 2."
   }
  ]
 }

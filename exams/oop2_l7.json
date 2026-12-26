@@ -44,6 +44,50 @@
    ],
    "answer": 1,
    "explain": "virtual public A بيخلي نسخة واحدة مشتركة من A، فالوصول بيبقى غير غامض."
+  },
+  {
+   "q": "With protected inheritance, public members of the base become:",
+   "options": [
+    "public",
+    "protected",
+    "private",
+    "inaccessible"
+   ],
+   "answer": 1,
+   "explain": "في الوراثة البروتكتد: public و protected بيبقوا protected في الابن."
+  },
+  {
+   "q": "With private inheritance, public members of the base become:",
+   "options": [
+    "public",
+    "protected",
+    "private",
+    "inaccessible"
+   ],
+   "answer": 2,
+   "explain": "في الوراثة البرايفت كل حاجة بتبقى private في الابن."
+  },
+  {
+   "q": "The order of destructor calls in inheritance is:",
+   "options": [
+    "base then derived",
+    "derived then base",
+    "same as construction",
+    "random"
+   ],
+   "answer": 1,
+   "explain": "الهدم عكس البناء: المشتق الأول ثم الأساس."
+  },
+  {
+   "q": "Multiple inheritance can cause ambiguity when:",
+   "options": [
+    "two base classes have members with the same name",
+    "the base has a constructor",
+    "the derived has a destructor",
+    "the class is abstract"
+   ],
+   "answer": 0,
+   "explain": "لما أكتر من أساس فيهم نفس الاسم، الوصول بيبقى غامض ولازم تحدد المسار أو تستخدم virtual base."
   }
  ]
 }

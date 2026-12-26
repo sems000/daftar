@@ -44,6 +44,50 @@
    ],
    "answer": 1,
    "explain": "عدد المعاملات والأولوية والترابط ثابتة، انت بس بتحدد المعنى لنوعك."
+  },
+  {
+   "q": "Which operator must be a member function?",
+   "options": [
+    "operator+",
+    "operator=",
+    "operator<<",
+    "operator=="
+   ],
+   "answer": 1,
+   "explain": "أوبربتور الإسناد = لازم يكون دالة عضو، مش صديق."
+  },
+  {
+   "q": "In operator=, freeing the old memory before allocating new one requires:",
+   "options": [
+    "no check",
+    "a self-assignment check",
+    "a static check",
+    "a virtual function"
+   ],
+   "answer": 1,
+   "explain": "لو الكائن بيتسند لنفسه، تحرير الذاكرة الأول بيخلي النسخ من ذاكرة متحررة."
+  },
+  {
+   "q": "Operator overloading is resolved:",
+   "options": [
+    "at run time",
+    "at compile time",
+    "by the linker",
+    "by the operating system"
+   ],
+   "answer": 1,
+   "explain": "اختيار الدالة بيحصل وقت الترجمة حسب أنواع المعاملات."
+  },
+  {
+   "q": "The prefix operator++ returns:",
+   "options": [
+    "void",
+    "a copy of the object before increment",
+    "a reference to the object after increment",
+    "an int"
+   ],
+   "answer": 2,
+   "explain": "البادئة بتزود الأول وبترجع مرجع للكائن نفسه، واللاحقة بترجع نسخة قديمة."
   }
  ]
 }

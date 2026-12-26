@@ -44,6 +44,50 @@
    ],
    "answer": 1,
    "explain": "التغليف: البيانات والدوال في وحدة واحدة، والوصول للبيانات من خلال الدوال بس."
+  },
+  {
+   "q": "A member function defined inside the class body is:",
+   "options": [
+    "treated as inline",
+    "automatically static",
+    "automatically virtual",
+    "not allowed"
+   ],
+   "answer": 0,
+   "explain": "الدالة المعرفة جوه الكلاس بتتعامل كإنها inline، وده بيقلل تكلفة النداء."
+  },
+  {
+   "q": "Which is a valid way to define a member function outside the class?",
+   "options": [
+    "void setX(int x) { }",
+    "void Circle::setX(int x) { }",
+    "Circle.setX(int x) { }",
+    "void Circle->setX(int x) { }"
+   ],
+   "answer": 1,
+   "explain": "التعريف بره لازم يكون باسم الكلاس وبعده :: (scope resolution)."
+  },
+  {
+   "q": "How many copies of a non-static data member exist for 3 objects?",
+   "options": [
+    "one",
+    "three",
+    "zero",
+    "depends on the constructor"
+   ],
+   "answer": 1,
+   "explain": "كل كائن ليه نسخته الخاصة من الأعضاء غير الستاتيك."
+  },
+  {
+   "q": "A const object can call:",
+   "options": [
+    "any member function",
+    "only const member functions",
+    "only static functions",
+    "no functions"
+   ],
+   "answer": 1,
+   "explain": "الكائن const بيتنادى عليه الدوال الـ const بس، لأن غيرها ممكن يعدل."
   }
  ]
 }
