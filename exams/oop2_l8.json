@@ -1,0 +1,49 @@
+{
+ "lecture": "Lecture 8 — Polymorphism & virtual functions",
+ "questions": [
+  {
+   "q": "A virtual function is resolved at:",
+   "options": [
+    "compile time",
+    "run time based on the actual object type",
+    "link time",
+    "preprocessing time"
+   ],
+   "answer": 1,
+   "explain": "الفيرتشوال بيعمل ارتباط متأخر، فبيتنفذ حسب نوع الكائن الحقيقي مش نوع المؤشر."
+  },
+  {
+   "q": "A pure virtual function is declared as:",
+   "options": [
+    "virtual void f() {}",
+    "virtual void f() = 0;",
+    "void f() = 0;",
+    "virtual void f();"
+   ],
+   "answer": 1,
+   "explain": "علامة = 0 بتخليها خالصة، والكلاس اللي فيها بيبقى مجرد ومينفعش تعمل منه كائن."
+  },
+  {
+   "q": "A class with at least one pure virtual function is:",
+   "options": [
+    "a friend class",
+    "an abstract class",
+    "a static class",
+    "a template class"
+   ],
+   "answer": 1,
+   "explain": "أي كلاس فيه دالة خالصة بيبقى مجرد، ومينفعش يتعمل منه كائن مباشرة."
+  },
+  {
+   "q": "A destructor should be virtual when:",
+   "options": [
+    "the class has static members",
+    "objects are deleted through a base class pointer",
+    "the class has no data",
+    "the class is abstract only"
+   ],
+   "answer": 1,
+   "explain": "من غير virtual بيتنادى ديستراكتور الأساس بس، وذاكرة المشتق بتتسرب."
+  }
+ ]
+}

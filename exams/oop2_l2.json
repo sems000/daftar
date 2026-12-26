@@ -1,0 +1,49 @@
+{
+ "lecture": "Lecture 2 — Classes and Objects",
+ "questions": [
+  {
+   "q": "Inside a class, members declared without any access specifier are:",
+   "options": [
+    "public",
+    "private",
+    "protected",
+    "read-only"
+   ],
+   "answer": 1,
+   "explain": "الافتراضي في class هو private، وفي struct هو public."
+  },
+  {
+   "q": "An object is:",
+   "options": [
+    "a copy of the source file",
+    "an instance of a class",
+    "a function of a class",
+    "a header file"
+   ],
+   "answer": 1,
+   "explain": "الكلاس تصميم، والكائن نسخة حقيقية بتاخد مكانها في الذاكرة."
+  },
+  {
+   "q": "What is the operator used to call a member function through a pointer to an object?",
+   "options": [
+    ".",
+    "->",
+    "::",
+    "*"
+   ],
+   "answer": 1,
+   "explain": "ptr->f() اختصار لـ (*ptr).f(). والنقطتين :: للكلاس أو النيم سبيس."
+  },
+  {
+   "q": "Encapsulation means:",
+   "options": [
+    "deriving a class from another",
+    "grouping data and functions and hiding the data",
+    "calling the same function with different names",
+    "creating many objects"
+   ],
+   "answer": 1,
+   "explain": "التغليف: البيانات والدوال في وحدة واحدة، والوصول للبيانات من خلال الدوال بس."
+  }
+ ]
+}

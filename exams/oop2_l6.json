@@ -1,0 +1,49 @@
+{
+ "lecture": "Lecture 6 — Operator Overloading (deep copy)",
+ "questions": [
+  {
+   "q": "The rule of three says that if a class needs a destructor it usually also needs:",
+   "options": [
+    "a copy constructor and an assignment operator",
+    "a virtual function",
+    "a static member",
+    "a friend class"
+   ],
+   "answer": 0,
+   "explain": "التلاتة بيتعاملوا مع نفس المؤشر: ديستراكتور، كوبي كونستراكتور، وأوبربتور إسناد."
+  },
+  {
+   "q": "An assignment operator should return:",
+   "options": [
+    "void",
+    "a copy of the object by value",
+    "a reference to the object",
+    "an int"
+   ],
+   "answer": 2,
+   "explain": "بيرجع *this بالمرجع عشان يسمح بالسلسلة a = b = c."
+  },
+  {
+   "q": "Self-assignment check in operator= prevents:",
+   "options": [
+    "memory leak only",
+    "deleting the object's own data before copying it",
+    "compiler errors",
+    "copying const members"
+   ],
+   "answer": 1,
+   "explain": "من غير الفحص، بتحرر الذاكرة القديمة وبعدها بتنسخ منها وهي متحررة."
+  },
+  {
+   "q": "Operator overloading cannot change:",
+   "options": [
+    "the meaning of an operator for a user type",
+    "the number of operands and precedence",
+    "the return type",
+    "the parameters"
+   ],
+   "answer": 1,
+   "explain": "عدد المعاملات والأولوية والترابط ثابتة، انت بس بتحدد المعنى لنوعك."
+  }
+ ]
+}

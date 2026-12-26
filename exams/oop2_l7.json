@@ -1,0 +1,49 @@
+{
+ "lecture": "Lecture 7 — Inheritance",
+ "questions": [
+  {
+   "q": "With public inheritance, a public member of the base becomes:",
+   "options": [
+    "private in the derived",
+    "public in the derived",
+    "protected in the derived",
+    "inaccessible"
+   ],
+   "answer": 1,
+   "explain": "في الوراثة البابليك: public يفضل public، و protected يفضل protected."
+  },
+  {
+   "q": "A private member of the base class is:",
+   "options": [
+    "inherited as private",
+    "inherited as protected",
+    "not accessible in the derived class",
+    "public in the derived"
+   ],
+   "answer": 2,
+   "explain": "البرايفت مش متاح للابن في أي نوع وراثة، والحل protected أو دالة عامة."
+  },
+  {
+   "q": "Which is NOT inherited?",
+   "options": [
+    "public member functions",
+    "protected data members",
+    "constructors",
+    "static members"
+   ],
+   "answer": 2,
+   "explain": "الكونستراكتور والديستراكتور وأوبربتور الإسناد الافتراضي ودوال الصديق مش بيتورثوا."
+  },
+  {
+   "q": "The diamond problem is solved by:",
+   "options": [
+    "multiple inheritance",
+    "virtual base classes",
+    "friend classes",
+    "static members"
+   ],
+   "answer": 1,
+   "explain": "virtual public A بيخلي نسخة واحدة مشتركة من A، فالوصول بيبقى غير غامض."
+  }
+ ]
+}

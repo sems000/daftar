@@ -1,0 +1,49 @@
+{
+ "lecture": "Lecture 1 — Introduction, structs & pointers",
+ "questions": [
+  {
+   "q": "Which of the following is NOT a feature of object-oriented programming?",
+   "options": [
+    "Encapsulation",
+    "Inheritance",
+    "Polymorphism",
+    "Sequential execution of statements"
+   ],
+   "answer": 3,
+   "explain": "التنفيذ المتسلسل خاصية عامة في البرامج، مش من خصائص الشيئية. الخصائص: تغليف، وراثة، تعدد أشكال، تجريد."
+  },
+  {
+   "q": "A struct in C++ differs from a class mainly because:",
+   "options": [
+    "struct cannot have member functions",
+    "struct members are public by default",
+    "struct cannot inherit",
+    "struct cannot have constructors"
+   ],
+   "answer": 1,
+   "explain": "في C++ الفرق الأساسي هو الوصول الافتراضي: public في struct و private في class، والباقي شغال في الاتنين."
+  },
+  {
+   "q": "What does ADT stand for in OOP?",
+   "options": [
+    "Automatic Data Transfer",
+    "Abstract Data Type",
+    "Advanced Derived Template",
+    "Array Data Table"
+   ],
+   "answer": 1,
+   "explain": "النوع المجرد: البيانات والعمليات عليها من غير ما تحدد التنفيذ الداخلي."
+  },
+  {
+   "q": "In procedural programming, if a data structure changes:",
+   "options": [
+    "only one function changes",
+    "many functions that use it must change",
+    "nothing changes",
+    "the program recompiles itself"
+   ],
+   "answer": 1,
+   "explain": "ده أكبر عيب للبرمجة الإجرائية: تغيير شكل البيانات بيكسر دوال كتير، عشان كده الشيئية بتغلّف البيانات."
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "lecture": "Lecture 5&6 — Operator Overloading",
+ "questions": [
+  {
+   "q": "Overloading the operator ++ as a postfix requires:",
+   "options": [
+    "no parameters",
+    "an int dummy parameter",
+    "a double parameter",
+    "a reference parameter"
+   ],
+   "answer": 1,
+   "explain": "اللاحقة بتاخد int وهمي كعلامة للمترجم، والبادئة بدون باراميتر."
+  },
+  {
+   "q": "Which operator cannot be overloaded?",
+   "options": [
+    "+",
+    "[]",
+    "::",
+    "=="
+   ],
+   "answer": 2,
+   "explain": "الممنوع: :: و . و .* و ?: و sizeof."
+  },
+  {
+   "q": "When operator+ is a member function taking one object, it means:",
+   "options": [
+    "the left operand is the object itself",
+    "the right operand is the object itself",
+    "both operands are parameters",
+    "it cannot be a member"
+   ],
+   "answer": 0,
+   "explain": "الدالة العضو بتتنادى على الكائن الشمال، فالباراميتر هو الطرف اليمين."
+  },
+  {
+   "q": "Overloading operator<< for cout requires it to be:",
+   "options": [
+    "a member function",
+    "a friend function",
+    "a static function",
+    "a constructor"
+   ],
+   "answer": 1,
+   "explain": "الطرف الشمال cout مش من كلاسك، فمينفعش يكون الكائن اللي بينادي، فلازم دالة صديق."
+  }
+ ]
+}

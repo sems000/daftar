@@ -1,0 +1,49 @@
+{
+ "lecture": "Lecture 3&4 — Classes and Objects, constructors",
+ "questions": [
+  {
+   "q": "The constructor of a class:",
+   "options": [
+    "must have void return type",
+    "has the same name as the class and no return type",
+    "returns the object",
+    "must be static"
+   ],
+   "answer": 1,
+   "explain": "الكونستراكتور اسمه نفس اسم الكلاس وملوش نوع إرجاع خالص، ولا حتى void."
+  },
+  {
+   "q": "Which is true about a copy constructor?",
+   "options": [
+    "It takes a reference to an object of the same class",
+    "It returns a new class",
+    "It cannot be user defined",
+    "It must take two parameters"
+   ],
+   "answer": 0,
+   "explain": "توقيعه ClassName(const ClassName &)، وبيتبنى منه نسخة جديدة من كائن موجود."
+  },
+  {
+   "q": "A static member variable is:",
+   "options": [
+    "a copy per object",
+    "shared by all objects of the class",
+    "only usable inside constructors",
+    "always const"
+   ],
+   "answer": 1,
+   "explain": "الستاتيك نسخة واحدة مشتركة، وبيتعرف مرة واحدة بره الكلاس."
+  },
+  {
+   "q": "Declaring an object as const means:",
+   "options": [
+    "only const member functions can be called on it",
+    "it can be modified by any function",
+    "it must be static",
+    "it cannot be initialized"
+   ],
+   "answer": 0,
+   "explain": "الكائن const بيتنادى عليه الدوال الـ const بس، لأن أي دالة غير const ممكن تعدل."
+  }
+ ]
+}

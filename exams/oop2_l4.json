@@ -1,0 +1,49 @@
+{
+ "lecture": "Lecture 4 — Constructors, static, const",
+ "questions": [
+  {
+   "q": "A destructor is called:",
+   "options": [
+    "when the object is created",
+    "automatically when the object goes out of scope",
+    "only when you call it manually",
+    "before the constructor"
+   ],
+   "answer": 1,
+   "explain": "الديستراكتور بيتنادى تلقائيًا عند خروج الكائن من النطاق أو تحرره، ووظيفته تحرير الموارد."
+  },
+  {
+   "q": "Order of execution when a derived object is created:",
+   "options": [
+    "derived constructor then base constructor",
+    "base constructor then derived constructor",
+    "both at the same time",
+    "only the derived constructor"
+   ],
+   "answer": 1,
+   "explain": "البناء من فوق لتحت: الأساس الأول ثم المشتق. والهدم بالعكس."
+  },
+  {
+   "q": "A member declared as const data member must be initialized:",
+   "options": [
+    "in the constructor body",
+    "in the initializer list",
+    "after the object is created",
+    "by a static function"
+   ],
+   "answer": 1,
+   "explain": "أعضاء const والمراجع لازم يتهيئوا في قائمة التهيئة قبل جسم الكونستراكتور."
+  },
+  {
+   "q": "The default copy constructor performs:",
+   "options": [
+    "a deep copy",
+    "a shallow member-wise copy",
+    "no copy at all",
+    "a call to the destructor"
+   ],
+   "answer": 1,
+   "explain": "بينسخ كل عضو زي ما هو، فلو فيه مؤشر بيبقى الكائنين بيشاوروا على نفس الذاكرة."
+  }
+ ]
+}
