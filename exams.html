@@ -58,6 +58,9 @@
   .pv-btn{border-radius:10px;padding:8px 14px;font-size:13.5px;font-family:inherit;cursor:pointer}
   .pv-btn.primary{background:var(--acc);border:1px solid var(--acc);color:#fff;font-weight:600}
   .pv-btn.ghost{background:var(--panel);border:1px solid var(--line-2);color:var(--ink-2)}
+  .pv-years{display:flex;gap:.5rem;margin:.2rem 0 1rem}
+  .pv-year{font:inherit;font-size:.9rem;padding:.55rem 1rem;border-radius:12px;border:1px solid var(--line-2);background:var(--panel);color:var(--ink-2);cursor:pointer;min-height:44px}
+  .pv-year[aria-selected=true]{border-color:var(--acc);color:var(--acc-2);font-weight:600}
 </style>
 </head>
 <body>
@@ -81,6 +84,12 @@
     <span>كل امتحانات الترم الأول · لجنة ١ قاعة ١</span>
   </div>
 
+  <div class="pv-years" role="tablist" aria-label="السنة الدراسية">
+    <button class="pv-year" type="button" data-ty="1" role="tab">السنة الأولى</button>
+    <button class="pv-year" type="button" data-ty="2" role="tab">السنة التانية</button>
+  </div>
+
+  <section class="pv-year-sec" data-sec="1">
   <div class="pv-count">
     <span class="ic">⏳</span>
     <p>فاضل <b>٣ أيام</b> على <b>أساسيات الحاسب</b> — الأتنين ٢٨/١٢، ٩:٣٠ص</p>
@@ -136,6 +145,12 @@
       <div class="pv-foot"><a class="pv-btn primary" href="./?view=nights&amp;subject=ai" style="text-decoration:none;display:inline-block">افتح المراجعة</a></div>
     </article>
   </div>
+  </section>
+
+  <section class="pv-year-sec" data-sec="2" hidden>
+    <div class="pv-count"><span class="ic">⏳</span><p></p></div>
+    <div class="pv-grid" data-grid="2"></div>
+  </section>
 </main>
 
 <script>
@@ -145,25 +160,77 @@
   function dstr(d){return DAYS[d.getDay()]+' '+ar(d.getDate())+'/'+ar(d.getMonth()+1)+'/'+ar(d.getFullYear());}
   function tstr(d){var h=d.getHours(),m=d.getMinutes(),suf=h<12?'ص':'م',h12=h%12;if(h12===0)h12=12;return ar(h12)+':'+ar(('0'+m).slice(-2))+suf;}
   function dd(a,b){var A=new Date(a.getFullYear(),a.getMonth(),a.getDate()),B=new Date(b.getFullYear(),b.getMonth(),b.getDate());return Math.round((A-B)/86400000);}
-  var now=new Date(), next=null;
-  Array.prototype.forEach.call(document.querySelectorAll('.pv-ex'),function(c){
-    var start=new Date(c.getAttribute('data-start')), end=new Date(c.getAttribute('data-end'));
-    var tag=c.querySelector('.pv-tag.soon, .pv-tag.done'), btn=c.querySelector('.pv-btn');
-    if(end<=now){ c.classList.add('past'); if(tag){tag.className='pv-tag done';tag.textContent='خلص';} if(btn){btn.className='pv-btn ghost';} return; }
-    if(!next){ next={start:start,name:c.getAttribute('data-name')}; }
-    var n=dd(start,now);
-    if(tag){ tag.className='pv-tag soon'; tag.textContent = n<=0?'النهاردة':(n===1?'بكره':'بعد '+ar(n)+' أيام'); }
-  });
-  var line=document.querySelector('.pv-count p');
-  if(line){
+
+  /* السنة التانية — كل امتحان بيومه وساعته، من جدول الفاينل بتاعه */
+  var Y2 = [
+    { name:'الهياكل المنفصلة', code:'CS201 · Discrete Structures', start:'2026-12-27T09:30:00+02:00', end:'2026-12-27T11:30:00+02:00', subj:'discretestructures' },
+    { name:'أسس نظم المعلومات', code:'FIS · Foundations of Information Systems', start:'2026-12-30T09:30:00+02:00', end:'', subj:'fis' },
+    { name:'أخلاقيات المهنة', code:'Professional Ethics', start:'2027-01-03T09:30:00+02:00', end:'', subj:'professionalethics' },
+    { name:'البرمجة الشيئية', code:'OOP · Object-Oriented Programming', start:'2027-01-10T09:30:00+02:00', end:'', subj:'oop' },
+    { name:'رياضيات ٣', code:'Mathematics III', start:'2027-01-13T09:30:00+02:00', end:'', subj:'math3' },
+    { name:'ريادة أعمال', code:'Entrepreneurship', start:'2027-01-17T09:30:00+02:00', end:'', subj:'entrepreneurship' }
+  ];
+
+  function article(e){
+    var st=new Date(e.start), en=new Date(e.end);
+    return '<article data-name="'+e.name+'" data-start="'+e.start+'" data-end="'+e.end+'" class="pv-ex">'+
+      '<div class="pv-row1"><div><span class="pv-name">'+e.name+'</span><span class="pv-code">'+e.code+'</span></div><span class="pv-tag soon"></span></div>'+
+      '<div class="pv-when"><span><b>'+dstr(st)+'</b></span>'+(e.end?'<span>'+tstr(st)+' — '+tstr(en)+'</span>':'')+'</div>'+
+      '<div class="pv-foot"><a class="pv-btn primary" href="./?view=nights&amp;subject='+e.subj+'" style="text-decoration:none;display:inline-block">افتح المراجعة</a></div>'+
+      '</article>';
+  }
+
+  function grid(year){
+    var host=document.querySelector('[data-grid="'+year+'"]');
+    if(!host) return;
+    var list = year===2 ? Y2.filter(function(e){return e.start;}) : [];
+    host.innerHTML = list.map(article).join('');
+  }
+
+  function paint(year){
+    var sec=document.querySelector('.pv-year-sec[data-sec="'+year+'"]');
+    if(!sec) return;
+    var now=new Date(), next=null;
+    Array.prototype.forEach.call(sec.querySelectorAll('.pv-ex'),function(c){
+      var st=new Date(c.getAttribute('data-start')), en=new Date(c.getAttribute('data-end'));
+      if(!st.getTime()) return;
+      var tag=c.querySelector('.pv-tag.soon, .pv-tag.done'), btn=c.querySelector('.pv-btn');
+      if(en<=now){ c.classList.add('past'); if(tag){tag.className='pv-tag done';tag.textContent='خلص';} if(btn){btn.className='pv-btn ghost';} return; }
+      if(!next) next={start:st,name:c.getAttribute('data-name')};
+      var n=dd(st,now);
+      if(tag){ tag.className='pv-tag soon'; tag.textContent = n<=0?'النهاردة':(n===1?'بكره':'بعد '+ar(n)+' أيام'); }
+    });
+    var line=sec.querySelector('.pv-count p');
+    if(!line) return;
     if(next){
-      var n=dd(next.start,now);
-      var lead = n<=0 ? 'النهاردة امتحان ' : (n===1 ? 'بكره امتحان ' : 'فاضل '+ar(n)+' أيام على ');
+      var n2=dd(next.start,now);
+      var lead = n2<=0 ? 'النهاردة امتحان ' : (n2===1 ? 'بكره امتحان ' : 'فاضل '+ar(n2)+' أيام على ');
       line.innerHTML = lead+'<b>'+next.name+'</b> — <b>'+dstr(next.start)+'</b>، '+tstr(next.start);
     } else {
-      line.innerHTML = 'خلصت امتحانات الترم الأول — بالتوفيق.';
+      line.innerHTML = 'خلصت امتحانات الترم ده — بالتوفيق.';
     }
   }
+
+  function show(year){
+    document.querySelectorAll('.pv-year-sec').forEach(function(sec){
+      sec.hidden = sec.getAttribute('data-sec')!==String(year);
+    });
+    document.querySelectorAll('.pv-year').forEach(function(b){
+      b.setAttribute('aria-selected', b.getAttribute('data-ty')===String(year) ? 'true':'false');
+    });
+    try{ localStorage.setItem('yn.tt.year', String(year)); }catch(e){}
+    paint(year);
+  }
+
+  var want = new URLSearchParams(location.search).get('y');
+  if(!want){ try{ want = localStorage.getItem('yn.tt.year'); }catch(e){} }
+  want = String(want||'1')==='2' ? '2' : '1';
+
+  grid(1); grid(2);
+  document.querySelectorAll('.pv-year').forEach(function(b){
+    b.onclick=function(){ show(b.getAttribute('data-ty')); };
+  });
+  show(want);
 })();
 </script>
 </body>
