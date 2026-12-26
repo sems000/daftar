@@ -618,3 +618,18 @@ html.night-reader-open{overflow:hidden}
 .nights-page .jump-bar .chip,
 .nights-page .night-extras .chip{min-height:40px;padding:.45rem .8rem}
 .night-card{display:flex;flex-direction:column;gap:.35rem}
+
+/* جدول الامتحانات في المكتبة — بلوك، مش لينك */
+.tt-card{border:1px solid var(--line-2);border-radius:16px;background:var(--panel);padding:.9rem 1rem;margin:0 0 1rem}
+.tt-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+.tt-head b{font-family:var(--serif);font-size:1.05rem}
+.tt-next{margin:.5rem 0 .7rem;font-size:.9rem;color:var(--ink-2)}
+.tt-next b{color:var(--acc-2)}
+.tt-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.35rem}
+.tt-row{display:grid;grid-template-columns:1fr auto auto;gap:.6rem;align-items:center;padding:.45rem .1rem;border-top:1px solid var(--line)}
+.tt-row:first-child{border-top:0}
+.tt-name{font-weight:600;font-size:.92rem}
+.tt-when{font-size:.82rem;color:var(--ink-2);white-space:nowrap}
+.tt-go{font-size:.8rem;color:var(--acc-2);text-decoration:none;padding:.35rem .6rem;border:1px solid var(--line-2);border-radius:10px;min-height:36px;display:inline-flex;align-items:center}
+.tt-row.past{opacity:.55}
+@media (max-width:520px){.tt-row{grid-template-columns:1fr auto;row-gap:.2rem}.tt-when{grid-column:1/-1;white-space:normal}}
