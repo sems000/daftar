@@ -597,3 +597,9 @@ html.night-reader-open{overflow:hidden}
 /* the pdf toolbar's buttons stop touching at narrow desktop widths */
 #pdfhost .pdfv-bar{gap:8px;flex-wrap:wrap}
 #pdfhost .pdfv-bar .link-btn{margin-inline-start:4px}
+
+/* the chapter strip under a long lecture video: one chip per title card */
+.seq-chapters{margin:.55rem 0 0;max-height:8.6rem;overflow:auto;padding-bottom:.15rem}
+.seq-chap{font-size:.78rem}
+.seq-chap .ct{opacity:.72;font-variant-numeric:tabular-nums}
+.seq-resume{margin:.45rem 0 0}
