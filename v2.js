@@ -111,7 +111,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213248';
+  var BUILD = '1798213249';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -700,7 +700,7 @@
 
   async function loadVideoRequests() {
     try {
-      var mine = await sb.from('video_requests').select('id,subject,term,lectures,sentence,status,note,created_at,video_url,video_title')
+      var mine = await sb.from('video_requests').select('id,subject,term,lectures,sentence,status,note,created_at,updated_at,video_url,video_title')
         .eq('user_id', S.session.user.id).order('created_at', { ascending: false }).limit(30);
       S.vreq.mine = mine.data || [];
     } catch (e) { S.vreq.mine = []; }
@@ -2735,6 +2735,17 @@
   function vreqDoneDismiss(id) {
     try { localStorage.setItem(VREQ_DONE_KEY + '.' + String(id), '1'); } catch (e) {}
   }
+  /* when the request was finished, read in Cairo rather than in the browser's zone */
+  function vreqDoneWhen(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    try {
+      var day = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'numeric', year: 'numeric' }).format(d);
+      var time = new Intl.DateTimeFormat('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' }).format(d);
+      return 'اتنفّذ في ' + day + ' الساعة ' + time;
+    } catch (e) { return ''; }
+  }
   function vreqDoneRow() {
     var mine = (S.vreq && S.vreq.mine) || [];
     for (var i = 0; i < mine.length; i++) {
@@ -2744,10 +2755,17 @@
     return null;
   }
   function vreqDoneHTML(r) {
+    /* the line under the headline is the request's own video title when it has one and
+       the student's sentence when it does not, so the same notice fits any request */
+    var line = String(r.video_title || r.sentence || '').trim();
+    if (line && line.indexOf('جاهز') < 0) line += ' جاهز.';
+    var when = vreqDoneWhen(r.updated_at);
     return '<div class="wrap"><div class="announce" role="status">' +
-      '<p>تم تنفيذ طلب الفيديو' + (r.video_title ? ': <b>' + esc(r.video_title) + '</b>' : '') + '</p>' +
+      '<p>تم تنفيذ طلبك ✅</p>' +
+      (line ? '<p style="margin:.15rem 0 0">' + esc(line) + '</p>' : '') +
+      (when ? '<p class="hint" style="margin:.15rem 0 0">' + esc(when) + '</p>' : '') +
       '<span class="announce-btns">' +
-        '<button class="btn primary sm" id="vreq-watch" data-req="' + esc(r.id) + '">شغّل الفيديو</button>' +
+        '<button class="btn primary sm" id="vreq-watch" data-req="' + esc(r.id) + '">شوف الفيديو</button>' +
         '<button class="btn ghost sm announce-x" id="vreq-x" data-req="' + esc(r.id) + '" aria-label="إغلاق" title="إغلاق">✕</button>' +
       '</span></div></div>';
   }
