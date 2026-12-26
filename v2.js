@@ -2631,16 +2631,25 @@
   }
   function partSrc(p, quality) {
     if (!p) return '';
-    return (quality === 'light' && p.light) ? p.light : (p.url || '');
+    /* the link may carry #poster= / #light= / #chapters=; the video itself must be the
+       plain file, and a light copy given in the link counts as the light copy */
+    var ep = extParts(p.url || p.src || '');
+    var light = p.light || ep.light;
+    return (quality === 'light' && light) ? light : ep.src;
   }
 
   function seqPlayerHTML(parts, title, key) {
     var k = key || 'one';
     var total = seqTotal(parts);
+    /* a part can carry its poster (or its light copy) either as its own field or in its
+       link as #poster=/ #light=, and a row written by hand usually uses the link */
+    var head = parts[0] || {};
+    var headEp = extParts(head.url || head.src || '');
+    var headPoster = head.poster || headEp.poster || '';
     return '<div class="seq night-player-shell" data-seq="' + k + '">' +
       '<video id="seq-video-' + k + '" class="seq-video" playsinline preload="metadata" title="' + esc(title) + '"' +
         ' src="' + esc(partSrc(parts[0], qGet())) + '"' +
-        (parts[0] && parts[0].poster ? ' poster="' + esc(parts[0].poster) + '"' : '') + '></video>' +
+        (headPoster ? ' poster="' + esc(headPoster) + '"' : '') + '></video>' +
       '<div class="seq-bar">' +
         '<button class="btn primary sm seq-play" id="seq-play-' + k + '" aria-label="تشغيل">▶</button>' +
         '<input class="seq-seek" id="seq-seek-' + k + '" type="range" min="0" max="' + Math.round(total) + '" value="0" step="1" aria-label="مقدّم الفيديو">' +
