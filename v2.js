@@ -22,15 +22,14 @@
     { name: 'البرمجة', c: 1 }, { name: 'اللغة الإنجليزية', c: 2 }, { name: 'الرياضيات', c: 3 },
     { name: 'الذكاء الاصطناعي', c: 4 }, { name: 'أساسيات الحاسب', c: 5 }, { name: 'الفيزياء', c: 6 },
     { name: 'الإلكترونيات', c: 7 },
-    /* second year, first term. The order of this block is the order the library and
-       ليالي الامتحان both show them in, so the two pages always agree. The names are
-       English on purpose: that is what the student sees, and it is the subject value
-       the library rows carry. */
-    { name: 'Data Structures', c: 8 }, { name: 'Probability and Statistics', c: 9 },
-    { name: 'Digital Signal Processing', c: 10 }, { name: 'Discrete Structures', c: 11 },
-    { name: 'Foundations of Information Systems', c: 12 }, { name: 'Professional Ethics', c: 13 },
-    { name: 'Object-Oriented Programming', c: 14 }, { name: 'Mathematics III', c: 15 },
-    { name: 'Entrepreneurship', c: 16 }
+    /* second year, first term. The name here is the subject value the library rows
+       carry (Arabic), and SUBJ_EN turns it into the English name the student sees.
+       The order of this block is the order both pages show, so they always agree. */
+    { name: 'هياكل بيانات', c: 8 }, { name: 'الاحتمالات والإحصاء', c: 9 },
+    { name: 'معالجة الإشارة الرقمية', c: 10 }, { name: 'الهياكل المنفصلة', c: 11 },
+    { name: 'أسس نظم المعلومات', c: 12 }, { name: 'أخلاقيات المهنة', c: 13 },
+    { name: 'البرمجة الشيئية', c: 14 }, { name: 'رياضيات 3', c: 15 },
+    { name: 'ريادة أعمال', c: 16 }
   ];
   var SUBJ_IMG = {
     'البرمجة': 'assets/sub-programming.svg', 'اللغة الإنجليزية': 'assets/sub-english.svg',
@@ -57,7 +56,15 @@
   /* a review is a finished video that belongs to no single lecture. It is stored as a
      summary row whose file is an external video, so it is neither a numbered lecture
      nor a PDF summary, and it gets its own kind so it can be found on its own. */
-  function reviewRow(f) { return !!f && f.category === 'summary' && !!externalUrl(f); }
+  /* A review is a finished video stored as a summary row, so the link has to be a
+     video: an mp4/webm file, or a Drive file that carries the player's poster fragment.
+     A Drive PDF preview is a summary, not a review. */
+  function reviewRow(f) {
+    if (!f || f.category !== 'summary') return false;
+    var u = externalUrl(f);
+    if (!u) return false;
+    return isVideoFile(u) || /[#&]poster=/i.test(u);
+  }
   function kindOf(f) {
     if (f.category === 'lecture') return 'lec';
     if (f.category === 'section') return 'sec';
@@ -91,7 +98,7 @@
 
   var S = {
     session: null, profile: null, files: [], names: {}, ready: false, fromCache: false, countsReady: false,
-    view: 'home', subject: '', kind: '', lectureId: '', term: '1', tab: 'teach', sel: [], selMode: false, selMsg: '', selSent: false, vreqBusy: false, selCopied: '',
+    view: 'home', subject: '', kind: '', lectureId: '', term: '1', adminYear: '', tab: 'teach', sel: [], selMode: false, selMsg: '', selSent: false, vreqBusy: false, selCopied: '',
     combo: [], comboLessons: [], comboLive: [], comboDone: 0, comboTotal: 0, comboBusy: false, comboStep: '', comboPlan: '', comboPlanBusy: false, comboPlanErr: '', comboErr: '', comboLang: 'ar', comboAr: '', comboEn: '', comboFiles: [], comboEnBusy: false,
     lesson: null, readNote: '', quiz: null, quizPool: null, quizWant: 0, lessonAr: {}, quizTiming: 'each', quizReq: null, qi: 0, picked: null, score: 0, quizDone: false, quizSteps: '', loading: '', error: '', q: '', exam: null, quizErr: '', sum: null, sumBusy: false, sumErr: '', sumNote: '',
     signin: { email: '', password: '', password2: '', mode: 'in', err: '', info: '', busy: false, year: '1' },
@@ -111,7 +118,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213249';
+  var BUILD = '1798213251';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -457,15 +464,29 @@
   // the student only ever sees his own year; an admin sees everything
   function yearFiles() {
     return S.files.filter(function (f) {
-      if (isAdmin()) return true;
+      /* the admin can look at one year at a time; «كل السنين» is the default */
+      if (isAdmin()) return !S.adminYear || String(f.academic_year) === String(S.adminYear);
       return String(f.academic_year) === myYear();
     });
+  }
+  /* the same filter on the nights rows: a student never sees this, and never sees
+     another year either way */
+  function adminYearBar() {
+    if (!isAdmin()) return '';
+    var opts = [['', 'كل السنين'], ['1', 'سنة 1'], ['2', 'سنة 2']];
+    return '<div class="chips admin-year" style="margin-bottom:.7rem">' +
+      opts.map(function (o) {
+        return '<button class="chip" data-ayear="' + o[0] + '" aria-pressed="' + (String(S.adminYear) === o[0]) + '">' + esc(o[1]) + '</button>';
+      }).join('') + '</div>';
   }
   /* ليالي الامتحان بتتقسط على السنين: الطالب بيشوف مواد سنته بس، والأدمن بيشوف الكل.
      الصفوف اللي اتضافت قبل ما يبقى فيه عمود السنة بتتحسب سنة أولى. */
   function nightsRows() {
     var all = S.nights || [];
-    if (isAdmin()) return all;
+    if (isAdmin()) {
+      if (!S.adminYear) return all;
+      return all.filter(function (r) { return String(r.academic_year || '1') === String(S.adminYear); });
+    }
     var y = myYear();
     return all.filter(function (r) { return String(r.academic_year || '1') === y; });
   }
@@ -2075,6 +2096,7 @@
       '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + (!S.countsReady ? '···' : (q ? list.length + ' نتيجة من ' + countsLabelCompact(base) : countsLabel(kp))) + (S.fromCache ? ' · نسخة محفوظة، بتتحدّث دلوقتي' : '') + '</span>' +
         '<button class="btn ghost sm" id="up-open">' + (S.upOpen ? 'Close' : 'Upload') + '</button></div>' +
       (S.upOpen ? uploadHTML() : '') +
+      adminYearBar() +
       '<div style="margin-bottom:.7rem">' + (q ? '<p class="hint" id="scope-note">بيدوّر في الترمين وفي الأنواع الأربعة — البحث مش متقيد بترم ولا بنوع ملف.</p>' : termBar()) + '</div>' +
       (q ? '' : (function () {
         /* a review is stored as a video, so it has to count as its own kind:
@@ -2689,9 +2711,12 @@
 
     return '<main class="wrap nights-page">' + head +
       '<p class="hint" style="margin:0 0 .7rem">مراجعة الفيديو والملخص وبنك الأسئلة وفيديو الحل لكل مادة، في مكان واحد.</p>' +
+      adminYearBar() +
       '<div class="chips subj-grid" style="margin-bottom:.9rem">' + rows.map(function (r) {
+        /* second year is shown in English, year one in Arabic exactly as before */
+        var lbl = String(r.academic_year) === '2' ? subjLabel(r.subject_ar || r.subject_key) : (r.subject_ar || r.subject_key);
         return '<button class="chip sub-chip" data-nsub="' + esc(r.subject_key) + '" aria-pressed="' + (r.subject_key === cur.subject_key) + '">' +
-          '<span>' + esc(r.subject_ar || r.subject_key) + '</span></button>';
+          '<span>' + esc(lbl) + '</span></button>';
       }).join('') + '</div>' +
       '<section class="night-set">' +
         jumpBar(cur, ytVid, revParts) +
@@ -2928,6 +2953,9 @@
       if (cur0 && (cur0.review_parts || []).length) wireSeqPlayer(cur0.review_parts, 'rev', { kind: 'review', subject_key: cur0.subject_key });
       if (cur0 && (cur0.solution_parts || []).length) wireSeqPlayer(cur0.solution_parts, 'sol', { kind: 'solution', subject_key: cur0.subject_key });
     }
+    document.querySelectorAll('[data-ayear]').forEach(function (b) {
+      b.onclick = function () { S.adminYear = b.getAttribute('data-ayear') || ''; render(); };
+    });
     var vw = document.getElementById('vreq-watch');
     if (vw) vw.onclick = function () {
       var rid = vw.getAttribute('data-req') || '';
