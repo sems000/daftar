@@ -118,7 +118,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213310';
+  var BUILD = '1798213320';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -848,6 +848,34 @@
     if (m) return 'https://drive.google.com/uc?export=download&id=' + m[1];
     return s0;
   }
+  /* A long lecture is one file with title cards inside it. The player cannot read
+     chapters out of an mp4 (no browser draws a chapter track), so the row carries them
+     as #chapters=t|title;t|title with t in seconds, and the page draws the strip. */
+  function clockToSec(v) {
+    var parts = String(v || '').split(':'), n = 0;
+    for (var i = 0; i < parts.length; i++) {
+      var x = Number(parts[i]);
+      if (!isFinite(x)) return NaN;
+      n = n * 60 + x;
+    }
+    return n;
+  }
+  function parseChapters(str) {
+    var out = [];
+    String(str || '').split(';').forEach(function (pair) {
+      var i = pair.indexOf('|');
+      if (i < 0) return;
+      var raw = pair.slice(0, i).trim();
+      var t = /^\d+(\.\d+)?$/.test(raw) ? Math.floor(Number(raw)) : Math.floor(clockToSec(raw));
+      if (!isFinite(t) || t < 0) return;
+      out.push({ t: t, title: pair.slice(i + 1).trim() });
+    });
+    out.sort(function (a, b) { return a.t - b.t; });
+    return out;
+  }
+  function chaptersOf(parts) {
+    return (parts && parts[0] && parts[0].chapters) || [];
+  }
   /* the address the assistant should read, or null when the file has to be signed */
   function aiUrl(f) {
     var ext = externalUrl(f && f.storage_path);
@@ -904,7 +932,7 @@
   /* an external video can carry its own fallback and poster:
      external:https://host/x.mp4#drive=<drive id>&poster=<image url> */
   function extParts(ext) {
-    var out = { src: String(ext || ''), drive: '', poster: '', light: '' };
+    var out = { src: String(ext || ''), drive: '', poster: '', light: '', chapters: '' };
     var i = out.src.indexOf('#');
     if (i >= 0) {
       var frag = out.src.slice(i + 1);
@@ -914,6 +942,7 @@
         if (p[0] === 'drive') out.drive = decodeURIComponent(p[1] || '');
         if (p[0] === 'poster') out.poster = decodeURIComponent(p[1] || '');
         if (p[0] === 'light') out.light = decodeURIComponent(p[1] || '');
+        if (p[0] === 'chapters') out.chapters = decodeURIComponent(p[1] || '');
       });
     }
     return out;
@@ -2463,6 +2492,8 @@
       part: 0,
       position_seconds: 0
     };
+    /* a lecture is not a video request, so it names its file instead of a request row */
+    if (meta.file_id) row.file_id = meta.file_id;
     try {
       sb.from('plays').insert([row]).select('id').then(function (r) {
         var id = r && r.data && r.data[0] && r.data[0].id;
@@ -2521,7 +2552,8 @@
     var total = seqTotal(parts);
     return '<div class="seq night-player-shell" data-seq="' + k + '">' +
       '<video id="seq-video-' + k + '" class="seq-video" playsinline preload="metadata" title="' + esc(title) + '"' +
-        ' src="' + esc(partSrc(parts[0], qGet())) + '"></video>' +
+        ' src="' + esc(partSrc(parts[0], qGet())) + '"' +
+        (parts[0] && parts[0].poster ? ' poster="' + esc(parts[0].poster) + '"' : '') + '></video>' +
       '<div class="seq-bar">' +
         '<button class="btn primary sm seq-play" id="seq-play-' + k + '" aria-label="تشغيل">▶</button>' +
         '<input class="seq-seek" id="seq-seek-' + k + '" type="range" min="0" max="' + Math.round(total) + '" value="0" step="1" aria-label="مقدّم الفيديو">' +
@@ -2535,7 +2567,12 @@
           : '') +
         '<span class="seq-time" dir="ltr" id="seq-time-' + k + '">0:00 / ' + fmtClock(total) + '</span>' +
         '<a class="seq-dl" id="seq-dl-' + k + '" href="' + esc(partSrc(parts[0], qGet())) + '" target="_blank" rel="noopener" download aria-label="تنزيل الفيديو" title="تنزيل الفيديو">↓ تنزيل</a>' +
-      '</div>' + videoExpandButton() + '</div>';
+      '</div>' + videoExpandButton() +
+      (chaptersOf(parts).length ? '<div class="chips seq-chapters" data-for="' + k + '">' + chaptersOf(parts).map(function (c, i) {
+        return '<button type="button" class="chip seq-chap" data-chap="' + c.t + '" aria-pressed="false">' +
+          '<span class="ct" dir="ltr">' + fmtClock(c.t) + '</span> ' + esc(c.title || ('الجزء ' + (i + 1))) + '</button>';
+      }).join('') + '</div>' : '') +
+      '</div>';
   }
   function wireSeqPlayer(parts, key, meta) {
     var k = key || 'one';
@@ -2601,6 +2638,9 @@
           v.removeEventListener('loadedmetadata', once);
           rateApply(v, rateGet());
           if (at > 0) v.currentTime = Math.min(at, (v.duration || parts[idx].dur) - 0.2);
+          /* a single-file video carries no duration in the data, so the element's own
+             duration is the timeline: the bar has to span the whole three hours */
+          if (!total && v.duration) { total = v.duration; seek.max = String(Math.round(total)); }
           if (play) v.play();
           paint();
         });
@@ -2644,6 +2684,34 @@
       lbl.textContent = fmtClock(t) + ' / ' + fmtClock(total);
       lbl.setAttribute('dir', 'ltr');
     };
+    /* the chapter strip: a click seeks, and the chapter being played is marked */
+    var chaps = chaptersOf(parts);
+    if (chaps.length) {
+      var strip = document.querySelector('.seq-chapters[data-for="' + k + '"]');
+      if (strip) {
+        var chapBtns = strip.querySelectorAll('[data-chap]');
+        var mark = function () {
+          var t2 = offset + (v.currentTime || 0), at2 = -1;
+          for (var q2 = 0; q2 < chaps.length; q2++) if (t2 + 0.4 >= chaps[q2].t) at2 = q2;
+          for (var b2 = 0; b2 < chapBtns.length; b2++) chapBtns[b2].setAttribute('aria-pressed', b2 === at2 ? 'true' : 'false');
+        };
+        for (var c2 = 0; c2 < chapBtns.length; c2++) {
+          chapBtns[c2].onclick = function () {
+            var t3 = Number(this.getAttribute('data-chap')) || 0;
+            var acc3 = 0, idx3 = 0;
+            for (var q3 = 0; q3 < parts.length; q3++) {
+              var dd3 = Number(parts[q3].dur) || 0;
+              if (t3 < acc3 + dd3) { idx3 = q3; break; }
+              acc3 += dd3; idx3 = q3;
+            }
+            load(idx3, t3 - acc3, !v.paused);
+            mark();
+          };
+        }
+        v.addEventListener('timeupdate', mark);
+        mark();
+      }
+    }
     // Warm the first part so the play button works without a second click.
     ensure(0).then(function (p) {
       if (p && p.url && !v.getAttribute('src')) v.src = p.url;
@@ -3218,12 +3286,13 @@
         'allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" ' +
         'allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
     } else if (!isDrive(ep.src) && ep.src) {
-      inner = '<video controls playsinline preload="metadata" src="' + esc(ep.src) + '"' +
-        (ep.poster ? ' poster="' + esc(ep.poster) + '"' : '') +
-        (ep.drive ? ' data-drive="' + esc(ep.drive) + '"' : '') + '></video>' +
-        '<a class="vid-dl" href="' + esc(ep.src) + '" target="_blank" rel="noopener" download>↓ نزّل الفيديو</a>' +
-        (ep.light ? ' <select class="seq-rate seq-q" data-light="' + esc(ep.light) + '" data-normal="' + esc(ep.src) + '" aria-label="جودة الفيديو">' +
-          '<option value="normal">عادي</option><option value="light">أخف</option></select>' : '');
+      /* One player for a whole lecture, even a three-hour one: the same shell the review
+         videos use, so it has a timeline, speed, the quality switch, a chapter strip when
+         the row carries #chapters=, and the place he stopped at last time. */
+      var lkey = 'L' + String(v.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 14);
+      inner = '<div data-lecplayer="' + esc(lkey) + '" data-lecid="' + esc(v.id) + '">' +
+        seqPlayerHTML([{ url: ep.src, light: ep.light, poster: ep.poster, chapters: parseChapters(ep.chapters) }], v.title, lkey) +
+        '</div>';
     } else if (isDrive(ext)) {
       var src = ext.replace('/view', '/preview').replace('/edit', '/preview');
       if (!/\/preview/.test(src)) src = 'https://drive.google.com/file/d/' + (src.match(/[-\w]{20,}/) || [''])[0] + '/preview';
@@ -3650,7 +3719,7 @@
     wire();
     if (S.view === 'session' && S.lectureId) setTimeout(warmPdfLib, 1500);
     if (S.view === 'session' && S.tab === 'file') mountPdf();
-    if (S.view === 'session' && S.tab === 'video') { mountVideoPosters(); mountVideos(); }
+    if (S.view === 'session' && S.tab === 'video') { mountVideoPosters(); mountVideos(); mountLecturePlayers(); }
   }
 
   /* ---------- actions ---------- */
@@ -4678,6 +4747,55 @@
     if (ins.error) { await sb.storage.from('library').remove([path]); throw ins.error; }
     p.msg = 'اتنشر: ' + lec.title + ' · ' + Math.round(blob.size / 1048576) + ' ميجا';
     await loadAll();
+  }
+
+  /* Where he stopped last time, from the same plays row the player already writes:
+     kind 'lecture' names the file, because a lecture is not a video request. */
+  function resumeLecture(fileId) {
+    if (!S.session || !S.session.user || !fileId) return Promise.resolve(0);
+    try {
+      return sb.from('plays').select('position_seconds')
+        .eq('user_id', S.session.user.id).eq('kind', 'lecture').eq('file_id', fileId)
+        .order('updated_at', { ascending: false }).limit(1)
+        .then(function (r) { return (r && r.data && r.data[0] && Number(r.data[0].position_seconds)) || 0; },
+              function () { return 0; });
+    } catch (e) { return Promise.resolve(0); }
+  }
+
+  function mountLecturePlayers() {
+    document.querySelectorAll('[data-lecplayer]').forEach(function (node) {
+      var key = node.getAttribute('data-lecplayer');
+      var f = lectureById(node.getAttribute('data-lecid'));
+      if (!f) return;
+      var ep = extParts(externalUrl(f));
+      if (!ep.src) return;
+      var parts = [{ url: ep.src, light: ep.light, poster: ep.poster, chapters: parseChapters(ep.chapters) }];
+      try {
+        wireSeqPlayer(parts, key, { kind: 'lecture', subject_key: f.subject, file_id: f.id });
+      } catch (e) {
+        /* the page must never lose a video to a player bug: fall back to its own controls */
+        node.innerHTML = '<video controls playsinline preload="metadata" src="' + esc(ep.src) + '"></video>';
+        return;
+      }
+      resumeLecture(f.id).then(function (pos) {
+        var v = document.getElementById('seq-video-' + key);
+        if (!v || !(pos > 20)) return;
+        var apply = function () {
+          if (!(v.duration > 0) || pos > v.duration - 45) return;
+          v.currentTime = pos;
+          if (node.querySelector('.seq-resume')) return;
+          var note = document.createElement('div');
+          note.className = 'hint seq-resume';
+          note.innerHTML = 'كمّل من <span dir="ltr">' + fmtClock(pos) + '</span> · ' +
+            '<button type="button" class="btn ghost sm">من الأول</button>';
+          var btn = note.querySelector('button');
+          if (btn) btn.onclick = function () { v.currentTime = 0; note.remove(); };
+          node.appendChild(note);
+        };
+        if (v.readyState >= 1) apply();
+        else v.addEventListener('loadedmetadata', function once() { v.removeEventListener('loadedmetadata', once); apply(); });
+      });
+    });
   }
 
   function mountVideoPosters() {
