@@ -3184,7 +3184,7 @@
       return '<div class="wrap"><div class="announce" role="status">' +
         '<p>تم إضافة زرار −١٠ / +١٠ ثواني لكل فيديو، بناءً على اقتراح <b>sosasesraa</b></p>' +
         '<span class="announce-btns">' +
-          '<button class="btn ghost sm" id="ann-seek-go">شوف الفيديوهات</button>' +
+          '<button class="btn ghost sm" id="ann-seek-go">اقترح المزيد</button>' +
           '<button class="btn ghost sm announce-x" id="ann-seek-x" aria-label="إغلاق الإعلان" title="إغلاق">✕</button>' +
         '</span></div></div>';
     }
@@ -4265,7 +4265,7 @@
     var ax = document.getElementById('ann-x');
     if (ax) ax.onclick = function () { annDismiss(); render(); };
     var asg = document.getElementById('ann-seek-go');
-    if (asg) asg.onclick = function () { annSeekDismiss(); S.view = 'nights'; render(); window.scrollTo(0, 0); };
+    if (asg) asg.onclick = function () { annSeekDismiss(); S.suggErr = ''; S.suggMsg = ''; S.view = 'sugg'; render(); window.scrollTo(0, 0); };
     var asx = document.getElementById('ann-seek-x');
     if (asx) asx.onclick = function () { annSeekDismiss(); render(); };
     var sf = document.getElementById('sugg-fab');
