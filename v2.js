@@ -2370,6 +2370,16 @@
     var id = ytId(url);
     return id ? '<div class="night-ratio night-player-shell"><iframe src="' + ytEmbed(id) + '" title="' + esc(title) + '" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>' + videoExpandButton() + '</div>' : '';
   }
+  /* a PDF we host ourselves opens inside the page, the same way a Drive file does:
+     the student should not have to leave the subject to read the summary */
+  function pdfFrame(url, title) {
+    return '<div class="night-embed"><iframe src="' + esc(url) + '" title="' + esc(title) + '"></iframe></div>';
+  }
+  function pdfBlock(label, url, aid) {
+    return '<div class="night-block"' + (aid || '') + '><div class="night-block-head"><b>' + esc(label) + '</b>' +
+      '<a class="btn ghost sm night-open" href="' + esc(url) + '" target="_blank" rel="noopener">افتح في تاب</a></div>' +
+      '<div class="night-viewer-wrap">' + pdfFrame(url, label) + expandFileButton() + '</div></div>';
+  }
   function driveFrame(id, title, video) {
     return '<div class="night-embed' + (video ? ' night-player-shell' : '') + '"><iframe src="https://drive.google.com/file/d/' + id + '/preview" title="' + esc(title) + '" allow="autoplay"></iframe>' + (video ? videoExpandButton() : '') + '</div>';
   }
@@ -2557,6 +2567,7 @@
     }
     if (String(url || '').trim()) {
       var isFolder = /\/folders\//.test(String(url));
+      if (!isFolder && /\.pdf(\?|#|$)/i.test(String(url))) return pdfBlock(label, url, aid);
       return nightCard(label, url, note, isFolder ? 'افتح الفولدر' : 'افتح في تاب');
     }
     return '';
@@ -2851,7 +2862,8 @@
     var cid = driveIdOf(chosen.url);
     var isFolder = /\/folders\//.test(String(chosen.url || ''));
     var body = (cid && !isFolder) ? '<div class="night-viewer-wrap">' + driveFrame(cid, chosen.label) + expandFileButton() + '</div>'
-      : (ytId(chosen.url) ? ytFrame(chosen.url, chosen.label) : (isVideoFile(chosen.url) ? fileVideo(chosen.url, chosen.label) : nightCard('', chosen.url, '', 'افتح')));
+      : (!isFolder && /\.pdf(\?|#|$)/i.test(String(chosen.url || '')) ? '<div class="night-viewer-wrap">' + pdfFrame(chosen.url, chosen.label) + expandFileButton() + '</div>'
+      : (ytId(chosen.url) ? ytFrame(chosen.url, chosen.label) : (isVideoFile(chosen.url) ? fileVideo(chosen.url, chosen.label) : nightCard('', chosen.url, '', 'افتح'))));
     return '<div class="night-block"' + (key === 'past' ? ' id="blk-exams"' : (key === 'prac' ? ' id="blk-prac"' : '')) + '><div class="night-block-head"><b>' + esc(label) + '</b>' +
       (String(chosen.url || '').trim() ? '<a class="btn ghost sm night-open" href="' + esc(chosen.url) + '" target="_blank" rel="noopener">افتح في تاب</a>' : '') + '</div>' +
       (list.length > 1 ? '<div class="chips night-extras">' + list.map(function (e, i) {
@@ -2866,9 +2878,9 @@
     var items = [];
     if (ytVid) items.push(['blk-yt', 'الشرح']);
     if ((revParts || []).length) items.push(['blk-rev', 'مراجعة شاملة']);
-    if (driveIdOf(cur.summary_url)) items.push(['blk-sum', 'الملخص']);
+    if (String(cur.summary_url || '').trim()) items.push(['blk-sum', 'الملخص']);
     var qid = driveIdOf(cur.questions_url);
-    var bankName = 'بنك الأسئلة', newBankName = 'بنك أسئلة جديد';
+    var bankName = 'بنك الأسئلة الأساسي', newBankName = 'بنك أسئلة إضافي';
     if (qid && cur.bank_url && NIGHT_PAGES[qid]) bankName += ' · ' + NIGHT_PAGES[qid][1] + ' صفحة';
     var bid = driveIdOf(cur.bank_url);
     if (qid && NIGHT_PAGES[bid]) newBankName += ' · ' + NIGHT_PAGES[bid][1] + ' صفحة';
@@ -2950,8 +2962,8 @@
         ytBlock +
         reviewBlock +
         nightFile('الملخص', cur.summary_url, 'ملف الملخص لسه مش متاح.', 'blk-sum') +
-        nightFile('بنك الأسئلة', cur.questions_url, 'ملف الأسئلة لسه مش متاح.', 'blk-q') +
-        (cur.bank_url ? nightFile('بنك أسئلة جديد', cur.bank_url, '', 'blk-bank') : '') +
+        nightFile('بنك الأسئلة الأساسي', cur.questions_url, 'ملف الأسئلة لسه مش متاح.', 'blk-q') +
+        (cur.bank_url ? nightFile('بنك أسئلة إضافي', cur.bank_url, '', 'blk-bank') : '') +
         (isVideoFile(cur.bank_solutions_url)
           ? '<div class="night-block" id="blk-banksol"><div class="night-block-head"><b>فيديو حل بنك الأسئلة</b></div>' +
             fileVideo(cur.bank_solutions_url, 'فيديو حل بنك الأسئلة · ' + name) + '</div>'
