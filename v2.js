@@ -1278,6 +1278,29 @@
     if (rb) rb.onclick = function () { S.recovery = false; S.recErr = ''; try { history.replaceState({}, '', location.pathname); } catch (e) {} render(); };
   }
 
+  /* A student typing his own address makes two mistakes the shape check cannot see: a
+     provider name misspelled, or a domain with no dot at all. Both bounce forever, and a
+     bounced signup is an account nobody can ever get into. School domains are left alone:
+     fayoum.edu.eg and the like have their dots and are not on the typo list. */
+  var EMAIL_TYPOS = {
+    'gmil.com': 'gmail.com', 'gmial.com': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.co': 'gmail.com',
+    'gmailcom': 'gmail.com', 'gmaill.com': 'gmail.com', 'gmail.cm': 'gmail.com',
+    'hotmal.com': 'hotmail.com', 'hotmai.com': 'hotmail.com', 'hotmail.con': 'hotmail.com',
+    'yahooo.com': 'yahoo.com', 'yaho.com': 'yahoo.com', 'yahoo.con': 'yahoo.com',
+    'outlok.com': 'outlook.com', 'outlook.con': 'outlook.com', 'outllok.com': 'outlook.com',
+    'icloud.con': 'icloud.com', 'iclod.com': 'icloud.com'
+  };
+  function emailHint(em) {
+    var at = String(em || '').lastIndexOf('@');
+    if (at < 1) return '';
+    var domain = String(em).slice(at + 1).toLowerCase().replace(/\.$/, '');
+    if (domain.indexOf('.') < 0) {
+      return 'الإيميل ناقصه الجزء اللي بعد النقطة — اكتب الدومين كامل، زي gmail.com أو fayoum.edu.eg.';
+    }
+    var fix = EMAIL_TYPOS[domain];
+    if (fix) return 'إيميلك شكله فيه غلطة: ' + domain + ' — قصدك ' + fix + '؟';
+    return '';
+  }
   function gateHTML() {
     var g = S.signin;
     return '<div class="gate"><div class="card">' +
@@ -1293,7 +1316,7 @@
       (g.err ? '<p class="err">' + esc(g.err) + '</p>' : '') +
       '<div class="actions"><button class="btn primary" id="g-go"' + (g.busy ? ' disabled' : '') + '>' + (g.busy ? 'لحظة…' : (g.mode === 'in' ? 'دخول' : 'تسجيل')) + '</button>' +
       '<button class="btn ghost" id="g-toggle">' + (g.mode === 'in' ? 'معنديش حساب' : 'عندي حساب') + '</button>' +
-      (g.mode === 'in' ? '<button class="btn ghost" id="g-forgot" style="font-size:.85rem">نسيت كلمة السر</button>' : '') + '</div>' +
+      '</div>' +
       (g.info ? '<p class="hint" style="margin-top:.6rem">' + esc(g.info) + '</p>' : '') +
       '</div></div>';
   }
@@ -3760,6 +3783,10 @@
       S.signin.bad = '';
       if (!em0) { S.signin.bad = 'email'; S.signin.err = 'اكتب إيميلك الأول.'; render(); return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em0)) { S.signin.bad = 'email'; S.signin.err = 'الإيميل مش مكتوب صح — شوفه تاني.'; render(); return; }
+      if (S.signin.mode === 'up') {
+        var hint = emailHint(em0);
+        if (hint) { S.signin.bad = 'email'; S.signin.err = hint; render(); return; }
+      }
       if (!pw0) { S.signin.bad = 'pass'; S.signin.err = 'اكتب الباسورد.'; render(); return; }
       if (pw0.length < 6) { S.signin.bad = 'pass'; S.signin.err = 'الباسورد لازم ٦ حروف على الأقل.'; render(); return; }
       S.signin.busy = true; S.signin.err = ''; render();
@@ -3806,17 +3833,6 @@
     });
     var t = document.getElementById('g-toggle');
     if (t) t.onclick = function () { S.signin.mode = S.signin.mode === 'in' ? 'up' : 'in'; S.signin.err = ''; S.signin.info = ''; render(); };
-    var f = document.getElementById('g-forgot');
-    if (f) f.onclick = async function () {
-      var em = (document.getElementById('g-email') || {}).value || S.signin.email || '';
-      if (!em) { S.signin.err = 'اكتب الإيميل الأول.'; render(); return; }
-      S.signin.busy = true; S.signin.err = ''; S.signin.info = ''; render();
-      var r = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + location.pathname });
-      S.signin.busy = false;
-      if (r.error) S.signin.err = r.error.message;
-      else S.signin.info = 'بعتنا لك لينك على ' + em + ' تختار منه باسورد جديد.';
-      render();
-    };
   }
 
   function wire() {
