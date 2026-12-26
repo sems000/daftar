@@ -128,7 +128,7 @@
     usage: null, usageBusy: false, act: null, views: {}, favs: {}, myOpens: [], myUploads: [], acctBusy: false,
     rejectFor: '', rejectWhy: '', outAsk: false, blockAsk: { id: '', to: false, email: '' }, vreq: { mine: [], all: [], err: '', msg: '', busy: false },
     teachLang: 'ar', suggBusy: false, suggErr: '', suggMsg: '',
-    nights: null, nightsErr: '', nightSubject: '', nightNotice: false, nightExtra: '', nightPast: '', nightPrac: '', nightBanksol: ''
+    nights: null, nightsErr: '', nightSubject: '', nightNotice: false, nightExtra: '', nightPast: '', nightPrac: '', nightBanksol: '', nightSplit: ''
   };
   /* Drive read directly from the folder, so a file he drops in shows up on load.
      The key is restricted to this origin and to the Drive API. */
@@ -2436,6 +2436,34 @@
     var hit = NIGHT_PDF_PAGES[m[1]];
     return hit ? [hit[0], hit[1]] : null;
   }
+  /* A bank of 163 pages is not one block: the first page took forty seconds to appear
+     on a phone, and nobody scrolls 163 pages. A PDF in here is split into its own
+     parts, each drawn as its own page stack behind a chip. */
+  var NIGHT_PDF_SPLITS = {
+    'files/math3-question-bank': [
+      { label: 'لابلاس', base: 'nights/math3/bank', from: 1, to: 65 },
+      { label: 'المعادلات الخطية', base: 'nights/math3/bank', from: 66, to: 98 },
+      { label: 'فضاء المتجهات', base: 'nights/math3/bank', from: 99, to: 161 },
+      { label: 'ملحق البنك', base: 'nights/math3/bank', from: 162, to: 163 }
+    ]
+  };
+  function pdfSplitFor(url) {
+    var m = /^https?:\/\/[^/]+\/yalla-nzaker\/((?:nights|files)\/[A-Za-z0-9._\/-]+)\.pdf(\?|#|$)/i.exec(String(url || ''));
+    return m ? (NIGHT_PDF_SPLITS[m[1]] || null) : null;
+  }
+  function pageStackRange(base, from, to) {
+    var out = '<div class="night-pages">';
+    for (var i = from; i <= to; i++) {
+      var n = (i < 10 ? '0' + i : i);
+      out += '<img' + (i === from ? ' loading="eager"' : ' loading="lazy"') + ' decoding="async" src="files/' + base + '-p' + n + '.jpg" alt="">';
+    }
+    return out + '</div>';
+  }
+  function pagesWrapRange(base, from, to) {
+    return '<div class="night-viewer-wrap"><div class="night-viewer">' + pageStackRange(base, from, to) + '</div>' +
+      '<div class="night-page-loading" role="status"><span class="night-page-spinner" aria-hidden="true"></span><span>بحمّل الصفحة</span></div>' +
+      expandFileButton() + '</div>';
+  }
   function pagesWrap(base, count) {
     return '<div class="night-viewer-wrap"><div class="night-viewer">' + pageStack(base, count) + '</div>' +
       '<div class="night-page-loading" role="status"><span class="night-page-spinner" aria-hidden="true"></span><span>بحمّل الصفحة</span></div>' +
@@ -2572,9 +2600,24 @@
     if (img) { show(0); window.addEventListener('resize', transform); }
   }
 
+  function nightFileSplit(label, url, aid, parts) {
+    var pick = Number(S.nightSplit);
+    if (!(pick >= 0 && pick < parts.length)) pick = 0;
+    var p = parts[pick], count = p.to - p.from + 1;
+    return '<div class="night-block"' + (aid || '') + '><div class="night-block-head"><b>' + esc(label) +
+      ' <span class="night-count">— ' + count + ' صفحة</span></b></div>' +
+      '<div class="chips night-extras">' + parts.map(function (e, i) {
+        return '<button class="chip" data-nsplit="' + i + '" aria-pressed="' + (i === pick) + '">' + esc(e.label) + '</button>';
+      }).join('') + '</div>' +
+      pagesWrapRange(p.base, p.from, p.to) +
+      '<a class="btn ghost sm night-open" href="' + esc(url) + '" target="_blank" rel="noopener">افتح في تاب</a></div>';
+  }
+
   function nightFile(label, url, note, anchor) {
     var id = driveIdOf(url);
     var aid = anchor ? ' id="' + esc(anchor) + '"' : '';
+    var split = !/\/folders\//.test(String(url || '')) && pdfSplitFor(url);
+    if (split) return nightFileSplit(label, url, aid, split);
     var local = (id && NIGHT_PAGES[id]) || (!/\/folders\//.test(String(url || '')) && pdfPagesFor(url));
     if (local) {
       return '<div class="night-block"' + aid + '><div class="night-block-head"><b>' + esc(label) +
@@ -3171,7 +3214,7 @@
     var on = document.getElementById('open-nights');
     if (on) on.onclick = function () { S.view = 'nights'; render(); };
     document.querySelectorAll('[data-nsub]').forEach(function (b) {
-      b.onclick = function () { S.nightSubject = b.getAttribute('data-nsub'); S.nightExtra = ''; S.nightPast = ''; S.nightPrac = ''; S.nightBanksol = ''; render(); };
+      b.onclick = function () { S.nightSubject = b.getAttribute('data-nsub'); S.nightExtra = ''; S.nightPast = ''; S.nightPrac = ''; S.nightBanksol = ''; S.nightSplit = ''; render(); };
     });
     document.querySelectorAll('[data-jump]').forEach(function (b) {
       b.onclick = function () {
@@ -3201,7 +3244,13 @@
         S.nightExtra = (S.nightExtra === i) ? '' : i; render();
       };
     });
-    document.querySelectorAll('[data-nset]').forEach(function (b) {
+    document.querySelectorAll('[data-nsplit]').forEach(function (b) {
+    b.onclick = function () {
+      S.nightSplit = String(Number(b.getAttribute('data-nsplit')) || 0);
+      render();
+    };
+  });
+  document.querySelectorAll('[data-nset]').forEach(function (b) {
       b.onclick = function () {
         var k = b.getAttribute('data-nset'), i = b.getAttribute('data-nidx');
         if (k === 'past') S.nightPast = (S.nightPast === i) ? '' : i;
