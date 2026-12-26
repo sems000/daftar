@@ -2221,6 +2221,49 @@
       '</main>';
   }
 
+  /* جدول امتحانات السنة التانية، جوه المكتبة نفسها لأنها الشاشة اللي بيفتحها.
+     التاريخ من جدول الفاينل بتاعه. المادة الأولى مؤكدة من ملخصها وفيديو مراجعتها
+     (الأحد ٢٧/١٢ ٩:٣٠–١١:٣٠)؛ الخمسة اللي بعدها من نفس الجدول ولسه محتاجين
+     مطابقة مع الصورة، وساعة الامتحان بتظهر لما تكون معروفة بس. */
+  var TT2 = [
+    ['الهياكل المنفصلة', 'discretestructures', '2026-12-27T09:30:00+02:00', '2026-12-27T11:30:00+02:00'],
+    ['أسس نظم المعلومات', 'fis', '2026-12-30T09:30:00+02:00', ''],
+    ['أخلاقيات المهنة', 'professionalethics', '2027-01-03T09:30:00+02:00', ''],
+    ['البرمجة الشيئية', 'oop', '2027-01-10T09:30:00+02:00', ''],
+    ['رياضيات ٣', 'math3', '2027-01-13T09:30:00+02:00', ''],
+    ['ريادة أعمال', 'entrepreneurship', '2027-01-17T09:30:00+02:00', '']
+  ];
+  function arNum(v) { return String(v).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[+d]; }); }
+  var TT_DAYS = ['الأحد', 'الأتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+  function ttDay(iso) { var d = new Date(iso); return TT_DAYS[d.getDay()] + ' ' + arNum(d.getDate()) + '/' + arNum(d.getMonth() + 1); }
+  function ttClock(iso) { var d = new Date(iso), h = d.getHours(), m = d.getMinutes(), h12 = h % 12 || 12; return arNum(h12) + ':' + arNum(('0' + m).slice(-2)) + (h < 12 ? 'ص' : 'م'); }
+  function ttDaysTo(iso) { var a = new Date(), b = new Date(iso); var A = new Date(a.getFullYear(), a.getMonth(), a.getDate()), B = new Date(b.getFullYear(), b.getMonth(), b.getDate()); return Math.round((B - A) / 86400000); }
+
+  function timetableHTML() {
+    if (String(myYear()) !== '2') return '';
+    var now = Date.now();
+    var left = TT2.filter(function (e) { return new Date(e[3] || e[2]).getTime() > now; });
+    var next = left[0] || null;
+    var line = next
+      ? (function () {
+          var n = ttDaysTo(next[2]);
+          var lead = n <= 0 ? 'النهاردة امتحان ' : (n === 1 ? 'بكره امتحان ' : 'فاضل ' + arNum(n) + ' أيام على ');
+          return lead + '<b>' + esc(next[0]) + '</b> — ' + ttDay(next[2]) + (next[3] ? '، ' + ttClock(next[2]) : '');
+        })()
+      : 'خلصت امتحانات الترم الأول — بالتوفيق.';
+    return '<section class="tt-card" aria-label="جدول امتحانات السنة التانية">' +
+      '<div class="tt-head"><b>جدول امتحاناتك · الترم الأول</b>' +
+        '<a class="btn ghost sm" href="./exams.html?y=2">الجدول كامل</a></div>' +
+      '<p class="tt-next">' + line + '</p>' +
+      '<ul class="tt-list">' + TT2.map(function (e) {
+        var past = new Date(e[3] || e[2]).getTime() <= now;
+        return '<li class="tt-row' + (past ? ' past' : '') + '">' +
+          '<span class="tt-name">' + esc(e[0]) + '</span>' +
+          '<span class="tt-when">' + ttDay(e[2]) + (e[3] ? ' · ' + ttClock(e[2]) + '–' + ttClock(e[3]) : '') + '</span>' +
+          '<a class="tt-go" href="./?view=nights&subject=' + esc(e[1]) + '">المراجعة</a></li>';
+      }).join('') + '</ul></section>';
+  }
+
   function libraryHTML() {
     var q = S.q.trim().toLowerCase();
     // a search looks through both terms of his year; browsing stays inside one term
@@ -2244,6 +2287,7 @@
       '<div class="lib-head"><h1>المكتبة</h1><span class="hint">' + (!S.countsReady ? '···' : (q ? list.length + ' نتيجة من ' + countsLabelCompact(base) : countsLabel(kp))) + (S.fromCache ? ' · نسخة محفوظة، بتتحدّث دلوقتي' : '') + '</span>' +
         '<button class="btn ghost sm" id="up-open">' + (S.upOpen ? 'Close' : 'Upload') + '</button></div>' +
       (S.upOpen ? uploadHTML() : '') +
+      (q ? '' : timetableHTML()) +
       adminYearBar() +
       '<div style="margin-bottom:.7rem">' + (q ? '<p class="hint" id="scope-note">بيدوّر في الترمين وفي الأنواع الأربعة — البحث مش متقيد بترم ولا بنوع ملف.</p>' : termBar()) + '</div>' +
       (q ? '' : (function () {
@@ -3128,7 +3172,7 @@
       '<p class="hint">مراجعة فيديو وملخص وبنك أسئلة وفيديو حل لكل مادة، مجمّعين في صفحة واحدة.</p>' +
       '<p class="hint">وكمان جدول امتحانات الترم الأول نزل: كل امتحان بيومه ولجنته وقاعته، في صفحة واحدة.</p>' +
       '<div class="actions"><button class="btn primary" id="night-go">افتح ليالي الامتحان</button>' +
-      '<a class="btn primary" id="exams-go" href="./exams.html">افتح جدول الامتحانات</a>' +
+      '<a class="btn primary" id="exams-go" href="./exams.html?y=' + myYear() + '">افتح جدول الامتحانات</a>' +
       '<button class="btn ghost" id="night-skip">بعدين</button></div></div></div>';
   }
 
@@ -3138,7 +3182,7 @@
     return '<div class="wrap sitenav" role="tablist">' + items.map(function (it) {
       var on = S.view === it[0];
       if (it[0] === 'exams') {
-        return '<a class="chip nav-chip" href="./exams.html" role="tab">' + esc(it[1]) + '</a>';
+        return '<a class="chip nav-chip" href="./exams.html?y=' + myYear() + '" role="tab">' + esc(it[1]) + '</a>';
       }
       return '<button class="chip nav-chip" data-nav="' + it[0] + '" role="tab" aria-selected="' + on + '" aria-pressed="' + on + '">' + esc(it[1]) + '</button>';
     }).join('') + '</div>';
