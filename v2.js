@@ -1282,6 +1282,39 @@
      provider name misspelled, or a domain with no dot at all. Both bounce forever, and a
      bounced signup is an account nobody can ever get into. School domains are left alone:
      fayoum.edu.eg and the like have their dots and are not on the typo list. */
+  /* Supabase answers in English. A student must never see that: every auth failure the
+     forms can produce is turned into one short Arabic sentence that says what to do next. */
+  function authErrArabic(m) {
+    var s = String(m || '');
+    if (/fetch|network|Failed to fetch|NetworkError|Load failed/i.test(s)) {
+      return 'مش قادر أوصل للسيرفر دلوقتي. جرّب تاني بعد لحظة.';
+    }
+    if (/already registered|already been registered|already exists|User already/i.test(s)) {
+      return 'الإيميل ده معمول بيه حساب قبل كده — اضغط «عندي حساب» وادخل بيه.';
+    }
+    if (/invalid login credentials|invalid credentials|Invalid login/i.test(s)) {
+      return 'الإيميل أو الباسورد مش مظبوطين. شوفهم تاني وجرّب.';
+    }
+    if (/email not confirmed|not confirmed/i.test(s)) {
+      return 'الحساب ده لسه محتاج تأكيد. كلّم مستر محمد على mohamedsaym10@gmail.com وهو يظبطه.';
+    }
+    if (/invalid email|email address.*invalid|is invalid|invalid format/i.test(s)) {
+      return 'الإيميل ده شكله مش صح — شوفه تاني.';
+    }
+    if (/rate limit|too many requests|over_email_send_rate_limit|over_request_rate_limit|Too many/i.test(s)) {
+      return 'حاولت كتير في وقت قصير. استنى دقيقة وجرّب تاني.';
+    }
+    if (/password should be|Password is too short|weak password|password.*at least/i.test(s)) {
+      return 'الباسورد ضعيف — خليه ٦ حروف على الأقل.';
+    }
+    if (/Anonymous sign-ins|anonymous/i.test(s)) {
+      return 'اكتب الإيميل والباسورد الأول.';
+    }
+    if (/signups not allowed|Signups not allowed|signup is disabled|disabled/i.test(s)) {
+      return 'التسجيل مقفول دلوقتي. كلّم مستر محمد على mohamedsaym10@gmail.com.';
+    }
+    return 'حصلت مشكلة ومقدرناش نكمّل. جرّب تاني بعد لحظة، ولو كررت كلّم مستر محمد على mohamedsaym10@gmail.com.';
+  }
   var EMAIL_TYPOS = {
     'gmil.com': 'gmail.com', 'gmial.com': 'gmail.com', 'gmail.con': 'gmail.com', 'gmail.co': 'gmail.com',
     'gmailcom': 'gmail.com', 'gmaill.com': 'gmail.com', 'gmail.cm': 'gmail.com',
@@ -1308,6 +1341,7 @@
       '<h1>' + (g.mode === 'in' ? 'ادخل المكتبة' : 'اعمل حساب جديد') + '</h1>' +
       '<label>الإيميل</label><input id="g-email" class="' + (g.bad === 'email' ? 'bad' : '') + '" type="email" value="' + esc(g.email) + '" autocomplete="username"' + (g.bad === 'email' ? ' aria-invalid="true"' : '') + '>' +
       '<label>الباسورد</label><input id="g-pass" class="' + (g.bad === 'pass' ? 'bad' : '') + '" type="password" value="' + esc(g.password || '') + '" autocomplete="' + (g.mode === 'in' ? 'current-password' : 'new-password') + '"' + (g.bad === 'pass' ? ' aria-invalid="true"' : '') + '>' +
+      (g.mode === 'up' ? '<p class="hint" id="g-passhint" style="margin:-.4rem 0 .6rem">٦ حروف على الأقل.</p>' : '') +
       (g.mode === 'up' ? '<label>الباسورد تاني</label><input id="g-pass2" class="' + (g.bad === 'pass2' ? 'bad' : '') + '" type="password" value="' + esc(g.password2 || '') + '" autocomplete="new-password"' + (g.bad === 'pass2' ? ' aria-invalid="true"' : '') + '>' : '') +
       (g.mode === 'up' ? '<label>إنت في سنة كام؟</label><div class="chips year-chips">' +
         [['1', 'السنة الأولى'], ['2', 'السنة التانية'], ['3', 'السنة التالتة'], ['4', 'السنة الرابعة']].map(function (y) {
@@ -1318,6 +1352,8 @@
       '<button class="btn ghost" id="g-toggle">' + (g.mode === 'in' ? 'معنديش حساب' : 'عندي حساب') + '</button>' +
       '</div>' +
       (g.info ? '<p class="hint" style="margin-top:.6rem">' + esc(g.info) + '</p>' : '') +
+      (g.mode === 'in' ? '<p class="hint" style="margin-top:.7rem">نسيت الباسورد؟ ابعت لمستر محمد على ' +
+        '<a href="mailto:mohamedsaym10@gmail.com">mohamedsaym10@gmail.com</a> وهو يرجّعلك حسابك.</p>' : '') +
       '</div></div>';
   }
 
@@ -3765,6 +3801,16 @@
 
   /* ---------- actions ---------- */
   function wireGate() {
+    var gp = document.getElementById('g-pass');
+    var gh = document.getElementById('g-passhint');
+    if (gp && gh) {
+      var paintHint = function () {
+        var n = String(gp.value || '').length;
+        gh.textContent = n === 0 ? '٦ حروف على الأقل.' : (n < 6 ? 'لسه ناقص ' + (6 - n) + ' حروف.' : 'تمام — ده كفاية.');
+      };
+      gp.oninput = paintHint;
+      paintHint();
+    }
     var ge = document.getElementById('g-email');
     if (ge) ge.oninput = function () { S.signin.email = ge.value; };
     var gp = document.getElementById('g-pass');
@@ -3802,10 +3848,7 @@
         : await sb.auth.signUp({ email: S.signin.email, password: S.signin.password });
       S.signin.busy = false;
       if (r.error) {
-        var m = String(r.error.message || '');
-        S.signin.err = /fetch|network|Failed/i.test(m)
-          ? 'مش قادر أوصل للسيرفر دلوقتي. جرّب تاني بعد لحظة.'
-          : m;
+        S.signin.err = authErrArabic(r.error.message);
         render(); return;
       }
       if (!r.data.session) { S.signin.err = 'اتأكد من الإيميل الأول وبعدها ادخل.'; render(); return; }
