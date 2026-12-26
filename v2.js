@@ -3808,7 +3808,9 @@
         var n = String(gp.value || '').length;
         gh.textContent = n === 0 ? '٦ حروف على الأقل.' : (n < 6 ? 'لسه ناقص ' + (6 - n) + ' حروف.' : 'تمام — ده كفاية.');
       };
-      gp.oninput = paintHint;
+      /* addEventListener, not oninput: the line below assigns gp.oninput to keep
+         S.signin.password in step, and it used to overwrite the hint */
+      gp.addEventListener('input', paintHint);
       paintHint();
     }
     var ge = document.getElementById('g-email');
