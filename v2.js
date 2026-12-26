@@ -914,7 +914,10 @@
   }
   function countsLabel(list) {
     var c = counts(list);
-    return c.files + ' ملف · ' + c.videos + ' فيديو';
+    /* the head used to say «410 ملف · 1 فيديو» while the chip beside it said «All 411»
+       and the pager said «60 + 351» — the same set counted three ways. One unit now:
+       the number of items, with the videos called out inside it. */
+    return c.total + ' ملف' + (c.videos ? ' · منها ' + c.videos + ' فيديو' : '');
   }
   /* the set a typed query actually searches: the whole year, videos folded into their
      kind except reviews — the same rule the results list applies, so the number after
