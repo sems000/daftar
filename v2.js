@@ -8,6 +8,12 @@
   var CFG = window.__SB_CONFIG || {};
   var SB_URL = CFG.url;
   var SB_KEY = CFG.key;
+  /* config.js or the supabase bundle failing to load used to throw here and leave the
+     page on «بحمّل…» forever. Say it in Arabic and give him a button instead. */
+  if (!window.supabase || !SB_URL || !SB_KEY) {
+    bootFailed();
+    return;
+  }
   var sb = window.supabase.createClient(SB_URL, SB_KEY, {
     auth: {
       persistSession: true,
@@ -17,6 +23,18 @@
       storageKey: 'sb-' + (CFG.ref || 'osojovarfjjdlmehion') + '-auth-token'
     }
   });
+
+  function bootFailed() {
+    var app = document.getElementById('app') || document.body;
+    app.innerHTML = '<div class="gate"><div class="card" role="alert">' +
+      '<p class="eyebrow">يلا نذاكر</p>' +
+      '<h1 style="font-size:1.15rem;margin:.2rem 0 .6rem">الصفحة مش قادرة تفتح</h1>' +
+      '<p class="hint" style="margin:0 0 .8rem">حصلت مشكلة في تحميل الصفحة — غالبًا النت قطع، أو حاجة في المتصفح منعتها. جرّب تاني.</p>' +
+      '<div class="actions"><button class="btn primary" id="boot-retry">حاول تاني</button></div>' +
+      '</div></div>';
+    var b = document.getElementById('boot-retry');
+    if (b) b.onclick = function () { location.reload(); };
+  }
 
   var SUBJECTS = [
     { name: 'البرمجة', c: 1 }, { name: 'اللغة الإنجليزية', c: 2 }, { name: 'الرياضيات', c: 3 },
