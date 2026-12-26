@@ -118,7 +118,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213301';
+  var BUILD = '1798213310';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -853,17 +853,17 @@
     var ext = externalUrl(f && f.storage_path);
     return ext ? directLink(ext) : null;
   }
-  /* A year-2 lecture is one whole-subject PDF on Drive: it has a document, but the
-     assistant cannot read a Drive file (Google serves it as a plain download, and the
-     assistant only takes a PDF). The student is told that in one line, in Arabic. */
-  var DRIVE_NO_AI = 'المحاضرة دي ملف على درايف، والمساعد مش قادر يقرا الملفات من درايف. اقراها من تاب «الملف».';
+  /* A year-2 lecture is one whole-subject PDF on Drive. The assistant reads it through
+     Drive's download link; when Drive answers with something that is not the file, the
+     student gets this line instead of the service's error. */
+  var DRIVE_NO_AI = 'المساعد مش قادر يقرا الملف ده دلوقتي. اقراه من تاب «الملف».';
   /* no file the assistant can read: say what to do instead of printing an error */
   var NO_SOURCE = 'مفيش ملف المساعد يقدر يقراه للمحاضرة دي، فمش هينفع يجهز أسئلة. جرّب تحل من ملفات السكشن والامتحانات من المكتبة.';
   /* never print a service error to a student: an Arabic message from the assistant is
      shown as it is, anything else becomes one plain line */
   function plainAiError(e, f) {
     var m = String((e && e.message) || '');
-    if (aiUrl(f)) return DRIVE_NO_AI;
+    if (aiUrl(f) && /pdf/i.test(m)) return DRIVE_NO_AI;
     if (/[\u0600-\u06FF]/.test(m)) return m;
     if (/pdf/i.test(m)) return 'المساعد بيقرا ملفات PDF بس، والملف ده مش PDF.';
     return 'المساعد مش متاح دلوقتي. جرّب تاني بعد شوية.';
@@ -3179,12 +3179,9 @@
        back used to throw it away and pay for another call */
     if (S.lesson && S.teachLang !== 'en' && S.lectureId) S.lessonAr[S.lectureId] = S.lesson;
     var L = S.lesson;
-    if (!L) {
-      var noAi = aiUrl(lectureById(S.lectureId));
-      return '<div class="lesson">' + langBar() + '<div class="empty">' + (noAi ? DRIVE_NO_AI : 'لسه مفيش شرح للمحاضرة دي.') +
-        '<div class="actions" style="margin-top:.9rem;justify-content:center"><button class="btn primary" id="teach-go"' + (S.loading === 'teach' ? ' disabled' : '') + '>' +
-        (S.loading === 'teach' ? 'بجهّز الشرح…' : (noAi ? 'جرّب تشرحها بالمساعد' : 'اشرحلي المحاضرة')) + '</button></div></div></div>';
-    }
+    if (!L) return '<div class="lesson">' + langBar() + '<div class="empty">لسه مفيش شرح للمحاضرة دي.' +
+      '<div class="actions" style="margin-top:.9rem;justify-content:center"><button class="btn primary" id="teach-go"' + (S.loading === 'teach' ? ' disabled' : '') + '>' +
+      (S.loading === 'teach' ? 'بجهّز الشرح…' : 'اشرحلي المحاضرة') + '</button></div></div></div>';
     var lf = lectureById(S.lectureId);
     /* the AI function cuts the extracted text at 80k characters, so a big book is
        only partly read. Say so instead of quietly explaining half of it. */
@@ -3264,8 +3261,6 @@
         (S.sumNote ? '<p class="hint" style="margin-bottom:.5rem;color:var(--acc)">' + esc(S.sumNote) + '</p>' : '') +
         '<div class="ai-sum">' + mdToHtml(S.sum) + '</div>';
       else if (S.sumErr) ai = '<div class="empty">' + esc(S.sumErr) + '<div class="actions" style="justify-content:center;margin-top:.6rem"><button class="btn primary sm" id="sum-go">جرّب تاني</button></div></div>';
-      else if (externalUrl(f.storage_path)) ai = '<div class="empty">' + DRIVE_NO_AI +
-        '<div class="actions" style="justify-content:center;margin-top:.6rem"><button class="btn primary sm" id="sum-go">جرّب الملخص</button></div></div>';
       else ai = '<div class="empty">لسه مفيش ملخص مكتوب للمحاضرة دي.<div class="actions" style="justify-content:center;margin-top:.6rem"><button class="btn primary sm" id="sum-go">اعمل ملخص</button></div></div>';
       var own = (a.summaries || []);
       var ownHtml = own.length ? own.map(function (x) {
@@ -3973,9 +3968,7 @@
         S.tab = b.getAttribute('data-tab'); render();
         window.scrollTo(0, keepY);
         if (S.tab === 'summaries') loadSummary(lectureById(S.lectureId));
-        /* a Drive file cannot be read by the assistant, so opening the tab must not
-           fire a call that can only fail: the student presses the button instead */
-        if (S.tab === 'teach' && !S.lesson && !aiUrl(lectureById(S.lectureId))) teach();
+        if (S.tab === 'teach' && !S.lesson) teach();
         /* only fetch when there is nothing to show yet: a re-render after choosing
            the number of questions used to restart the fetch and wipe the choice */
         if (S.tab === 'quiz' && S.quiz === null && !(S.quizPool && S.quizPool.length)) runQuiz();
@@ -4159,11 +4152,11 @@
        is a Drive file opens on the file itself, because the assistant cannot read it there */
     var ext = externalUrl(lf && lf.storage_path);
     var videoOnly = !!(lf && isVideo(lf));
-    S.lectureId = id; S.view = 'session'; S.tab = videoOnly ? 'video' : (ext ? 'file' : 'teach');
+    S.lectureId = id; S.view = 'session'; S.tab = videoOnly ? 'video' : 'teach';
     S.lesson = null; S.quiz = null; S.exam = null; S.sum = null; S.sumErr = ''; S.sumNote = ''; S.error = ''; S.quizErr = ''; S.chat = [];
     try { history.pushState({ lecture: id }, '', '?lecture=' + id); } catch (e) {}
     render();
-    if (!videoOnly && !ext) teach();
+    if (!videoOnly) teach();
   }
 
   var NO_DOC = 'المحاضرة دي فيديو، مفيش ملف مكتوب أشرح منه. اتفرج على الفيديو من تاب «الفيديو»، والأسئلة بتتجهز من السكشن والامتحانات لو موجودة.';
