@@ -633,3 +633,9 @@ html.night-reader-open{overflow:hidden}
 .tt-go{font-size:.8rem;color:var(--acc-2);text-decoration:none;padding:.35rem .6rem;border:1px solid var(--line-2);border-radius:10px;min-height:36px;display:inline-flex;align-items:center}
 .tt-row.past{opacity:.55}
 @media (max-width:520px){.tt-row{grid-template-columns:1fr auto;row-gap:.2rem}.tt-when{grid-column:1/-1;white-space:normal}}
+
+/* −١٠ / +١٠ تحت كل مشغّل فيديو */
+.seek-bar{display:flex;gap:.5rem;margin:.45rem 0 0}
+.seek-btn{font:inherit;font-size:.85rem;font-weight:600;min-height:44px;min-width:74px;padding:.4rem .8rem;
+  border:1px solid var(--line-2);border-radius:12px;background:var(--panel);color:var(--ink);cursor:pointer}
+.seek-btn:hover{border-color:var(--acc);color:var(--acc-2)}
