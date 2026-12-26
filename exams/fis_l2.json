@@ -1,0 +1,159 @@
+{
+ "lecture": "أسس نظم المعلومات - محاضرة 2: المنظمات ونظم المعلومات",
+ "questions": [
+  {
+   "q": "An organization is best described as:",
+   "options": [
+    "A collection of computers in one building",
+    "A collection of people and other resources established to accomplish a set of goals",
+    "A group of competitors sharing a market",
+    "A software system for accounting"
+   ],
+   "answer": 1,
+   "explain": "تعريف الكتاب: مجموعة من الناس وموارد تانية اتأسست عشان تحقق مجموعة أهداف، وهي نظام ليها مدخلات ومخرجات."
+  },
+  {
+   "q": "A plan designed to help an organization gain a competitive advantage is called:",
+   "options": [
+    "A procedure",
+    "A strategy",
+    "A structure",
+    "A system parameter"
+   ],
+   "answer": 1,
+   "explain": "الاستراتيجية خطة بتحقق ميزة تنافسية، ونظم المعلومات الاستراتيجية بتساعد في تنفيذها."
+  },
+  {
+   "q": "Penalties for terminating contracts and software re-training are examples of:",
+   "options": [
+    "Raising barriers to entry",
+    "Establishing high switching costs",
+    "Reducing costs",
+    "Differentiating products"
+   ],
+   "answer": 1,
+   "explain": "دي تكاليف تحويل عالية، بتخلي العميل صعب يسيبك. حواجز الدخول حاجة تانية زي الحماية القانونية."
+  },
+  {
+   "q": "Dell being the first PC manufacturer to take customer orders over the Web is an example of:",
+   "options": [
+    "Continuous improvement",
+    "Competitive advantage through innovation",
+    "Outsourcing",
+    "Reengineering"
+   ],
+   "answer": 1,
+   "explain": "الكتاب بيقول إن جوهر الاستراتيجية هو الابتكار، وديل كانت أول من جرب حاجة محدش عملها."
+  },
+  {
+   "q": "An organizational structure that empowers employees at lower levels is:",
+   "options": [
+    "Traditional",
+    "Flat",
+    "Project",
+    "Virtual"
+   ],
+   "answer": 1,
+   "explain": "الهيكل المسطح بيدي الموظفين في المستويات الأدنى مسؤولية وسلطة أكتر (empowerment)."
+  },
+  {
+   "q": "A structure that uses individuals or groups in geographically dispersed areas and can reduce costs is:",
+   "options": [
+    "Team",
+    "Traditional",
+    "Virtual",
+    "Project"
+   ],
+   "answer": 2,
+   "explain": "الهيكل الافتراضي بيستخدم أفراد أو وحدات في مناطق جغرافية متفرقة، وده بيقلل التكاليف."
+  },
+  {
+   "q": "The phase of the change model in which old habits cease and a climate receptive to change is created is:",
+   "options": [
+    "Moving",
+    "Refreezing",
+    "Unfreezing",
+    "Reengineering"
+   ],
+   "answer": 2,
+   "explain": "نموذج التغيير: إذابة (unfreezing) ثم تحريك (moving) ثم تجميد (refreezing)."
+  },
+  {
+   "q": "The radical redesign of business processes to achieve a significant breakthrough is:",
+   "options": [
+    "Continuous improvement",
+    "Reengineering",
+    "Organizational learning",
+    "Technology infusion"
+   ],
+   "answer": 1,
+   "explain": "إعادة الهندسة تصميم جذري عشان طفرة كبيرة، عكس التحسين المستمر اللي تحسينات تدريجية."
+  },
+  {
+   "q": "Which of the following is a difference between BPR and continuous improvement?",
+   "options": [
+    "BPR is bottom-up while continuous improvement is top-down",
+    "BPR is narrow in scope while continuous improvement is broad",
+    "BPR aims at a major breakthrough while continuous improvement aims at gradual improvements",
+    "BPR is led by workers while continuous improvement is led by outsiders"
+   ],
+   "answer": 2,
+   "explain": "الجدول في الكتاب: إعادة الهندسة طفرة كبيرة ومن فوق لتحت ونطاق واسع، والتحسين المستمر تدريجي ومن تحت لفوق ونطاق ضيق."
+  },
+  {
+   "q": "Management of raw materials, inbound logistics and warehouse storage is called:",
+   "options": [
+    "Downstream management",
+    "Upstream management",
+    "Value chain",
+    "Reengineering"
+   ],
+   "answer": 1,
+   "explain": "الـ upstream هو إدارة المواد الخام واللوجستيات الداخلية والمستودعات. الـ downstream للمنتج النهائي واللوجستيات الخارجية والتسويق وخدمة العملاء."
+  },
+  {
+   "q": "A measure of the widespread use of technology is called:",
+   "options": [
+    "Technology infusion",
+    "Technology diffusion",
+    "Technology acceptance",
+    "Technology transfer"
+   ],
+   "answer": 1,
+   "explain": "الانتشار (diffusion) مقياس الاستخدام الواسع. التشبع (infusion) مدى تغلغل التكنولوجيا في قسم معين."
+  },
+  {
+   "q": "Productivity is calculated as:",
+   "options": [
+    "Input divided by output",
+    "Output divided by input multiplied by 100%",
+    "Profit divided by cost",
+    "Cost divided by time"
+   ],
+   "answer": 1,
+   "explain": "الإنتاجية = (المخرجات ÷ المدخلات) × ١٠٠٪."
+  },
+  {
+   "q": "The sum of all costs over the life of an information system is called:",
+   "options": [
+    "Return on investment",
+    "Total cost of ownership",
+    "Earnings growth",
+    "Market share"
+   ],
+   "answer": 1,
+   "explain": "التكلفة الكلية للملكية (TCO) = مجموع كل التكاليف على مدار عمر النظام."
+  },
+  {
+   "q": "The set of major understandings and assumptions shared by a group, which influences information systems, is:",
+   "options": [
+    "Organizational culture",
+    "Organizational structure",
+    "Organizational learning",
+    "Value chain"
+   ],
+   "answer": 0,
+   "explain": "الثقافة التنظيمية هي الفهم والافتراضات المشتركة اللي بتأثر على شكل النظم المستخدمة."
+  }
+ ]
+}

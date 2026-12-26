@@ -1,0 +1,93 @@
+{
+ "lecture": "أسس نظم المعلومات - محاضرة 6: ذكاء الأعمال",
+ "questions": [
+  {
+   "q": "Gathering the right information in a timely manner and usable form and analyzing it to have a positive impact on business is:",
+   "options": [
+    "Data mining",
+    "Business intelligence",
+    "Reengineering",
+    "Systems development"
+   ],
+   "answer": 1,
+   "explain": "ده تعريف ذكاء الأعمال بالحرف من الكتاب."
+  },
+  {
+   "q": "Analysis that combines historical data with assumptions about future conditions is:",
+   "options": [
+    "Predictive analysis",
+    "Pivot analysis",
+    "What-if analysis",
+    "Goal seek"
+   ],
+   "answer": 0,
+   "explain": "التحليل التنبؤي بيدمج بيانات تاريخية مع افتراضات عن ظروف المستقبل."
+  },
+  {
+   "q": "In Excel, trying out different values (scenarios) for formulas is called:",
+   "options": [
+    "Pivot table",
+    "What-if analysis",
+    "Data validation",
+    "Conditional formatting"
+   ],
+   "answer": 1,
+   "explain": "تحليل ماذا لو بيجرب قيم مختلفة للسيناريوهات ويشوف أثرها على المعادلات."
+  },
+  {
+   "q": "Which Excel tool lets you create and compare several scenarios and produce a summary of their results?",
+   "options": [
+    "Goal Seek",
+    "Scenario Manager",
+    "Pivot Table",
+    "Data Table"
+   ],
+   "answer": 1,
+   "explain": "مدير السيناريوهات بيعمل السيناريوهات ويقارنها بملخص سيناريو، زي مثال الـ ٦٠٪ و٧٠٪ و٨٠٪ من الكتب."
+  },
+  {
+   "q": "A tool that extracts the significance from a large, detailed data set by summarizing it in rows and columns is:",
+   "options": [
+    "A pivot table",
+    "A scenario summary",
+    "Goal seek",
+    "A data connection"
+   ],
+   "answer": 0,
+   "explain": "الجدول المحوري بيستخرج المعنى من بيانات كبيرة مفصلة، زي مثال ٢١٣ سجل و٦ حقول."
+  },
+  {
+   "q": "When you know the result you want from a formula, the Excel tool that finds the input value is:",
+   "options": [
+    "Scenario Manager",
+    "Goal Seek",
+    "Pivot Table",
+    "What-if chart"
+   ],
+   "answer": 1,
+   "explain": "البحث عن الهدف (Goal Seek) بيدور على القيمة اللي بتحقق النتيجة المطلوبة."
+  },
+  {
+   "q": "In Power BI, one or more pages of visualizations are called:",
+   "options": [
+    "Datasets",
+    "Reports",
+    "Dashboards",
+    "Connections"
+   ],
+   "answer": 1,
+   "explain": "التقرير في Power BI صفحة أو أكتر من تصورات البيانات. الـ dashboard لوحة معلومات، والـ dataset مجموعة بيانات بتتعمل لما تجيب بيانات."
+  },
+  {
+   "q": "In Power BI, a dataset is automatically created when you:",
+   "options": [
+    "Open a dashboard",
+    "Use Get Data to connect to and import data",
+    "Create a report page",
+    "Publish to the web"
+   ],
+   "answer": 1,
+   "explain": "لما تستخدم Get Data وتوصل وتستورد بيانات، بيتعمل dataset تلقائيًا."
+  }
+ ]
+}

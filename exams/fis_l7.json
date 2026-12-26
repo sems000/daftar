@@ -1,0 +1,203 @@
+{
+ "lecture": "أسس نظم المعلومات - سكاشن HTML و CSS",
+ "questions": [
+  {
+   "q": "Web development is generally broken down into:",
+   "options": [
+    "Design and marketing",
+    "Front-end and back-end",
+    "Hardware and software",
+    "HTML and databases"
+   ],
+   "answer": 1,
+   "explain": "المجال بينقسم لواجهة أمامية (شكل وتفاعل) وخلفية (سيرفر وتطبيق وقاعدة بيانات)."
+  },
+  {
+   "q": "A front-end developer takes care of layout, design and interactivity using:",
+   "options": [
+    "HTML, CSS and JavaScript",
+    "SQL and Python",
+    "Java and C#",
+    "Power BI and Excel"
+   ],
+   "answer": 0,
+   "explain": "الفرونت إند بيستخدم HTML وCSS وJavaScript عشان يحول الفكرة لواقع."
+  },
+  {
+   "q": "Which HTML attribute specifies the URL of the page a link goes to?",
+   "options": [
+    "src",
+    "href",
+    "alt",
+    "title"
+   ],
+   "answer": 1,
+   "explain": "href بيحدد لينك الرابط. src لمصدر الصورة، alt نص بديل، title تلميح."
+  },
+  {
+   "q": "Which HTML attribute provides alternative text for an image?",
+   "options": [
+    "alt",
+    "src",
+    "width",
+    "lang"
+   ],
+   "answer": 0,
+   "explain": "alt النص البديل للصورة، ومهم لإمكانية الوصول لما الصورة مش تظهر."
+  },
+  {
+   "q": "Which tag produces a horizontal rule on the page?",
+   "options": [
+    "<br>",
+    "<hr>",
+    "<tr>",
+    "<line>"
+   ],
+   "answer": 1,
+   "explain": "hr خط أفقي، وbr كسر سطر."
+  },
+  {
+   "q": "HTML comments are written as:",
+   "options": [
+    "// comment",
+    "<!-- comment -->",
+    "/* comment */",
+    "# comment"
+   ],
+   "answer": 1,
+   "explain": "التعليقات في HTML بين &lt;!-- و --&gt;."
+  },
+  {
+   "q": "Which list type is unordered?",
+   "options": [
+    "<ol>",
+    "<ul>",
+    "<dl>",
+    "<li>"
+   ],
+   "answer": 1,
+   "explain": "ul قايمة غير مرتبة، ol مرتبة، dl وصفية، li عنصر في القايمة."
+  },
+  {
+   "q": "Which of the following is a block-level element?",
+   "options": [
+    "<span>",
+    "<a>",
+    "<div>",
+    "<img>"
+   ],
+   "answer": 2,
+   "explain": "div عنصر كتلة بياخد العرض كله وينزل سطر جديد، وspan وa وimg عناصر سطر."
+  },
+  {
+   "q": "The form attribute that specifies where the submitted data is sent is:",
+   "options": [
+    "method",
+    "action",
+    "target",
+    "name"
+   ],
+   "answer": 1,
+   "explain": "action بتحدد الصفحة اللي البيانات تتبعتلها عند إرسال الفورم."
+  },
+  {
+   "q": "Which HTML element is used to display a web page inside another web page?",
+   "options": [
+    "<iframe>",
+    "<frame>",
+    "<embed>",
+    "<object>"
+   ],
+   "answer": 0,
+   "explain": "iframe إطار مدمج بيعرض صفحة جوه صفحة."
+  },
+  {
+   "q": "Semantic elements such as header, nav, section and footer are useful because they:",
+   "options": [
+    "Make the page load faster",
+    "Describe the meaning of the content clearly",
+    "Replace CSS",
+    "Remove the need for JavaScript"
+   ],
+   "answer": 1,
+   "explain": "العناصر الدلالية بتوصف معنى المحتوى، وده بيساعد محركات البحث وقارئات الشاشة."
+  },
+  {
+   "q": "CSS stands for:",
+   "options": [
+    "Computer Style Sheets",
+    "Cascading Style Sheets",
+    "Creative Style System",
+    "Coded Style Syntax"
+   ],
+   "answer": 1,
+   "explain": "CSS = صفحات التنسيق المتتالية، بتتحكم في شكل الصفحة وتفصل التنسيق عن المحتوى."
+  },
+  {
+   "q": "In CSS, the selector that matches every element on the page is:",
+   "options": [
+    "#id",
+    ".class",
+    "*",
+    "element"
+   ],
+   "answer": 2,
+   "explain": "النجمة * هي المحدد العام اللي بيطبق على كل العناصر. #id للمعرف، والنقطة للكلاس."
+  },
+  {
+   "q": "A CSS rule consists of:",
+   "options": [
+    "A selector and a declaration block",
+    "A tag and an attribute",
+    "A property and an HTML tag",
+    "A comment and a value"
+   ],
+   "answer": 0,
+   "explain": "القاعدة = محدِّد + بلوك تعريفي فيه خاصية وقيمة."
+  },
+  {
+   "q": "Which CSS pseudo-class applies a style when the mouse is over an element?",
+   "options": [
+    ":visited",
+    ":active",
+    ":hover",
+    ":first-line"
+   ],
+   "answer": 2,
+   "explain": ":hover عند مرور الماوس، :visited للرابط المزار، :active للرابط النشط."
+  },
+  {
+   "q": "Which CSS positioning value keeps an element fixed relative to the browser window while scrolling?",
+   "options": [
+    "relative",
+    "absolute",
+    "fixed",
+    "static"
+   ],
+   "answer": 2,
+   "explain": "التحديد الثابت (fixed) بيفضل مكانه بالنسبة لنافذة المتصفح. relative نسبة لمكانه الأصلي، absolute نسبة لأقرب أب محدد."
+  },
+  {
+   "q": "The CSS property that changes a value smoothly over a duration with a speed curve is:",
+   "options": [
+    "opacity",
+    "transition",
+    "float",
+    "clear"
+   ],
+   "answer": 1,
+   "explain": "الانتقالات (transitions) بتغير القيمة بسلاسة مع مدة ومنحنى سرعة. opacity للشفافية، float للطفو، clear لإلغاء الطفو."
+  },
+  {
+   "q": "The CSS display value that hides an element completely (no space reserved) is:",
+   "options": [
+    "none",
+    "block",
+    "inline",
+    "hidden"
+   ],
+   "answer": 0,
+   "explain": "display:none بتشيل العنصر خالص من التخطيط. visibility:hidden بتخفيه بس بتسيب مكانه."
+  }
+ ]
+}

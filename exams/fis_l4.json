@@ -1,0 +1,313 @@
+{
+ "lecture": "أسس نظم المعلومات - محاضرة 4: التكنولوجيا",
+ "questions": [
+  {
+   "q": "The physical components of a computer that perform input, processing, storage and output are called:",
+   "options": [
+    "Software",
+    "Hardware",
+    "Firmware",
+    "Procedures"
+   ],
+   "answer": 1,
+   "explain": "الهاردوير هو المكونات المادية اللي بتعمل الإدخال والمعالجة والتخزين والإخراج."
+  },
+  {
+   "q": "The CPU consists of:",
+   "options": [
+    "The control unit, the ALU and register areas",
+    "RAM, ROM and cache",
+    "The monitor, keyboard and mouse",
+    "The OS and utility programs"
+   ],
+   "answer": 0,
+   "explain": "الـ CPU = وحدة التحكم + وحدة الحساب والمنطق + مساحات السجلات."
+  },
+  {
+   "q": "Which part of the CPU performs mathematical calculations and logical comparisons?",
+   "options": [
+    "Control unit",
+    "ALU",
+    "Registers",
+    "Cache"
+   ],
+   "answer": 1,
+   "explain": "وحدة الحساب والمنطق ALU هي اللي بتعمل الحسابات والمقارنات المنطقية."
+  },
+  {
+   "q": "Eight bits together form:",
+   "options": [
+    "A byte",
+    "A field",
+    "A record",
+    "A word"
+   ],
+   "answer": 0,
+   "explain": "٨ بت = بايت، وبيتمثل بيه حرف واحد."
+  },
+  {
+   "q": "Which type of memory is volatile and loses its contents when the computer is turned off?",
+   "options": [
+    "ROM",
+    "RAM",
+    "Cache",
+    "Secondary storage"
+   ],
+   "answer": 1,
+   "explain": "الـ RAM ذاكرة متطايرة، محتواها بيتمسح لما الكهربا تقطع، وبتخزن بيانات وتعليمات مؤقتًا للـ CPU."
+  },
+  {
+   "q": "The section of the hard drive set aside to use when RAM gets full is called:",
+   "options": [
+    "Cache memory",
+    "Virtual memory",
+    "ROM",
+    "A register"
+   ],
+   "answer": 1,
+   "explain": "الذاكرة الافتراضية جزء من الهارد ديسك بيتستخدم لما الـ RAM يتملى."
+  },
+  {
+   "q": "Which memory is ultrafast, built into or near the processor, and stores frequently used instructions?",
+   "options": [
+    "Cache memory",
+    "Virtual memory",
+    "RAM",
+    "Magnetic tape"
+   ],
+   "answer": 0,
+   "explain": "الكاش ذاكرة فائقة السرعة قريبة من المعالج، أسرع من الـ RAM وأغلى منها."
+  },
+  {
+   "q": "The first code run when the system is powered on is stored in:",
+   "options": [
+    "RAM",
+    "BIOS in ROM",
+    "The hard disk cache",
+    "Virtual memory"
+   ],
+   "answer": 1,
+   "explain": "الـ BIOS موجود في ROM وهو أول كود بيشتغل عند التشغيل، ومعاه CMOS و POST."
+  },
+  {
+   "q": "Which storage medium provides sequential access and is used mainly for backups?",
+   "options": [
+    "Hard disk",
+    "Magnetic tape",
+    "Cache",
+    "RAM"
+   ],
+   "answer": 1,
+   "explain": "الشريط المغناطيسي وصول متتابع، وبيستخدم أساسًا للنسخ الاحتياطي للبيانات الحرجة."
+  },
+  {
+   "q": "A technique that enables the CPU to process more than one instruction at a time is:",
+   "options": [
+    "Pipelining",
+    "Virtual memory",
+    "Caching",
+    "Multitasking"
+   ],
+   "answer": 0,
+   "explain": "التداخل (pipelining) بيخلي الـ CPU يعالج أكتر من تعليمة في نفس الوقت، وبيحسن الأداء."
+  },
+  {
+   "q": "Using more than one processor to execute a program faster is called:",
+   "options": [
+    "Pipelining",
+    "Parallel processing",
+    "Virtual memory",
+    "Time sharing"
+   ],
+   "answer": 1,
+   "explain": "المعالجة المتوازية بتستخدم أكتر من معالج لتنفيذ البرنامج بشكل أسرع."
+  },
+  {
+   "q": "A PC is best described as:",
+   "options": [
+    "A multi-user computer with hundreds of terminals",
+    "A single-user computer system having a moderately powerful microprocessor",
+    "The most powerful computer system with the fastest processing",
+    "A server that houses many motherboards"
+   ],
+   "answer": 1,
+   "explain": "تعريف الكتاب: PC = نظام كمبيوتر لمستخدم واحد بمعالج قوي بدرجة معتدلة. ده سؤال متكرر."
+  },
+  {
+   "q": "A low-cost, centrally managed computer with limited capabilities and no expansion slots is:",
+   "options": [
+    "A workstation",
+    "A thin client",
+    "A supercomputer",
+    "A blade server"
+   ],
+   "answer": 1,
+   "explain": "الـ thin client رخيص ومُدار مركزيًا وإمكانياته محدودة ومن غير مشغلات إضافية."
+  },
+  {
+   "q": "Which of the following is a multiple-user computer system?",
+   "options": [
+    "Laptop",
+    "Tablet",
+    "Mainframe",
+    "Smartphone"
+   ],
+   "answer": 2,
+   "explain": "الأنظمة متعددة المستخدمين: السيرفر، المين فريم، والسوبر كمبيوتر. الباقي كله مستخدم واحد."
+  },
+  {
+   "q": "Software that controls the workings of computer hardware is:",
+   "options": [
+    "Application software",
+    "System software",
+    "Groupware",
+    "Firmware"
+   ],
+   "answer": 1,
+   "explain": "سوفتوير النظام بيتحكم في الهاردوير ويدعم التطبيقات، ونوعينه: أنظمة التشغيل وبرامج المنفعة."
+  },
+  {
+   "q": "A program that helps perform maintenance or correct problems with a computer system is:",
+   "options": [
+    "A utility program",
+    "An operating system",
+    "An API",
+    "A compiler"
+   ],
+   "answer": 0,
+   "explain": "برامج المنفعة (utility) بتعمل صيانة أو تصحيح مشاكل، زي الضغط ومضاد الفيروسات."
+  },
+  {
+   "q": "Which of the following is NOT a function of an operating system?",
+   "options": [
+    "Managing system memory",
+    "Providing a user interface",
+    "Managing processing tasks",
+    "Designing web pages"
+   ],
+   "answer": 3,
+   "explain": "وظايف نظام التشغيل: الهاردوير، الواجهة والإدخال/الإخراج، إدارة الذاكرة والمهام، الشبكات، الوصول للموارد، والملفات. تصميم صفحات الويب مش منها."
+  },
+  {
+   "q": "An interface that displays pictures (icons) and menus that people use to send commands is:",
+   "options": [
+    "A command-based interface",
+    "A graphical user interface",
+    "An API",
+    "A protocol"
+   ],
+   "answer": 1,
+   "explain": "الـ GUI بيعرض أيقونات وقوايم. الواجهة النصية (command-based) كانت الأولى على المين فريم والكمبيوتر الشخصي."
+  },
+  {
+   "q": "The World Wide Web was introduced in 1991 at:",
+   "options": [
+    "ARPANET",
+    "CERN",
+    "MIT",
+    "Microsoft"
+   ],
+   "answer": 1,
+   "explain": "الويب اتعمل سنة ١٩٩١ في CERN، وقبل كده كان الإنترنت نصي بالكامل."
+  },
+  {
+   "q": "The network infrastructure that started as ARPANET in 1969 is:",
+   "options": [
+    "The World Wide Web",
+    "The Internet",
+    "An intranet",
+    "A WAN"
+   ],
+   "answer": 1,
+   "explain": "الإنترنت بدأ بـ ARPANET سنة ١٩٦٩، وهو البنية المادية. الويب واجهة وسائط متعددة لموارده."
+  },
+  {
+   "q": "A URL consists of two basic parts:",
+   "options": [
+    "A protocol and a domain name",
+    "A browser and a server",
+    "A cable and a modem",
+    "A client and a host"
+   ],
+   "answer": 0,
+   "explain": "الـ URL فيه البروتوكول (زي HTTP) واسم النطاق (عنوان المورد)، وممكن يكون فيه أجزاء إضافية."
+  },
+  {
+   "q": "Which Web generation evolved to support more dynamic content creation and social interaction?",
+   "options": [
+    "Web 1.0",
+    "Web 2.0",
+    "Web 3.0",
+    "Web 4.0"
+   ],
+   "answer": 1,
+   "explain": "Web 2.0 دعم المحتوى الديناميكي والتفاعل الاجتماعي، وفيسبوك مثال عليه."
+  },
+  {
+   "q": "A modem converts:",
+   "options": [
+    "Digital signals to analog and back",
+    "Analog signals to light pulses",
+    "Light to electricity",
+    "Radio to microwave"
+   ],
+   "answer": 0,
+   "explain": "المودم بيعمل تضمين للإشارة الرقمية لتناظرية عند الإرسال، وفك التضمين عند الاستقبال."
+  },
+  {
+   "q": "Which physical transmission medium transmits data as pulses of light through tiny tubes of glass?",
+   "options": [
+    "Twisted pair",
+    "Coaxial cable",
+    "Fiber-optic cable",
+    "Microwave"
+   ],
+   "answer": 2,
+   "explain": "الألياف البصرية بتنقل البيانات كنبضات ضوء، وهي أخف وأسرع وأكتر موثوقية من المحوري."
+  },
+  {
+   "q": "Bluetooth is a short-range radio standard that transmits data over distances of up to approximately:",
+   "options": [
+    "3 feet",
+    "33 feet",
+    "300 feet",
+    "3 miles"
+   ],
+   "answer": 1,
+   "explain": "الكتاب بيقول بلوتوث لحد حوالي ٣٣ قدم، والـ PAN بمدى حوالي ٣٠ قدم."
+  },
+  {
+   "q": "A network that spans distances up to 100 miles and links office buildings throughout a city is a:",
+   "options": [
+    "PAN",
+    "LAN",
+    "MAN",
+    "WAN"
+   ],
+   "answer": 2,
+   "explain": "MAN لحد ١٠٠ ميل بين مباني المدينة. WAN أكتر من ١٠٠ ميل وقومية/عالمية."
+  },
+  {
+   "q": "The node that forwards or routes data packets from one network to another is a:",
+   "options": [
+    "Switch",
+    "Router",
+    "Client",
+    "NIC"
+   ],
+   "answer": 1,
+   "explain": "الراوتر بيمرر الباكيتات بين الشبكات. السويتش بينسق التدفق بين المرسل والمستقبل جوه الشبكة."
+  },
+  {
+   "q": "A node that shares resources with other nodes is called:",
+   "options": [
+    "A client",
+    "A server",
+    "A router",
+    "A hotspot"
+   ],
+   "answer": 1,
+   "explain": "السيرفر عقدة بتشارك مواردها، والعميل عقدة بتطلب موارد."
+  }
+ ]
+}

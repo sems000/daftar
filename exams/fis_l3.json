@@ -1,0 +1,159 @@
+{
+ "lecture": "أسس نظم المعلومات - محاضرة 3: أنواع نظم المعلومات",
+ "questions": [
+  {
+   "q": "Any business-related exchange such as payments to employees or sales to customers is called:",
+   "options": [
+    "A transaction",
+    "A report",
+    "A query",
+    "A dashboard"
+   ],
+   "answer": 0,
+   "explain": "المعاملة أي تبادل مرتبط بالعمل، ونظام معالجة المعاملات TPS بيسجلها."
+  },
+  {
+   "q": "A system used to record completed business transactions is:",
+   "options": [
+    "DSS",
+    "MIS",
+    "TPS",
+    "ESS"
+   ],
+   "answer": 2,
+   "explain": "الـ TPS مجموعة منظمة من الناس والإجراءات والسوفتوير وقواعد البيانات والأجهزة لتسجيل المعاملات المكتملة."
+  },
+  {
+   "q": "Which system produces reports for middle management by condensing information from the TPS?",
+   "options": [
+    "TPS",
+    "MIS",
+    "ESS",
+    "Expert system"
+   ],
+   "answer": 1,
+   "explain": "الـ MIS بيطلع تقارير للإدارة الوسطى بتلخيص بيانات الـ TPS، ومش تحليلية أوي."
+  },
+  {
+   "q": "A system that supports problem-specific decision making that is unique and rapidly changing is:",
+   "options": [
+    "TPS",
+    "MIS",
+    "DSS",
+    "ERP"
+   ],
+   "answer": 2,
+   "explain": "الـ DSS بيدعم قرارات خاصة بمشكلة معينة، فريدة وسريعة التغير، بنماذج تحليلية متقدمة."
+  },
+  {
+   "q": "Graphs, charts and dashboards delivered through portals to senior management are provided by:",
+   "options": [
+    "ESS",
+    "TPS",
+    "MIS",
+    "KMS"
+   ],
+   "answer": 0,
+   "explain": "الـ ESS للإدارة العليا، وبيدي رسوم ولوحات معلومات عبر بوابات، وبيتعامل مع قرارات غير روتينية."
+  },
+  {
+   "q": "A system that gives a computer the ability to make suggestions and function like an expert in a field is:",
+   "options": [
+    "Virtual reality",
+    "An expert system",
+    "A DSS",
+    "A TPS"
+   ],
+   "answer": 1,
+   "explain": "النظام الخبير بيشتغل زي خبير في مجال معين، وده فرع من الذكاء الاصطناعي."
+  },
+  {
+   "q": "ERP stands for:",
+   "options": [
+    "Enterprise Resource Planning",
+    "Electronic Record Processing",
+    "Enterprise Report Program",
+    "External Resource Provider"
+   ],
+   "answer": 0,
+   "explain": "ERP = تخطيط موارد المؤسسة، برامج بتدير العمليات الحيوية لمؤسسة كاملة وتوحد وظايفها في نظام واحد."
+  },
+  {
+   "q": "Which system helps manage relationships with suppliers and share information about orders, inventory and delivery?",
+   "options": [
+    "CRM",
+    "SCM",
+    "KMS",
+    "ESS"
+   ],
+   "answer": 1,
+   "explain": "إدارة سلسلة التوريد SCM بتدير العلاقة مع الموردين وتشارك معلومات الطلبات والإنتاج والمخزون والتسليم."
+  },
+  {
+   "q": "Systems that automate the flow of information across organizational boundaries are called:",
+   "options": [
+    "Interorganizational systems",
+    "Single-user systems",
+    "Closed systems",
+    "Manual systems"
+   ],
+   "answer": 0,
+   "explain": "SCM مثال على نظام بين المنظمات، لأنه بيعبر حدود المنظمة ويوصلها بموردينها."
+  },
+  {
+   "q": "E-commerce between companies and consumers is known as:",
+   "options": [
+    "B2B",
+    "B2C",
+    "C2C",
+    "C2B"
+   ],
+   "answer": 1,
+   "explain": "B2C شركة لمستهلك، B2B شركة لشركة، C2C مستهلك لمستهلك."
+  },
+  {
+   "q": "Using wireless handheld devices to buy products, do online banking and pay bills is called:",
+   "options": [
+    "E-government",
+    "M-commerce",
+    "E-business",
+    "E-procurement"
+   ],
+   "answer": 1,
+   "explain": "التجارة المتنقلة m-commerce بتستخدم أجهزة لاسلكية محمولة زي الموبايل والتابلت."
+  },
+  {
+   "q": "The part of e-business that deals with buying and selling goods and services over the Internet is:",
+   "options": [
+    "E-commerce",
+    "E-government",
+    "E-learning",
+    "E-business itself"
+   ],
+   "answer": 0,
+   "explain": "التجارة الإلكترونية هي الجزء من الأعمال الإلكترونية الخاص بالبيع والشراء عبر الإنترنت."
+  },
+  {
+   "q": "The simulation of a real or imagined environment experienced visually in three dimensions is:",
+   "options": [
+    "Artificial intelligence",
+    "Virtual reality",
+    "An expert system",
+    "Cloud computing"
+   ],
+   "answer": 1,
+   "explain": "الواقع الافتراضي محاكاة بيئة حقيقية أو متخيلة بتتجرب بصريًا في ٣ أبعاد."
+  },
+  {
+   "q": "Which of the following is a main benefit of an ERP system?",
+   "options": [
+    "It removes the need for a database",
+    "It creates one centralized source of truth with real-time visibility",
+    "It replaces the need for employees",
+    "It works only for small businesses"
+   ],
+   "answer": 1,
+   "explain": "الـ ERP بيمركز البيانات في مستودع واحد، فبقى فيه مصدر واحد للحقيقة ورؤية لحظية للبيزنس."
+  }
+ ]
+}

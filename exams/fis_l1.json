@@ -1,0 +1,225 @@
+{
+ "lecture": "أسس نظم المعلومات - محاضرة 1: المفاهيم الأساسية",
+ "questions": [
+  {
+   "q": "Raw facts such as staff numbers and total hours worked are called:",
+   "options": [
+    "Data",
+    "Information",
+    "Knowledge",
+    "Feedback"
+   ],
+   "answer": 0,
+   "explain": "البيانات هي الحقائق الخام اللي ملهاش قيمة في حد ذاتها، وبتبقى معلومات لما تتنظم وتتعالج."
+  },
+  {
+   "q": "Facts become information when they are:",
+   "options": [
+    "Stored on a hard disk",
+    "Organized in a meaningful way",
+    "Collected from many sources",
+    "Printed in a report"
+   ],
+   "answer": 1,
+   "explain": "الكتاب بيقول حرفيًا إن الحقائق بتبقى معلومات لما تتظم بطريقة ليها معنى."
+  },
+  {
+   "q": "Knowledge means understanding:",
+   "options": [
+    "The cost of the data",
+    "The relationships in information",
+    "The speed of the network",
+    "The size of the database"
+   ],
+   "answer": 1,
+   "explain": "المعرفة = الوعي بإنك تفهم العلاقات اللي بين المعلومات وإزاي تستخدمها في قرار."
+  },
+  {
+   "q": "Which of the following is NOT one of the types of data listed in the book?",
+   "options": [
+    "Alphanumeric data",
+    "Image data",
+    "Audio data",
+    "Genetic data"
+   ],
+   "answer": 3,
+   "explain": "الكتاب ذكر أربع أنواع: نصية وأرقام، صور، صوت، فيديو. مفيش حاجة اسمها بيانات جينية في القايمة."
+  },
+  {
+   "q": "The value of information is directly linked to how it helps decision makers:",
+   "options": [
+    "Reduce the number of employees",
+    "Achieve their organization goals",
+    "Buy new hardware",
+    "Avoid using networks"
+   ],
+   "answer": 1,
+   "explain": "قيمة المعلومة مرتبطة بقد إيه بتساعد صاحب القرار يحقق أهداف المنظمة."
+  },
+  {
+   "q": "Inaccurate data producing inaccurate information is commonly called:",
+   "options": [
+    "Feedback",
+    "GIGO (garbage in, garbage out)",
+    "Information overload",
+    "Data redundancy"
+   ],
+   "answer": 1,
+   "explain": "لو دخلت بيانات غلط، هتطلع معلومات غلط، وده اسمه GIGO."
+  },
+  {
+   "q": "Information that contains all the important facts is described as:",
+   "options": [
+    "Accurate",
+    "Complete",
+    "Timely",
+    "Economical"
+   ],
+   "answer": 1,
+   "explain": "الكاملة هي اللي فيها كل الحقائق المهمة. مثال الكتاب: تقرير استثمار من غير كل التكاليف مش كامل."
+  },
+  {
+   "q": "Too much information that makes a decision maker unable to determine what is important is called:",
+   "options": [
+    "Information overload",
+    "Information redundancy",
+    "Data mining",
+    "Feedback loop"
+   ],
+   "answer": 0,
+   "explain": "الكمية الزيادة بتبقى information overload، وعلشان كده خاصية البساطة مهمة."
+  },
+  {
+   "q": "Knowing last week weather conditions when deciding what to wear today violates which characteristic of valuable information?",
+   "options": [
+    "Secure",
+    "Timely",
+    "Flexible",
+    "Verifiable"
+   ],
+   "answer": 1,
+   "explain": "خاصية إنها في وقتها (timely): المعلومة لازم توصل وقت الحاجة لها."
+  },
+  {
+   "q": "A system that interfaces and interacts with other systems is called:",
+   "options": [
+    "A closed system",
+    "An open system",
+    "A manual system",
+    "A flat system"
+   ],
+   "answer": 1,
+   "explain": "النظام المفتوح بيتفاعل مع أنظمة تانية، والمغلق قايم لوحده."
+  },
+  {
+   "q": "Efficiency is a measure of:",
+   "options": [
+    "What is achieved divided by the stated goal",
+    "What is produced divided by what is consumed",
+    "Output divided by time",
+    "Profit divided by investment"
+   ],
+   "answer": 1,
+   "explain": "الكفاءة = المنتج ÷ المستهلك. أما الفاعلية = اللي اتحقق ÷ الهدف."
+  },
+  {
+   "q": "Selling price is an example of:",
+   "options": [
+    "A system parameter",
+    "A system variable",
+    "A system output",
+    "A system feedback"
+   ],
+   "answer": 1,
+   "explain": "سعر البيع صاحب القرار يقدر يتحكم فيه، فده متغير نظام. تكلفة المواد الخام معامل مش متحكم فيه."
+  },
+  {
+   "q": "The component of an information system that helps the organization reach its goals by a corrective reaction is:",
+   "options": [
+    "Storage",
+    "Feedback",
+    "Processing",
+    "Input"
+   ],
+   "answer": 1,
+   "explain": "التغذية الراجعة هي رد الفعل التصحيحي اللي بيعدل المدخلات أو المعالجة."
+  },
+  {
+   "q": "Which of the following is NOT one of the five components of an information system?",
+   "options": [
+    "Input",
+    "Processing",
+    "Marketing",
+    "Feedback"
+   ],
+   "answer": 2,
+   "explain": "المكونات: إدخال، معالجة، تخزين، مخرجات، تغذية راجعة. التسويق وظيفة عمل مش مكوّن نظام."
+  },
+  {
+   "q": "A single set of hardware, software, databases, telecommunications, people and procedures configured to collect, manipulate, store and process data is:",
+   "options": [
+    "A transaction processing system",
+    "A computer-based information system",
+    "A decision support system",
+    "A knowledge management system"
+   ],
+   "answer": 1,
+   "explain": "ده تعريف الـ CBIS بالحرف من الكتاب."
+  },
+  {
+   "q": "The world largest computer network is:",
+   "options": [
+    "A LAN",
+    "The Internet",
+    "An intranet",
+    "A WAN of one company"
+   ],
+   "answer": 1,
+   "explain": "الإنترنت هو أكبر شبكة كمبيوتر في العالم، وهو مكوّن من مكونات الـ CBIS."
+  },
+  {
+   "q": "Which step of systems development determines how the new system will work to meet business needs?",
+   "options": [
+    "Systems investigation",
+    "Systems analysis",
+    "Systems design",
+    "Systems maintenance"
+   ],
+   "answer": 2,
+   "explain": "التصميم (design) هو اللي بيحدد إزاي النظام الجديد هيشتغل. التحليل بيحدد المشاكل، والتحقيق بيفهم المشكلة."
+  },
+  {
+   "q": "The first step of systems development, which gains understanding of the problem or opportunity, is:",
+   "options": [
+    "Systems investigation",
+    "Systems implementation",
+    "Systems design",
+    "Systems review"
+   ],
+   "answer": 0,
+   "explain": "التحقيق (investigation) أول خطوة: فهم المشكلة أو الفرصة."
+  },
+  {
+   "q": "Which IS department responsibility focuses on the efficiency of IS functions?",
+   "options": [
+    "Operations",
+    "Systems development",
+    "Support",
+    "Marketing"
+   ],
+   "answer": 0,
+   "explain": "العمليات (operations) بتهتم بكفاءة وظايف نظم المعلومات. التطوير للتنفيذ والصيانة، والدعم لمساعدة المستخدمين."
+  },
+  {
+   "q": "Computing power doubling every 18 months raises ethical issues mainly because:",
+   "options": [
+    "Computers become cheaper to buy",
+    "More organizations depend on computer systems for critical operations",
+    "Networks become slower",
+    "Software licenses expire"
+   ],
+   "answer": 1,
+   "explain": "جدول الاتجاهات في الكتاب: تضاعف القدرة كل ١٨ شهر بيخلي منظمات أكتر تعتمد على الكمبيوتر في عمليات حساسة."
+  }
+ ]
+}

@@ -1,0 +1,137 @@
+{
+ "lecture": "أسس نظم المعلومات - محاضرة 5: هرمية البيانات وإدارتها",
+ "questions": [
+  {
+   "q": "The hierarchy of data from smallest to largest is:",
+   "options": [
+    "Bit, character, field, record, file, database",
+    "Character, bit, record, field, file, database",
+    "Bit, field, character, file, record, database",
+    "Field, bit, character, record, file, database"
+   ],
+   "answer": 0,
+   "explain": "الترتيب: بت ← حرف ← حقل ← سجل ← ملف ← قاعدة بيانات."
+  },
+  {
+   "q": "A collection of data fields all related to one object, activity or individual is a:",
+   "options": [
+    "Field",
+    "Record",
+    "File",
+    "Database"
+   ],
+   "answer": 1,
+   "explain": "السجل مجموعة حقول مرتبطة بكائن أو نشاط أو فرد واحد. الملف مجموعة سجلات مرتبطة."
+  },
+  {
+   "q": "A general class of people, places or things for which data is collected and maintained is:",
+   "options": [
+    "An attribute",
+    "An entity",
+    "A key",
+    "A record"
+   ],
+   "answer": 1,
+   "explain": "الكيان فئة عامة زي الموظفين أو المخزون أو العملاء، والخاصية صفة فيه."
+  },
+  {
+   "q": "A field or set of fields that uniquely identifies a record is a:",
+   "options": [
+    "Foreign key",
+    "Primary key",
+    "Data item",
+    "Schema"
+   ],
+   "answer": 1,
+   "explain": "المفتاح الأساسي بيميز السجل بشكل فريد. أي مفتاح بيحدد السجل، والأساسي فريد."
+  },
+  {
+   "q": "The approach in which each operational system uses data files dedicated to that system is called:",
+   "options": [
+    "The database approach",
+    "The traditional approach",
+    "The relational approach",
+    "The object-oriented approach"
+   ],
+   "answer": 1,
+   "explain": "ده المدخل التقليدي. مدخل قاعدة البيانات بيخلي أكتر من نظام يشاركوا مجموعة بيانات واحدة."
+  },
+  {
+   "q": "A group of programs that manipulate the database and provide an interface between the database and its users is:",
+   "options": [
+    "DBA",
+    "DBMS",
+    "DDL",
+    "Schema"
+   ],
+   "answer": 1,
+   "explain": "الـ DBMS برامج بتمنّج القاعدة وبتوفر الواجهة. الـ DBA هو الشخص المسؤول."
+  },
+  {
+   "q": "Which of the following is an advantage of the database approach?",
+   "options": [
+    "Increased data redundancy",
+    "Reduced data integrity",
+    "Data and program independence",
+    "More duplicated files"
+   ],
+   "answer": 2,
+   "explain": "المميزات: استخدام استراتيجي أحسن، تقليل التكرار، تحسين السلامة، واستقلال البيانات عن البرامج."
+  },
+  {
+   "q": "A description of the entire database is called:",
+   "options": [
+    "A schema",
+    "A tuple",
+    "An attribute",
+    "A record"
+   ],
+   "answer": 0,
+   "explain": "المخطط (schema) وصف لقاعدة البيانات كلها. DDL لتعريف البيانات، وDML للوصول والتعديل."
+  },
+  {
+   "q": "The language provided with a DBMS that allows users to access and modify data and generate reports is:",
+   "options": [
+    "DDL",
+    "DML",
+    "HTML",
+    "SQL schema"
+   ],
+   "answer": 1,
+   "explain": "DML لغة معالجة البيانات: وصول وتعديل واستعلام وتقارير. DDL لتعريف ووصف البيانات."
+  },
+  {
+   "q": "In the relational model, two-dimensional tables are called:",
+   "options": [
+    "Relations",
+    "Records",
+    "Entities",
+    "Schemas"
+   ],
+   "answer": 0,
+   "explain": "الجداول ثنائية الأبعاد اسمها علاقات (relations)، وهي المكافئ المنطقي للملفات، وبتنظم البيانات في صفوف وأعمدة."
+  },
+  {
+   "q": "An abstract model of how data should be structured to meet an organization information needs is:",
+   "options": [
+    "Physical design",
+    "Logical design",
+    "Distributed database",
+    "Data definition"
+   ],
+   "answer": 1,
+   "explain": "التصميم المنطقي نموذج مجرد للهيكل. التصميم المادي بيعدل المنطقي للأداء والتكلفة."
+  },
+  {
+   "q": "A database that holds a duplicate set of frequently used data is:",
+   "options": [
+    "Distributed",
+    "Replicated",
+    "Object-oriented",
+    "Relational"
+   ],
+   "answer": 1,
+   "explain": "القاعدة المكررة بتحتفظ بنسخة من البيانات كثيرة الاستخدام. الموزعة بياناتها متفرقة على قواعد أصغر متوصلة."
+  }
+ ]
+}
