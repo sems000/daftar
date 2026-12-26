@@ -3806,7 +3806,11 @@
     if (gp && gh) {
       var paintHint = function () {
         var n = String(gp.value || '').length;
-        gh.textContent = n === 0 ? '٦ حروف على الأقل.' : (n < 6 ? 'لسه ناقص ' + (6 - n) + ' حروف.' : 'تمام — ده كفاية.');
+        var left = 6 - n;
+        gh.textContent = n === 0 ? '٦ حروف على الأقل.'
+          : (left === 1 ? 'لسه ناقص حرف واحد.'
+          : (left === 2 ? 'لسه ناقص حرفين.'
+          : (left > 2 ? 'لسه ناقص ' + left + ' حروف.' : 'تمام — ده كفاية.')));
       };
       /* addEventListener, not oninput: the line below assigns gp.oninput to keep
          S.signin.password in step, and it used to overwrite the hint */
