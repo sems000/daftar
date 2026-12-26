@@ -111,7 +111,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213247';
+  var BUILD = '1798213248';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -1696,7 +1696,7 @@
           : '<div class="empty"><p>مفيش ملفات في المفضلة. دوس النجمة ☆ على أي ملف يتحفظ هنا.</p></div>') + '</section>' +
       '<section class="acct-sec"><div class="lib-head"><h1>طلبات الفيديو</h1><span class="hint">' + (S.vreq.mine || []).length + '</span></div>' +
         ((S.vreq.mine || []).length ? '<div class="rows">' + S.vreq.mine.map(function (r) {
-          return '<div class="row"><span class="tag st-' + (r.status === 'done' ? 'approved' : r.status === 'working' ? 'pending' : 'rejected') + '">' +
+          return '<div class="row" id="vr-' + esc(r.id) + '"><span class="tag st-' + (r.status === 'done' ? 'approved' : r.status === 'working' ? 'pending' : 'rejected') + '">' +
             esc(vreqStatus(r.status)) + '</span><span class="t"><b>' + esc(r.sentence) + '</b>' + vreqBar(r) +
             (vreqParts(r).length
               ? '<div class="night-video" style="margin:.7rem 0">' + seqPlayerHTML(vreqParts(r), 'مراجعة طلبك · محاضرات ' + String(r.lectures || ''), 'vreq' + String(r.id).slice(0, 8)) + '</div>'
@@ -2725,6 +2725,33 @@
 
   /* إعلان الموقع: ميزة تسريع الفيديو، بفضل صاحب الاقتراح. بيتشال لما يقفله الطالب
      ومش بيرجع تاني لنفس الحساب على الجهاز ده. */
+  /* ---------- طلب فيديو خلص ----------
+     بيظهر لصاحب الطلب بس (الطلبات بتتجاب بـ user_id)، مرة واحدة، وبيوديه على الفيديو
+     بتاعه في «حسابي». مش إعلان عام: مفيش هنا أي حاجة بتتقري لطالب تاني. */
+  var VREQ_DONE_KEY = 'yn.vreq.done.v1';
+  function vreqDoneSeen(id) {
+    try { return localStorage.getItem(VREQ_DONE_KEY + '.' + String(id)) === '1'; } catch (e) { return true; }
+  }
+  function vreqDoneDismiss(id) {
+    try { localStorage.setItem(VREQ_DONE_KEY + '.' + String(id), '1'); } catch (e) {}
+  }
+  function vreqDoneRow() {
+    var mine = (S.vreq && S.vreq.mine) || [];
+    for (var i = 0; i < mine.length; i++) {
+      var r = mine[i];
+      if (String(r.status || '') === 'done' && vreqParts(r).length && !vreqDoneSeen(r.id)) return r;
+    }
+    return null;
+  }
+  function vreqDoneHTML(r) {
+    return '<div class="wrap"><div class="announce" role="status">' +
+      '<p>تم تنفيذ طلب الفيديو' + (r.video_title ? ': <b>' + esc(r.video_title) + '</b>' : '') + '</p>' +
+      '<span class="announce-btns">' +
+        '<button class="btn primary sm" id="vreq-watch" data-req="' + esc(r.id) + '">شغّل الفيديو</button>' +
+        '<button class="btn ghost sm announce-x" id="vreq-x" data-req="' + esc(r.id) + '" aria-label="إغلاق" title="إغلاق">✕</button>' +
+      '</span></div></div>';
+  }
+
   var ANN_KEY = 'yn.ann.speed.v1';
   function annSeen() {
     try {
@@ -2883,6 +2910,20 @@
       if (cur0 && (cur0.review_parts || []).length) wireSeqPlayer(cur0.review_parts, 'rev', { kind: 'review', subject_key: cur0.subject_key });
       if (cur0 && (cur0.solution_parts || []).length) wireSeqPlayer(cur0.solution_parts, 'sol', { kind: 'solution', subject_key: cur0.subject_key });
     }
+    var vw = document.getElementById('vreq-watch');
+    if (vw) vw.onclick = function () {
+      var rid = vw.getAttribute('data-req') || '';
+      if (rid) vreqDoneDismiss(rid);
+      S.view = 'account'; render();
+      var row = document.getElementById('vr-' + rid);
+      if (row) try { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+    };
+    var vx = document.getElementById('vreq-x');
+    if (vx) vx.onclick = function () {
+      var rid = vx.getAttribute('data-req') || '';
+      if (rid) vreqDoneDismiss(rid);
+      render();
+    };
     var ng = document.getElementById('night-go');
     if (ng) ng.onclick = function () { nightMarkSeen(); S.nightNotice = false; S.view = 'nights'; render(); };
     var eg = document.getElementById('exams-go');
@@ -3509,7 +3550,9 @@
     if (!S.session) { root.innerHTML = '' + gateHTML(); wireGate(); return; }
     var body = S.view === 'admin' ? adminHTML() : S.view === 'account' ? accountHTML() : S.view === 'library' ? libraryHTML() : S.view === 'combo' ? comboHTML() : S.view === 'sugg' ? suggestionsHTML() : S.view === 'nights' ? nightsHTML() : S.view === 'session' ? sessionHTML() : homeHTML();
     var showAnn = S.session && S.view !== 'sugg' && !annSeen();
-    root.innerHTML = '' + header() + (S.session ? navBar() : '') + (showAnn ? announceHTML() : '') + body;
+    var doneReq = (S.session && S.view !== 'sugg') ? vreqDoneRow() : null;
+    root.innerHTML = '' + header() + (S.session ? navBar() : '') + (showAnn ? announceHTML() : '') +
+      (doneReq ? vreqDoneHTML(doneReq) : '') + body;
     /* the round floating way into «اقتراحات» — on every page he can be on, not just
        the footer of the library, and out of the way of the content */
     if (S.session && S.view !== 'sugg') {
