@@ -689,7 +689,7 @@
   function vreqSay(r) {
     /* nothing is emailed from this setup, so the page never promises an email: the
        player on this row is the delivery */
-    if (vreqParts(r).length) return 'تم تنفيذ طلبك — الفيديو جاهز، شغّله من هنا.';
+    if (vreqParts(r).length || String(r.video_url || '').trim()) return 'تم تنفيذ طلبك — الفيديو جاهز، شغّله من هنا.';
     if (r.status === 'done') return 'تم تنفيذ طلبك.';
     if (r.status === 'working') return 'جاري تنفيذ طلبك.';
     return 'تم تأكيد طلبك. جاري تنفيذ طلبك.';
@@ -1869,7 +1869,12 @@
             esc(vreqStatus(r.status)) + '</span><span class="t"><b>' + esc(r.sentence) + '</b>' + vreqBar(r) +
             (vreqParts(r).length
               ? '<div class="night-video" style="margin:.7rem 0">' + seqPlayerHTML(vreqParts(r), 'مراجعة طلبك · محاضرات ' + String(r.lectures || ''), 'vreq' + String(r.id).slice(0, 8)) + '</div>'
-              : '') +
+              : (String(r.video_url || '').trim()
+                 ? '<div class="night-video" style="margin:.7rem 0">' +
+                     (/[.]mp4(?:[?#]|$)/i.test(String(r.video_url))
+                       ? fileVideo(r.video_url, String(r.video_title || 'فيديو طلبك'))
+                       : nightCard('', r.video_url, '', 'شوف الفيديو')) + '</div>'
+                 : '')) +
             '<small class="vreq-state">' + esc(vreqSay(r)) + '</small></span></div>';
         }).join('') + '</div>' : '<div class="empty"><p>مفيش طلبات. من «هل عندك امتحان؟» اختار محاضرات ودوس «اطلب فيديو».</p></div>') + '</section>' +
       '<section class="acct-sec"><div class="lib-head"><h1>رفعاتي</h1><span class="hint">' + ups.length + '</span></div>' +
@@ -3126,20 +3131,25 @@
     var mine = (S.vreq && S.vreq.mine) || [];
     for (var i = 0; i < mine.length; i++) {
       var r = mine[i];
-      if (String(r.status || '') === 'done' && vreqParts(r).length && !vreqDoneSeen(r.id)) return r;
+      if (String(r.status || '') !== 'done' || vreqDoneSeen(r.id)) continue;
+      if (vreqParts(r).length || String(r.video_url || '').trim()) return r;
     }
     return null;
   }
+  /* the sentence: what was made, then who asked for it. A request that carries its own
+     video_title is described by it; otherwise the subject and the lecture build the line. */
+  function vreqDoneWhat(r) {
+    var what = String(r.video_title || '').trim();
+    if (what) return what;
+    var subj = subjLabel(r.subject || '');
+    var lec = String(r.lectures || '').trim();
+    if (lec && /^[\d\u0660-\u0669]+$/.test(lec)) lec = 'محاضرة ' + lec;
+    return 'فيديو' + (subj ? ' في ' + subj : '') + (lec ? ' — ' + lec : '');
+  }
   function vreqDoneHTML(r) {
-    /* the line under the headline is the request's own video title when it has one and
-       the student's sentence when it does not, so the same notice fits any request */
-    var line = String(r.video_title || r.sentence || '').trim();
-    if (line && line.indexOf('جاهز') < 0) line += ' جاهز.';
-    var when = vreqDoneWhen(r.updated_at);
+    var who = (S.profile && S.profile.display_name) ? String(S.profile.display_name) : '';
     return '<div class="wrap"><div class="announce" role="status">' +
-      '<p>تم تنفيذ طلبك ✅</p>' +
-      (line ? '<p style="margin:.15rem 0 0">' + esc(line) + '</p>' : '') +
-      (when ? '<p class="hint" style="margin:.15rem 0 0">' + esc(when) + '</p>' : '') +
+      '<p>تم عمل ' + esc(vreqDoneWhat(r)) + (who ? '، بناءً على طلب <b>' + esc(who) + '</b>' : '') + '</p>' +
       '<span class="announce-btns">' +
         '<button class="btn primary sm" id="vreq-watch" data-req="' + esc(r.id) + '">شوف الفيديو</button>' +
         '<button class="btn ghost sm announce-x" id="vreq-x" data-req="' + esc(r.id) + '" aria-label="إغلاق" title="إغلاق">✕</button>' +
