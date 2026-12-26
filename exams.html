@@ -231,22 +231,46 @@
     paint(year);
   }
 
-  /* سنة الطالب: المكتبة بتخزّن بروفايله على الجهاز. طالب سنة أولى مايشوفش جدول سنة تانية،
-     وطالب سنة تانية بيفتح على جدوله من غير ما يدوّر. الأدمن مش متقيد. */
-  var meYear = null, meAdmin = false;
-  try{
-    for(var i=0;i<localStorage.length;i++){
-      var k=localStorage.key(i);
-      if(!k || k.indexOf('yn_lib_v1_')!==0) continue;
-      var v=null;
-      try{ v=JSON.parse(localStorage.getItem(k)||'null'); }catch(e2){}
-      if(v && v.profile){
-        if(v.profile.academic_year) meYear=String(v.profile.academic_year);
-        meAdmin = v.profile.role==='admin';
-        break;
+  /* سنة الطالب: المكتبة بتخزّن بروفايله على الجهاز بمفتاح فيه id حسابه، فبنجيب الـid من
+     جلسة الدخول نفسها. طالب سنة أولى مايشوفش جدول سنة تانية، وطالب سنة تانية بيفتح على
+     جدوله من أول مرة. الأدمن مش متقيد. */
+  function myProfile(){
+    var uid=null;
+    try{
+      for(var i=0;i<localStorage.length;i++){
+        var k=localStorage.key(i);
+        if(!k || k.indexOf('sb-')!==0 || k.indexOf('auth-token')<0) continue;
+        var v=null;
+        try{ v=JSON.parse(localStorage.getItem(k)||'null'); }catch(e1){}
+        if(!v) continue;
+        uid = (v.user && v.user.id) || (Array.isArray(v) && v[0] && v[0].id) || null;
+        if(uid) break;
       }
+    }catch(e){}
+    if(uid){
+      try{
+        var raw=JSON.parse(localStorage.getItem('yn_lib_v1_'+uid)||'null');
+        if(raw && raw.profile) return raw.profile;
+      }catch(e2){}
     }
-  }catch(e){}
+    /* مفيش جلسة أو مفيش كاش لحسابه: ناخد أي بروفايل متخزّن، بس مش بروفايل الأدمن */
+    var any=null;
+    try{
+      for(var j=0;j<localStorage.length;j++){
+        var kk=localStorage.key(j);
+        if(!kk || kk.indexOf('yn_lib_v1_')!==0) continue;
+        var vv=null;
+        try{ vv=JSON.parse(localStorage.getItem(kk)||'null'); }catch(e3){}
+        if(!vv || !vv.profile) continue;
+        if(vv.profile.role==='admin'){ any=any||vv.profile; continue; }
+        return vv.profile;
+      }
+    }catch(e4){}
+    return any;
+  }
+  var me = myProfile() || {};
+  var meYear = me.academic_year ? String(me.academic_year) : null;
+  var meAdmin = me.role === 'admin';
 
   var want = new URLSearchParams(location.search).get('y');
   if(!want){ try{ want = localStorage.getItem('yn.tt.year'); }catch(e){} }
