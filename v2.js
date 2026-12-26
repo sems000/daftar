@@ -3309,7 +3309,7 @@
     return '<main class="wrap">' +
       '<div class="lib-head"><button class="btn ghost back-btn" id="back">→ رجوع</button><h1>' + esc(f.title) + '</h1>' +
         '<span class="hint">' + esc(f.subject) + ' · ' + esc(kindTag(f)) +
-        (f.category === 'video' ? '' : ' <button class="btn ghost sm" id="head-dl" style="margin-inline-start:.5rem">↓ نزّل الملف</button>') + '</span></div>' +
+        ((f.category === 'video' || !String(f.storage_path || '').trim()) ? '' : ' <button class="btn ghost sm" id="head-dl" style="margin-inline-start:.5rem">↓ نزّل الملف</button>') + '</span></div>' +
       parts +
       '<div class="session' + ((S.lesson || S.loading === 'teach') ? '' : ' no-rail') + '">' +
         (S.lesson || S.loading === 'teach' ? '<aside class="rail">' +
@@ -5150,7 +5150,11 @@
     try {
       var u = await signed(f.storage_path);
       window.mountPdfViewer({ container: host, url: u, title: f.title, size: f.size_bytes || 0, onNeedUrl: function () { return signed(f.storage_path); } });
-    } catch (e) { host.innerHTML = '<div class="empty">مش قادر أفتح الملف.</div>'; }
+    } catch (e) {
+      /* a lecture that exists only as an explainer video has no file yet: say so
+         plainly instead of showing a failure the student cannot act on */
+      host.innerHTML = '<div class="empty">' + (String(f.storage_path || '').trim() ? 'مش قادر أفتح الملف.' : 'ملف المحاضرة لسه مش موجود.') + '</div>';
+    }
   }
 
   boot();
