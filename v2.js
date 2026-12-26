@@ -2545,8 +2545,13 @@
      page. Nothing at all is drawn when the set is empty. */
   function isVideoFile(u) { return /\.(mp4|webm|m4v|mov)(\?|#|$)/i.test(String(u || '')); }
   function fileVideo(u, title) {
-    return '<div class="night-embed night-player-shell"><video controls preload="metadata" playsinline style="width:100%;height:100%;background:#000" title="' +
-      esc(title) + '"><source src="' + esc(u) + '"></video>' + videoExpandButton() + '</div>';
+    /* a video with no poster is a black rectangle until it loads, so the row can carry
+       one in its own link: ...mp4#poster=<image url> */
+    var ep = extParts(u);
+    return '<div class="night-embed night-player-shell"><video controls preload="metadata" playsinline' +
+      (ep.poster ? ' poster="' + esc(ep.poster) + '"' : '') +
+      ' style="width:100%;height:100%;background:#000" title="' +
+      esc(title) + '"><source src="' + esc(ep.src) + '"></video>' + videoExpandButton() + '</div>';
   }
 
   /* ---------- one video out of many parts ----------
