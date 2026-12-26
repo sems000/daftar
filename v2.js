@@ -4782,6 +4782,10 @@
     } catch (e) { return Promise.resolve(0); }
   }
 
+  /* A re-render (the explanation still streaming in) used to replace the video element
+     and drop the student back to 0:00. The last position and speed of every mounted
+     player are kept here, so a fresh element comes back where the old one was. */
+  var LEC_KEEP = {};
   function mountLecturePlayers() {
     document.querySelectorAll('[data-lecplayer]').forEach(function (node) {
       var key = node.getAttribute('data-lecplayer');
@@ -4797,9 +4801,32 @@
         node.innerHTML = '<video controls playsinline preload="metadata" src="' + esc(ep.src) + '"></video>';
         return;
       }
+      var live = document.getElementById('seq-video-' + key);
+      if (live) {
+        var remember = function () {
+          if (!live || !isFinite(live.currentTime)) return;
+          LEC_KEEP[key] = { t: live.currentTime, rate: live.playbackRate, playing: !live.paused && !live.ended, at: Date.now() };
+        };
+        ['timeupdate', 'pause', 'play', 'ratechange', 'seeked', 'ended'].forEach(function (ev) { live.addEventListener(ev, remember); });
+        if (!LEC_KEEP[key] || (Date.now() - LEC_KEEP[key].at) > 600000) remember();
+      }
       resumeLecture(f.id).then(function (pos) {
         var v = document.getElementById('seq-video-' + key);
-        if (!v || !(pos > 20)) return;
+        if (!v) return;
+        var keep = LEC_KEEP[key];
+        if (keep && keep.at && (Date.now() - keep.at) < 600000 && keep.t > 1) {
+          /* this element was re-created under the student: put it back where it was */
+          var back = function () {
+            if (!(v.duration > 0)) return;
+            v.currentTime = Math.min(keep.t, Math.max(0, v.duration - 2));
+            if (keep.rate) v.playbackRate = keep.rate;
+            if (keep.playing) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); }
+          };
+          if (v.readyState >= 1) back();
+          else v.addEventListener('loadedmetadata', function onceKeep() { v.removeEventListener('loadedmetadata', onceKeep); back(); });
+          return;
+        }
+        if (!(pos > 20)) return;
         var apply = function () {
           if (!(v.duration > 0) || pos > v.duration - 45) return;
           v.currentTime = pos;
