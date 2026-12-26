@@ -118,7 +118,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213340';
+  var BUILD = '1798213350';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -845,7 +845,11 @@
     var u = externalUrl(f);
     if (!u) return false;
     if (f.drive) return false;
-    return !isDriveDoc(u);
+    if (isDriveDoc(u)) return false;
+    /* a PDF hosted on our own site is a document, not a video: the old rule called
+       every non-Drive link a video and counted the maths summary as one */
+    if (/\.pdf(\?|#|$)/i.test(String(u))) return false;
+    return true;
   }
   /* The assistant reads a file by address: one of our files through a short signed
      link, a file that lives on Drive through Drive's own download link. */
@@ -4220,7 +4224,9 @@
     /* Only a lecture opens a study session. A section, a summary, a reference or a past
        exam that lives on a Drive link is browsed, not studied: it opens where it lives,
        the same way a row that came from the Drive folder listing does. */
-    if (row && (row.drive || (row.category !== 'lecture' && isDriveDoc(externalUrl(row))))) {
+    /* a non-lecture that lives somewhere else is browsed where it lives: a Drive
+       document or a PDF on our own site both open in their own tab, never as a session */
+    if (row && (row.drive || (row.category !== 'lecture' && !isVideo(row) && externalUrl(row)))) {
       recordOpen(id, 'open');
       window.open(externalUrl(row.storage_path) || row.storage_path, '_blank', 'noopener');
       return;
