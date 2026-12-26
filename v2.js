@@ -2315,9 +2315,18 @@
 
   function nightCard(label, url, note, cta) {
     var ok = !!String(url || '').trim();
-    return '<div class="night-card"><b>' + esc(label) + '</b>' +
-      (ok ? '<a class="btn ghost sm" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(cta || 'افتح') + '</a>'
-          : '<p class="hint">' + esc(note || 'لسه مش متاح.') + '</p>') + '</div>';
+    var u = String(url || '');
+    /* a card that says only «افتح» reads like an empty white box: it now names what is
+       behind the button, so the same card means the same thing on every subject */
+    var kind = /\/folders\//.test(u) ? 'فولدر على درايف — الملفات جوّاه.'
+      : /\.pdf(\?|#|$)/i.test(u) ? 'ملف PDF — بيفتح في تاب جديد.'
+      : /notebook/i.test(u) ? 'بيفتح بحساب جوجل.'
+      : (/\.(mp4|webm|m4v|mov)(\?|#|$)/i.test(u) ? 'فيديو — بيفتح في تاب جديد.' : '');
+    return '<div class="night-card">' + (label ? '<b>' + esc(label) + '</b>' : '') +
+      (ok ? (kind ? '<p class="hint">' + esc(kind) + '</p>' : '')
+          : '<p class="hint">' + esc(note || 'لسه مش متاح.') + '</p>') +
+      (ok ? '<a class="btn primary sm night-open" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(cta || 'افتح في تاب') + '</a>' : '') +
+      '</div>';
   }
 
   /* the id inside a Drive file link, so the file can open inside the page */
@@ -2525,7 +2534,10 @@
         '<a class="btn ghost sm" href="' + esc(url) + '" target="_blank" rel="noopener">افتح في تاب</a></div>' +
         '<div class="night-viewer-wrap">' + driveFrame(id, label) + expandFileButton() + '</div></div>';
     }
-    if (String(url || '').trim()) return nightCard(label, url, note, 'افتح');
+    if (String(url || '').trim()) {
+      var isFolder = /\/folders\//.test(String(url));
+      return nightCard(label, url, note, isFolder ? 'افتح الفولدر' : 'افتح في تاب');
+    }
     return '';
   }
 
@@ -2805,7 +2817,8 @@
     var isFolder = /\/folders\//.test(String(chosen.url || ''));
     var body = (cid && !isFolder) ? '<div class="night-viewer-wrap">' + driveFrame(cid, chosen.label) + expandFileButton() + '</div>'
       : (ytId(chosen.url) ? ytFrame(chosen.url, chosen.label) : (isVideoFile(chosen.url) ? fileVideo(chosen.url, chosen.label) : nightCard('', chosen.url, '', 'افتح')));
-    return '<div class="night-block"' + (key === 'past' ? ' id="blk-exams"' : (key === 'prac' ? ' id="blk-prac"' : '')) + '><div class="night-block-head"><b>' + esc(label) + '</b></div>' +
+    return '<div class="night-block"' + (key === 'past' ? ' id="blk-exams"' : (key === 'prac' ? ' id="blk-prac"' : '')) + '><div class="night-block-head"><b>' + esc(label) + '</b>' +
+      (String(chosen.url || '').trim() ? '<a class="btn ghost sm night-open" href="' + esc(chosen.url) + '" target="_blank" rel="noopener">افتح في تاب</a>' : '') + '</div>' +
       (list.length > 1 ? '<div class="chips night-extras">' + list.map(function (e, i) {
         return '<button class="chip" data-nset="' + key + '" data-nidx="' + i + '" aria-pressed="' +
           (e === chosen) + '">' + esc(e.label) + '</button>';
@@ -2867,6 +2880,9 @@
     var solId = ytId(cur.solution_url);
     var solDrive = driveIdOf(cur.solution_url);
     var seqParts = cur.solution_parts || [];
+    /* what the solutions block is called comes from the row: Foundations' video is the
+       mock exam, and calling it «امتحانات السنين السابقة» made the label lie */
+    var solLabel = String(((cur.solution_parts || [])[0] || {}).label || '').trim() || 'فيديو حل امتحانات السنين السابقة';
     var sol = seqParts.length ? seqPlayerHTML(seqParts, 'حل الأسئلة · ' + name, 'sol')
       : (solId ? ytFrame(cur.solution_url, 'حل الأسئلة · ' + name)
       : (solDrive ? driveFrame(solDrive, 'حل الأسئلة · ' + name, true)
@@ -2906,11 +2922,11 @@
             fileVideo(cur.bank_solutions_url, 'فيديو حل بنك الأسئلة · ' + name) + '</div>'
           : (cur.bank_solutions_url ? nightFile('حل بنك الأسئلة', cur.bank_solutions_url, '', 'blk-banksol') : '')) +
         nightSet('امتحانات سابقة', cur.past_exams, 'past', S.nightPast) +
-        (sol ? '<div class="night-block" id="blk-sol"><div class="night-block-head"><b>فيديو حل امتحانات السنين السابقة</b></div>' + sol +
+        (sol ? '<div class="night-block" id="blk-sol"><div class="night-block-head"><b>' + esc(solLabel) + '</b></div>' + sol +
                ((cur.solution_parts || []).length && String(cur.solution_url || '').trim()
                  ? nightCard('', cur.solution_url, '', 'افتح') : '') + '</div>'
              : (String(cur.solution_url || '').trim() && !(cur.solution_parts || []).length
-                ? '<div class="night-block"><div class="night-block-head"><b>فيديو حل امتحانات السنين السابقة</b></div>' + nightCard('', cur.solution_url, '', 'افتح') + '</div>'
+                ? '<div class="night-block"><div class="night-block-head"><b>' + esc(solLabel) + '</b></div>' + nightCard('', cur.solution_url, '', 'افتح في تاب') + '</div>'
                 : '')) +
         extrasHTML +
         nightSet('تدريب', cur.practice, 'prac', S.nightPrac) +
@@ -3150,6 +3166,12 @@
     if (eg) eg.onclick = function () { nightMarkSeen(); };
     var ns = document.getElementById('night-skip');
     if (ns) ns.onclick = function () { nightMarkSeen(); S.nightNotice = false; render(); };
+    /* the modal covers the whole page, so a tap meant for «ليالي الامتحان» used to land
+       on it and do nothing. A tap anywhere outside the card now closes it. */
+    var nn = document.querySelector('.night-notice');
+    if (nn) nn.addEventListener('click', function (ev) {
+      if (ev.target === nn) { nightMarkSeen(); S.nightNotice = false; render(); }
+    });
   }
 
   function sessionHTML() {
