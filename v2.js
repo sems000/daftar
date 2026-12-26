@@ -118,7 +118,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213252';
+  var BUILD = '1798213300';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -839,6 +839,34 @@
     if (!u) return false;
     if (f.drive) return false;
     return !isDriveDoc(u);
+  }
+  /* The assistant reads a file by address: one of our files through a short signed
+     link, a file that lives on Drive through Drive's own download link. */
+  function directLink(u) {
+    var s0 = String(u || '');
+    var m = /drive\.google\.com\/file\/d\/([-\w]{10,})/.exec(s0);
+    if (m) return 'https://drive.google.com/uc?export=download&id=' + m[1];
+    return s0;
+  }
+  /* the address the assistant should read, or null when the file has to be signed */
+  function aiUrl(f) {
+    var ext = externalUrl(f && f.storage_path);
+    return ext ? directLink(ext) : null;
+  }
+  /* A year-2 lecture is one whole-subject PDF on Drive: it has a document, but the
+     assistant cannot read a Drive file (Google serves it as a plain download, and the
+     assistant only takes a PDF). The student is told that in one line, in Arabic. */
+  var DRIVE_NO_AI = 'المحاضرة دي ملف على درايف، والمساعد مش قادر يقرا الملفات من درايف. اقراها من تاب «الملف».';
+  /* no file the assistant can read: say what to do instead of printing an error */
+  var NO_SOURCE = 'مفيش ملف المساعد يقدر يقراه للمحاضرة دي، فمش هينفع يجهز أسئلة. جرّب تحل من ملفات السكشن والامتحانات من المكتبة.';
+  /* never print a service error to a student: an Arabic message from the assistant is
+     shown as it is, anything else becomes one plain line */
+  function plainAiError(e, f) {
+    var m = String((e && e.message) || '');
+    if (aiUrl(f)) return DRIVE_NO_AI;
+    if (/[\u0600-\u06FF]/.test(m)) return m;
+    if (/pdf/i.test(m)) return 'المساعد بيقرا ملفات PDF بس، والملف ده مش PDF.';
+    return 'المساعد مش متاح دلوقتي. جرّب تاني بعد شوية.';
   }
   function counts(list) {
     var all = list || visible();
@@ -3151,9 +3179,12 @@
        back used to throw it away and pay for another call */
     if (S.lesson && S.teachLang !== 'en' && S.lectureId) S.lessonAr[S.lectureId] = S.lesson;
     var L = S.lesson;
-    if (!L) return '<div class="lesson">' + langBar() + '<div class="empty">لسه مفيش شرح للمحاضرة دي.' +
-      '<div class="actions" style="margin-top:.9rem;justify-content:center"><button class="btn primary" id="teach-go"' + (S.loading === 'teach' ? ' disabled' : '') + '>' +
-      (S.loading === 'teach' ? 'بجهّز الشرح…' : 'اشرحلي المحاضرة') + '</button></div></div></div>';
+    if (!L) {
+      var noAi = aiUrl(lectureById(S.lectureId));
+      return '<div class="lesson">' + langBar() + '<div class="empty">' + (noAi ? DRIVE_NO_AI : 'لسه مفيش شرح للمحاضرة دي.') +
+        '<div class="actions" style="margin-top:.9rem;justify-content:center"><button class="btn primary" id="teach-go"' + (S.loading === 'teach' ? ' disabled' : '') + '>' +
+        (S.loading === 'teach' ? 'بجهّز الشرح…' : (noAi ? 'جرّب تشرحها بالمساعد' : 'اشرحلي المحاضرة')) + '</button></div></div></div>';
+    }
     var lf = lectureById(S.lectureId);
     /* the AI function cuts the extracted text at 80k characters, so a big book is
        only partly read. Say so instead of quietly explaining half of it. */
@@ -3220,7 +3251,8 @@
 
   function paneHTML(f, a) {
     if (S.loading && ((S.loading === 'teach' && S.tab === 'teach') || (S.loading === 'quiz' && S.tab === 'quiz'))) return loaderHTML(S.loading === 'teach' ? 2 : 1, S.loading === 'quiz');
-    if (S.error && S.tab === 'teach') return '<div class="empty">' + esc(S.error) + '</div>';
+    if (S.error && S.tab === 'teach') return '<div class="empty">' + esc(S.error) +
+      (aiUrl(f) ? '<div class="actions" style="justify-content:center;margin-top:.7rem"><button class="btn primary sm" id="teach-go">جرّب تاني</button></div>' : '') + '</div>';
     if (S.quizErr && S.tab === 'quiz' && !(S.quiz && S.quiz.length)) return '<div class="empty"><b>مفيش أسئلة جاهزة للمحاضرة دي دلوقتي.</b>' +
       '<p class="hint" style="margin:.5rem 0 0">' + esc(S.quizErr) + '</p>' +
       '<div class="actions" style="justify-content:center;margin-top:.9rem"><button class="btn primary" id="quiz-retry">جرّب تاني</button></div></div>';
@@ -3232,6 +3264,8 @@
         (S.sumNote ? '<p class="hint" style="margin-bottom:.5rem;color:var(--acc)">' + esc(S.sumNote) + '</p>' : '') +
         '<div class="ai-sum">' + mdToHtml(S.sum) + '</div>';
       else if (S.sumErr) ai = '<div class="empty">' + esc(S.sumErr) + '<div class="actions" style="justify-content:center;margin-top:.6rem"><button class="btn primary sm" id="sum-go">جرّب تاني</button></div></div>';
+      else if (externalUrl(f.storage_path)) ai = '<div class="empty">' + DRIVE_NO_AI +
+        '<div class="actions" style="justify-content:center;margin-top:.6rem"><button class="btn primary sm" id="sum-go">جرّب الملخص</button></div></div>';
       else ai = '<div class="empty">لسه مفيش ملخص مكتوب للمحاضرة دي.<div class="actions" style="justify-content:center;margin-top:.6rem"><button class="btn primary sm" id="sum-go">اعمل ملخص</button></div></div>';
       var own = (a.summaries || []);
       var ownHtml = own.length ? own.map(function (x) {
@@ -3242,9 +3276,18 @@
         '<section class="sum-block"><h3>ملخص المحاضرة</h3>' + ai + '</section>' +
         '<section class="sum-block"><h3>ملفات المحاضر</h3>' + ownHtml + '</section></div>';
     }
-    if (S.tab === 'file') return '<div class="file-tools"><button class="btn ghost sm" id="file-dl">↓ نزّل الملف</button>' +
-      (S.fileErr ? '<span class="hint" style="color:var(--danger)">' + esc(S.fileErr) + '</span>' : '') + '</div>' +
-      '<div id="pdfhost" style="min-height:60vh"></div>';
+    if (S.tab === 'file') {
+      var fUrl = externalUrl(f);
+      var tools = '<div class="file-tools"><button class="btn ghost sm" id="file-dl">↓ نزّل الملف</button>' +
+        (fUrl ? '<a class="btn ghost sm" href="' + esc(fUrl) + '" target="_blank" rel="noopener">افتح في تاب جديد</a>' : '') +
+        (S.fileErr ? '<span class="hint" style="color:var(--danger)">' + esc(S.fileErr) + '</span>' : '') + '</div>';
+      /* a file that lives on Drive is shown in Drive's own viewer inside the page: the
+         reader cannot fetch it (Drive sends no CORS header), so signing it was a dead end */
+      if (fUrl && isDrive(fUrl)) return tools + '<div class="vid-frame vid-drive" style="aspect-ratio:auto;height:78vh">' +
+        '<iframe src="' + esc(drivePreview(fUrl)) + '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe></div>';
+      if (fUrl) return tools + '<div class="empty">الملف ده على لينك برّه الموقع — افتحه من الزرار فوق.</div>';
+      return tools + '<div id="pdfhost" style="min-height:60vh"></div>';
+    }
     if (S.tab === 'video') {
       if (!a.videos.length) return '<div class="empty">مفيش فيديو للمحاضرة دي لسه.</div>';
       return a.videos.map(videoHTML).join('');
@@ -3574,17 +3617,20 @@
     if (!f || S.sumBusy) return;
     S.sumBusy = true; S.sumErr = ''; S.sumNote = ''; render();
     try {
-      var u = await signed(f.storage_path);
+      var extUrl = externalUrl(f.storage_path);
+      var u = extUrl ? directLink(extUrl) : await signed(f.storage_path);
       var d = await ai({ mode: 'summary', title: f.title, subject: f.subject, url: u });
       if (!d.text) throw new Error('مفيش ملخص.');
       S.sum = d.text;
       S.sumNote = 'الملخص ده اتولد دلوقتي ولسه مش محفوظ — هيتحفظ ويتشاف لكل الطلبة بعد ما يتولّد مرة واحدة.';
-    } catch (e) { S.sumErr = e.message || 'مش قادر أعمل الملخص دلوقتي.'; }
+    } catch (e) { S.sumErr = plainAiError(e, f); }
     S.sumBusy = false; render();
   }
   async function openSummaryFile(id) {
     var x = lectureById(id);
     if (!x) return;
+    var ext = externalUrl(x.storage_path);
+    if (ext) { window.open(ext, '_blank', 'noopener'); return; }
     try {
       var u = await signed(x.storage_path);
       window.open(u, '_blank');
@@ -3927,7 +3973,9 @@
         S.tab = b.getAttribute('data-tab'); render();
         window.scrollTo(0, keepY);
         if (S.tab === 'summaries') loadSummary(lectureById(S.lectureId));
-        if (S.tab === 'teach' && !S.lesson) teach();
+        /* a Drive file cannot be read by the assistant, so opening the tab must not
+           fire a call that can only fail: the student presses the button instead */
+        if (S.tab === 'teach' && !S.lesson && !aiUrl(lectureById(S.lectureId))) teach();
         /* only fetch when there is nothing to show yet: a re-render after choosing
            the number of questions used to restart the fetch and wipe the choice */
         if (S.tab === 'quiz' && S.quiz === null && !(S.quizPool && S.quizPool.length)) runQuiz();
@@ -4092,16 +4140,13 @@
   }
 
   function openLecture(id) {
-    var df = null;
-    for (var i = 0; i < (S.files || []).length; i++) {
-      var cand = S.files[i];
-      /* a row from the files table with an external Drive link opens its Drive preview
-         the same way a row from the Drive feed does */
-      if (cand.id === id && (cand.drive || isDriveDoc(externalUrl(cand)))) { df = cand; break; }
-    }
-    if (df) {
+    var row = lectureById(id);
+    /* Only a lecture opens a study session. A section, a summary, a reference or a past
+       exam that lives on a Drive link is browsed, not studied: it opens where it lives,
+       the same way a row that came from the Drive folder listing does. */
+    if (row && (row.drive || (row.category !== 'lecture' && isDriveDoc(externalUrl(row))))) {
       recordOpen(id, 'open');
-      window.open(externalUrl(df.storage_path) || df.storage_path, '_blank', 'noopener');
+      window.open(externalUrl(row.storage_path) || row.storage_path, '_blank', 'noopener');
       return;
     }
     if (id) recordOpen(id, 'open');
@@ -4109,12 +4154,16 @@
     // in the term that file belongs to instead of the one that was open
     var lf = lectureById(id);
     if (lf) { S.term = termOf(lf.subject); S.subject = lf.subject; }
-    // a lecture that is only a video has no document to read, so open on the video
-    var pdf = !!(lf && !externalUrl(lf.storage_path));
-    S.lectureId = id; S.view = 'session'; S.tab = pdf ? 'teach' : 'video'; S.lesson = null; S.quiz = null; S.exam = null; S.sum = null; S.sumErr = ''; S.sumNote = ''; S.error = ''; S.quizErr = ''; S.chat = [];
+    /* a lecture that is only a video has no document to read, so it opens on the video;
+       a lecture whose document is ours opens on the explanation; a lecture whose document
+       is a Drive file opens on the file itself, because the assistant cannot read it there */
+    var ext = externalUrl(lf && lf.storage_path);
+    var videoOnly = !!(lf && isVideo(lf));
+    S.lectureId = id; S.view = 'session'; S.tab = videoOnly ? 'video' : (ext ? 'file' : 'teach');
+    S.lesson = null; S.quiz = null; S.exam = null; S.sum = null; S.sumErr = ''; S.sumNote = ''; S.error = ''; S.quizErr = ''; S.chat = [];
     try { history.pushState({ lecture: id }, '', '?lecture=' + id); } catch (e) {}
     render();
-    if (pdf) teach();
+    if (!videoOnly && !ext) teach();
   }
 
   var NO_DOC = 'المحاضرة دي فيديو، مفيش ملف مكتوب أشرح منه. اتفرج على الفيديو من تاب «الفيديو»، والأسئلة بتتجهز من السكشن والامتحانات لو موجودة.';
@@ -4238,12 +4287,14 @@
   async function teach() {
     var f = lectureById(S.lectureId);
     if (!f || S.loading === 'teach') return;
-    if (externalUrl(f.storage_path)) { S.tab = 'teach'; S.error = NO_DOC; render(); return; }
+    if (isVideo(f)) { S.tab = 'teach'; S.error = NO_DOC; render(); return; }
     S.loading = 'teach'; S.error = ''; S.readNote = ''; render();
     try {
-      var u = await signed(f.storage_path);
-      /* a big file goes as text, never as bytes */
-      if (f.size_bytes && f.size_bytes > 10 * 1024 * 1024) {
+      var extUrl = externalUrl(f.storage_path);
+      var u = extUrl ? directLink(extUrl) : await signed(f.storage_path);
+      /* a big file of ours goes as text, never as bytes; a Drive file cannot be read in
+         the page at all, so it is sent as a link and the assistant answers or says no */
+      if (!extUrl && f.size_bytes && f.size_bytes > 10 * 1024 * 1024) {
         try {
           var ex = await pdfText(u, 70000);
           if (ex && ex.text && ex.text.length > 400) {
@@ -4294,7 +4345,7 @@
         else if (d2 && d2.text) S.lesson = { title: f.title, sections: mdSections(d2.text), takeaway: '' };
         else S.error = 'المساعد مرجّعش شرح. جرّب تاني.';
       }
-    } catch (e) { S.error = e.message || 'حصلت مشكلة في الشرح.'; }
+    } catch (e) { S.error = plainAiError(e, f); }
     S.loading = ''; render();
   }
 
@@ -4326,34 +4377,43 @@
     'Report Writing': 'reportwriting', 'English 2': 'english2'
   };
 
-  function bankSlug(f) {
-    if (!f) return null;
+  function bankSlugs(f) {
+    if (!f) return [];
     var t = String(f.title || '');
     var base = null;
     if (/physics\s*2/i.test(t)) base = 'physics2';
     else if (/physics\s*1/i.test(t)) base = 'physics1';
     else if (SUBJ_SLUG[f.subject]) base = SUBJ_SLUG[f.subject] + String(f.academic_year || '1');
     else if (SUBJ_BASE[f.subject]) base = SUBJ_BASE[f.subject] + 't' + String(f.academic_year || '1');
-    if (!base) return null;
+    if (!base) return [];
     var n = num(f);
-    if (!(n < 9999)) return null;
-    return base + '_l' + n;
+    if (!(n < 9999)) return [];
+    var out = [base + '_l' + n];
+    /* a second-year bank is filed both ways on disk (fis_l3.json, math32_l4.json), so the
+       year-less name is tried too instead of losing the bank on a naming difference */
+    if (String(f.academic_year || '') === '2') {
+      var noYear = base.replace(/2$/, '');
+      if (noYear !== base) out.push(noYear + '_l' + n);
+    }
+    return out;
   }
 
   async function loadBank(f) {
-    var slug = bankSlug(f);
-    if (!slug) return null;
-    try {
-      var r = await fetch('./exams/' + slug + '.json', { cache: 'no-store' });
-      if (!r.ok) return null;
-      var d = await r.json();
-      var qs = (d.questions || []).filter(function (q) {
-        return q && q.q && q.options && q.options.length >= 2 && typeof q.answer === 'number';
-      }).map(function (q) {
-        return { q: q.q, options: q.options, answer: q.answer, why: q.explain || '' };
-      });
-      return qs.length ? qs : null;
-    } catch (e) { return null; }
+    var slugs = bankSlugs(f);
+    for (var i = 0; i < slugs.length; i++) {
+      try {
+        var r = await fetch('./exams/' + slugs[i] + '.json', { cache: 'no-store' });
+        if (!r.ok) continue;
+        var d = await r.json();
+        var qs = (d.questions || []).filter(function (q) {
+          return q && q.q && q.options && q.options.length >= 2 && typeof q.answer === 'number';
+        }).map(function (q) {
+          return { q: q.q, options: q.options, answer: q.answer, why: q.explain || '' };
+        });
+        if (qs.length) return qs;
+      } catch (e) { /* try the next name */ }
+    }
+    return null;
   }
 
   function parseQuiz(text) {
@@ -4431,11 +4491,21 @@
         return;
       }
       var a = around(f);
+      /* The questions come from the lecture and from the subject's sections and past
+         exams, so they look like what the exam asks. A row on Drive goes as its download
+         link; one of our own files is signed. A file with nothing to read is skipped
+         instead of failing the whole set. */
       var sources = [];
-      if (!externalUrl(f.storage_path)) sources.push({ u: await signed(f.storage_path), label: 'المحاضرة' });
-      if (a.sections.length) sources.push({ u: await signed(a.sections[0].storage_path), label: 'السكشن' });
-      if (a.exams.length) sources.push({ u: await signed(a.exams[0].storage_path), label: 'امتحان سابق' });
-      if (!sources.length) { S.loading = ''; S.tab = 'quiz'; S.quizErr = NO_DOC; render(); return; }
+      var addSource = function (row, label) {
+        if (!row || isVideo(row)) return;
+        var ex = externalUrl(row.storage_path);
+        if (ex) sources.push({ u: directLink(ex), label: label });
+        else if (row.storage_path) sources.push({ path: row.storage_path, label: label });
+      };
+      addSource(f, 'المحاضرة');
+      (a.sections || []).slice(0, 2).forEach(function (x) { addSource(x, 'السكشن'); });
+      (a.exams || []).slice(0, 1).forEach(function (x) { addSource(x, 'امتحان سابق'); });
+      if (!sources.length) { S.loading = ''; S.tab = 'quiz'; S.quizErr = NO_SOURCE; render(); return; }
       var got = [];
       for (var i = 0; i < sources.length; i++) {
         S.quizSteps = 'بجيب أسئلة من ' + sources[i].label + '…';
@@ -4444,7 +4514,8 @@
            returned free prose, which is why this used to fail two times in three */
         for (var attempt = 0; attempt < 2 && got.length < 12; attempt++) {
           try {
-            var d = await ai({ mode: 'quiz', title: f.title, subject: f.subject, url: sources[i].u, count: 10 });
+            var su = sources[i].u || await signed(sources[i].path);
+            var d = await ai({ mode: 'quiz', title: f.title, subject: f.subject, url: su, count: 10 });
             var qs = Array.isArray(d.questions) ? d.questions : parseQuiz(d.text || '');
             if (qs && qs.length) { got = got.concat(qs); break; }
           } catch (e) {}
@@ -4459,7 +4530,7 @@
       S.quizPool = shuffle(uniq).slice(0, 12).map(shuffleOptions);
       S.quiz = null; S.quizWant = Math.min(10, S.quizPool.length); S.answers = [];
       if (!S.quizPool.length) S.quizErr = 'المساعد مرجّعش أسئلة منظّمة المرة دي. جرّب تاني — عادةً بتنجح من أول محاولة تانية.';
-    } catch (e) { S.quizErr = e.message || 'مش قادر أجهز الأسئلة.'; S.quiz = []; }
+    } catch (e) { S.quizErr = plainAiError(e, f); S.quiz = []; }
     S.loading = ''; S.quizSteps = ''; render();
   }
 
@@ -4471,12 +4542,13 @@
     S.chatBusy = true;
     el.value = 'سألت…';
     try {
-      var u = await signed(f.storage_path);
+      var extUrl = externalUrl(f.storage_path);
+      var u = extUrl ? directLink(extUrl) : await signed(f.storage_path);
       var d = await ai({ mode: 'chat', title: f.title, subject: f.subject, url: u,
         question: 'اكتب بالعربي المصري البسيط، من غير نجوم ولا تنسيق ماركداون (** أو *)، ' +
           'وقوائم قصيرة بس لو لازمة. المصطلحات التقنية تفضل إنجليزي.\n\nسؤالي: ' + q });
       S.chat.push({ q: q, a: d.text || '' });
-    } catch (e) { S.chat.push({ q: q, a: e.message || 'مش قادر أجاوب دلوقتي.' }); }
+    } catch (e) { S.chat.push({ q: q, a: plainAiError(e, f) }); }
     S.chatBusy = false;
     render();
   }
