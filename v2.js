@@ -3157,25 +3157,38 @@
   }
 
   var ANN_KEY = 'yn.ann.speed.v1';
-  function annSeen() {
+  var ANN_SEEK_KEY = 'yn.ann.seek.v1';
+  function annFlag(key, set) {
     try {
       var uid = (S.session && S.session.user && S.session.user.id) || '';
-      return !!window.localStorage.getItem(ANN_KEY + '.' + uid);
-    } catch (e) { return false; }
+      if (set) window.localStorage.setItem(key + '.' + uid, '1');
+      else return !!window.localStorage.getItem(key + '.' + uid);
+    } catch (e) { return set ? undefined : false; }
   }
-  function annDismiss() {
-    try {
-      var uid = (S.session && S.session.user && S.session.user.id) || '';
-      window.localStorage.setItem(ANN_KEY + '.' + uid, '1');
-    } catch (e) {}
-  }
+  function annSeen() { return annFlag(ANN_KEY, false); }
+  function annDismiss() { annFlag(ANN_KEY, true); }
+  function annSeekSeen() { return annFlag(ANN_SEEK_KEY, false); }
+  function annSeekDismiss() { annFlag(ANN_SEEK_KEY, true); }
+  /* واحد في المرة: أول إعلان لسه مااتقفلش بياخد المكان، ولما يتقفل بييجي اللي بعده.
+     كل إعلان بيتقفل لوحده لنفس الحساب على الجهاز ده. */
   function announceHTML() {
-    return '<div class="wrap"><div class="announce" role="status">' +
-      '<p>تم إضافة ميزة تسريع الفيديو بناءً على اقتراح <b>basmalaaaehaab</b></p>' +
-      '<span class="announce-btns">' +
-        '<button class="btn ghost sm" id="ann-sugg">اقترح المزيد</button>' +
-        '<button class="btn ghost sm announce-x" id="ann-x" aria-label="إغلاق الإعلان" title="إغلاق">✕</button>' +
-      '</span></div></div>';
+    if (!annSeen()) {
+      return '<div class="wrap"><div class="announce" role="status">' +
+        '<p>تم إضافة ميزة تسريع الفيديو بناءً على اقتراح <b>basmalaaaehaab</b></p>' +
+        '<span class="announce-btns">' +
+          '<button class="btn ghost sm" id="ann-sugg">اقترح المزيد</button>' +
+          '<button class="btn ghost sm announce-x" id="ann-x" aria-label="إغلاق الإعلان" title="إغلاق">✕</button>' +
+        '</span></div></div>';
+    }
+    if (!annSeekSeen()) {
+      return '<div class="wrap"><div class="announce" role="status">' +
+        '<p>تم إضافة زرار −١٠ / +١٠ ثواني لكل فيديو، بناءً على اقتراح <b>sosasesraa</b></p>' +
+        '<span class="announce-btns">' +
+          '<button class="btn ghost sm" id="ann-seek-go">شوف الفيديوهات</button>' +
+          '<button class="btn ghost sm announce-x" id="ann-seek-x" aria-label="إغلاق الإعلان" title="إغلاق">✕</button>' +
+        '</span></div></div>';
+    }
+    return '';
   }
 
   function nightNoticeHTML() {
@@ -3983,7 +3996,7 @@
     if (S.recovery) { root.innerHTML = '' + recoveryHTML(); wireRecovery(); return; }
     if (!S.session) { root.innerHTML = '' + gateHTML(); wireGate(); return; }
     var body = S.view === 'admin' ? adminHTML() : S.view === 'account' ? accountHTML() : S.view === 'library' ? libraryHTML() : S.view === 'combo' ? comboHTML() : S.view === 'sugg' ? suggestionsHTML() : S.view === 'nights' ? nightsHTML() : S.view === 'session' ? sessionHTML() : homeHTML();
-    var showAnn = S.session && S.view !== 'sugg' && !annSeen();
+    var showAnn = S.session && S.view !== 'sugg' && (!annSeen() || !annSeekSeen());
     var doneReq = (S.session && S.view !== 'sugg') ? vreqDoneRow() : null;
     root.innerHTML = '' + header() + (S.session ? navBar() : '') + (showAnn ? announceHTML() : '') +
       (doneReq ? vreqDoneHTML(doneReq) : '') + body;
@@ -4251,6 +4264,10 @@
     if (as) as.onclick = function () { S.suggErr = ''; S.suggMsg = ''; S.view = 'sugg'; render(); window.scrollTo(0, 0); };
     var ax = document.getElementById('ann-x');
     if (ax) ax.onclick = function () { annDismiss(); render(); };
+    var asg = document.getElementById('ann-seek-go');
+    if (asg) asg.onclick = function () { annSeekDismiss(); S.view = 'nights'; render(); window.scrollTo(0, 0); };
+    var asx = document.getElementById('ann-seek-x');
+    if (asx) asx.onclick = function () { annSeekDismiss(); render(); };
     var sf = document.getElementById('sugg-fab');
     if (sf) sf.onclick = function () { S.suggErr = ''; S.suggMsg = ''; S.view = 'sugg'; render(); window.scrollTo(0, 0); };
     var sg = document.getElementById('sugg-go');
