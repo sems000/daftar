@@ -3984,6 +3984,7 @@
     if (S.view === 'session' && S.lectureId) setTimeout(warmPdfLib, 1500);
     if (S.view === 'session' && S.tab === 'file') mountPdf();
     if (S.view === 'session' && S.tab === 'video') { mountVideoPosters(); mountVideos(); mountLecturePlayers(); }
+    mountSeeks();
   }
 
   /* ---------- actions ---------- */
@@ -5038,6 +5039,33 @@
      and drop the student back to 0:00. The last position and speed of every mounted
      player are kept here, so a fresh element comes back where the old one was. */
   var LEC_KEEP = {};
+  /* ±10 ثواني على كل فيديو. الطالب اللي عايز يعيد جملة واحدة مش المفروض يدوّر على
+     مكانها في الشريط؛ الزرّين بيتضافوا مرة واحدة لكل مشغّل وتحت الفيديو. */
+  function seekBy(v, d) {
+    if (!v) return;
+    try {
+      var t = (Number(v.currentTime) || 0) + d;
+      var dur = isFinite(v.duration) && v.duration > 0 ? v.duration : null;
+      if (dur !== null) t = Math.min(t, Math.max(0, dur - 0.25));
+      v.currentTime = Math.max(0, t);
+    } catch (e) {}
+  }
+  function mountSeeks() {
+    document.querySelectorAll('video').forEach(function (v) {
+      if (v.getAttribute('data-seek') === '1') return;
+      var host = v.parentNode;
+      if (!host) return;
+      v.setAttribute('data-seek', '1');
+      var bar = document.createElement('div');
+      bar.className = 'seek-bar';
+      bar.innerHTML = '<button type="button" class="seek-btn" data-seek-back aria-label="رجّع ١٠ ثواني">−١٠ ث</button>' +
+        '<button type="button" class="seek-btn" data-seek-fwd aria-label="قدّم ١٠ ثواني">+١٠ ث</button>';
+      host.insertBefore(bar, v.nextSibling);
+      bar.querySelector('[data-seek-back]').onclick = function () { seekBy(v, -10); };
+      bar.querySelector('[data-seek-fwd]').onclick = function () { seekBy(v, 10); };
+    });
+  }
+
   function mountLecturePlayers() {
     document.querySelectorAll('[data-lecplayer]').forEach(function (node) {
       var key = node.getAttribute('data-lecplayer');
