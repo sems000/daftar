@@ -118,7 +118,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213330';
+  var BUILD = '1798213340';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -2628,8 +2628,12 @@
     }
     function paint() {
       var g = offset + (v.currentTime || 0);
+      /* a single-file video has no duration in the data, and its metadata can land
+         before this code runs, so the length is read here on every paint */
+      if (!total && v.duration) { total = v.duration; seek.max = String(Math.round(total)); }
+      var tot = total || 0;
       if (document.activeElement !== seek) seek.value = String(Math.round(g));
-      lbl.textContent = fmtClock(g) + ' / ' + fmtClock(total);
+      lbl.textContent = fmtClock(g) + ' / ' + fmtClock(tot);
       btn.textContent = v.paused ? '▶' : '❚❚';
     }
     function load(idx, at, play) {
@@ -2667,6 +2671,9 @@
       };
     }
     v.addEventListener('timeupdate', paint);
+    /* the length can arrive after the player is wired: repaint when it does */
+    v.addEventListener('loadedmetadata', paint);
+    v.addEventListener('durationchange', paint);
     v.addEventListener('play', function () {
       rateApply(v, rateGet());
       paint();
