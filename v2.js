@@ -23,18 +23,27 @@
     { name: 'الذكاء الاصطناعي', c: 4 }, { name: 'أساسيات الحاسب', c: 5 }, { name: 'الفيزياء', c: 6 },
     { name: 'الإلكترونيات', c: 7 },
     /* second year, first term. The order of this block is the order the library and
-       ليالي الامتحان both show them in, so the two pages always agree. */
-    { name: 'هياكل بيانات', c: 8 }, { name: 'الاحتمالات والإحصاء', c: 9 },
-    { name: 'معالجة الإشارة الرقمية', c: 10 }, { name: 'الهياكل المنفصلة', c: 11 },
-    { name: 'أسس نظم المعلومات', c: 12 }, { name: 'أخلاقيات المهنة', c: 13 },
-    { name: 'البرمجة الشيئية', c: 14 }, { name: 'رياضيات 3', c: 15 },
-    { name: 'ريادة أعمال', c: 16 }
+       ليالي الامتحان both show them in, so the two pages always agree. The names are
+       English on purpose: that is what the student sees, and it is the subject value
+       the library rows carry. */
+    { name: 'Data Structures', c: 8 }, { name: 'Probability and Statistics', c: 9 },
+    { name: 'Digital Signal Processing', c: 10 }, { name: 'Discrete Structures', c: 11 },
+    { name: 'Foundations of Information Systems', c: 12 }, { name: 'Professional Ethics', c: 13 },
+    { name: 'Object-Oriented Programming', c: 14 }, { name: 'Mathematics III', c: 15 },
+    { name: 'Entrepreneurship', c: 16 }
   ];
   var SUBJ_IMG = {
     'البرمجة': 'assets/sub-programming.svg', 'اللغة الإنجليزية': 'assets/sub-english.svg',
     'الرياضيات': 'assets/sub-math.svg', 'الذكاء الاصطناعي': 'assets/sub-ai.svg',
     'أساسيات الحاسب': 'assets/sub-computer.svg', 'الفيزياء': 'assets/sub-physics.svg',
     'الإلكترونيات': 'assets/sub-electronics.svg',
+    'Data Structures': 'assets/sub-programming.svg', 'Probability and Statistics': 'assets/sub-math.svg',
+    'Digital Signal Processing': 'assets/sub-physics.svg', 'Discrete Structures': 'assets/sub-math.svg',
+    'Foundations of Information Systems': 'assets/sub-computer.svg', 'Professional Ethics': 'assets/mark.svg',
+    'Object-Oriented Programming': 'assets/sub-programming.svg', 'Mathematics III': 'assets/sub-math.svg',
+    'Entrepreneurship': 'assets/mark.svg',
+    /* the same subjects by their Arabic name, so a row that arrives in Arabic still
+       gets its icon and its label */
     'هياكل بيانات': 'assets/sub-programming.svg', 'الاحتمالات والإحصاء': 'assets/sub-math.svg',
     'معالجة الإشارة الرقمية': 'assets/sub-physics.svg', 'الهياكل المنفصلة': 'assets/sub-math.svg',
     'أسس نظم المعلومات': 'assets/sub-computer.svg', 'أخلاقيات المهنة': 'assets/mark.svg',
@@ -102,7 +111,7 @@
     key: 'AIzaSyCfFyC5b6YO7doCbKB18xYJPXjk9HRVtXw',
     folders: [{ id: '1mncOe2f2pcgwG1k5zZqWqfqQlX9Fp4uV', subject: 'أساسيات الحاسب' }]
   };
-  var BUILD = '1798213246';
+  var BUILD = '1798213247';
   var urls = {};
   var root = document.getElementById('app');
 
@@ -622,7 +631,10 @@
     try {
       var a = JSON.parse(u);
       if (!Array.isArray(a)) return [];
-      return a.filter(function (x) { return x && x.url; });
+      /* a part can carry a signed path instead of a url; wireSeqPlayer signs the
+         path itself, so keep either one or the student sees a finished request with
+         no player. */
+      return a.filter(function (x) { return x && (x.url || x.path); });
     } catch (e) { return []; }
   }
 
@@ -4208,6 +4220,10 @@
     'الذكاء الاصطناعي': 'ai',
     /* second year. A subject gets a quiz the moment exams/<slug><year>_l<N>.json exists;
        until then loadBank finds nothing and the page says so instead of faking a bank. */
+    'Data Structures': 'datastructures', 'Probability and Statistics': 'probabilitystatistics',
+    'Digital Signal Processing': 'dsp', 'Discrete Structures': 'discretestructures',
+    'Foundations of Information Systems': 'fis', 'Professional Ethics': 'professionalethics',
+    'Object-Oriented Programming': 'oop', 'Mathematics III': 'math3', 'Entrepreneurship': 'entrepreneurship',
     'هياكل بيانات': 'datastructures', 'الاحتمالات والإحصاء': 'probabilitystatistics',
     'معالجة الإشارة الرقمية': 'dsp', 'الهياكل المنفصلة': 'discretestructures',
     'أسس نظم المعلومات': 'fis', 'أخلاقيات المهنة': 'professionalethics',
