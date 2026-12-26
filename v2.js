@@ -2426,7 +2426,9 @@
     'nights/discretestructures/past-exams-solved': ['nights/discretestructures/solved', 9],
     'nights/entrepreneurship/summary': ['nights/entrepreneurship/summary', 6],
     'files/entrepreneurship-question-bank': ['nights/entrepreneurship/questions', 32],
-    'nights/entrepreneurship/past-exams': ['nights/entrepreneurship/past-exams', 17]
+    'nights/entrepreneurship/past-exams': ['nights/entrepreneurship/past-exams', 17],
+    'files/math3-summary': ['nights/math3/summary', 6],
+    'files/math3-question-bank': ['nights/math3/bank', 163]
   };
   function pdfPagesFor(url) {
     var m = /^https?:\/\/[^/]+\/yalla-nzaker\/((?:nights|files)\/[A-Za-z0-9._\/-]+)\.pdf(\?|#|$)/i.exec(String(url || ''));
